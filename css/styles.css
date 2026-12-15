@@ -189,6 +189,10 @@ output { font-variant-numeric: tabular-nums; font-weight: 700; }
 .okpart summary { font-weight: 700; color: var(--ink); padding: 8px 0; }
 .oklist { font: 700 1.5rem var(--letters); letter-spacing: .25em; word-spacing: .2em; color: var(--ok); padding: 4px 0 8px; }
 .notes { list-style: none; padding: 0; }
+.addto { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.btn.danger { color: #b42318; }
+.btn.danger-fill { background: #b42318; border-color: #b42318; color: #fff; box-shadow: 0 4px 0 #7a1810; }
+.delbox { background: #fdecea; color: #5f1410; border-radius: 16px; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; }
 .stoplabel { font-weight: 700; margin-top: 6px; }
 .whygrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 @media (max-width: 640px) { .wlabel { flex-basis: 100%; } .whygrid { grid-template-columns: 1fr; } }

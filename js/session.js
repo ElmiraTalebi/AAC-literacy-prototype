@@ -5,9 +5,15 @@
   const S = A.Session = {};
 
   /* Which tasks of a section still have items to give in this assessment round. */
-  S.remaining = function (st, task) {
+  S.remaining = function (st, task, fresh) {
     const r = A.round(st);
-    return A.itemsOf(task).filter(i => !r.results[i.id]);
+    return fresh ? A.itemsOf(task) : A.itemsOf(task).filter(i => !r.results[i.id]);
+  };
+  /* A new assessment is created only when its first answer or note is saved, so no empty assessments are left behind. */
+  S.ensureRound = function (st) {
+    const c = st.current;
+    if (c && c.fresh) { st.rounds.push(A.newRound("Assessment " + (st.rounds.length + 1))); c.fresh = false; A.save(); }
+    return A.round(st);
   };
   S.gateOpen = function (st, task) {
     const gate = A.TASKS[task].gate;
@@ -30,7 +36,7 @@
     tasks.forEach(task => {
       if (budget <= 0) return;
       if (task !== opts.from && !S.gateOpen(st, task)) { skipped.push(task); return; }
-      const todo = S.remaining(st, task).slice(0, budget);
+      const todo = S.remaining(st, task, opts.fresh).slice(0, budget);
       if (!todo.length) return;
       A.EXAMPLES[task].practice.forEach(x => body.push({ kind: "item", id: x.id, phase: "practice" }));
       todo.forEach(i => { body.push({ kind: "item", id: i.id, phase: "test" }); budget--; });
@@ -48,7 +54,7 @@
     steps.push({ kind: "story", page: P - 1 }, { kind: "end" });
     st.current = {
       section: sectionId, steps: steps, i: 0, startedAt: new Date().toISOString(),
-      format: opts.format || "screen", choices: A.SETTINGS.choices, mode: null,
+      format: opts.format || "screen", choices: A.SETTINGS.choices, mode: null, fresh: !!opts.fresh,
       miss: {}, notYet: {}, stopped: [], skipped: skipped, rts: [], warmup: [], lastItem: null, scored: 0
     };
     A.save();
@@ -80,7 +86,8 @@
 
   /* Record an answer. chosen is a choice, or "unclear" / "noresponse". Returns what happened. */
   S.answer = function (st, chosen, meta) {
-    const c = st.current, step = S.step(st), item = S.item(step), r = A.round(st), now = new Date().toISOString();
+    const c = st.current, step = S.step(st), item = S.item(step), now = new Date().toISOString();
+    const r = step.phase === "test" ? S.ensureRound(st) : A.round(st);
     const special = chosen === "unclear" || chosen === "noresponse";
     const correct = !special && chosen === item.target;
     if (step.phase === "practice") { c.warmup.push({ id: item.id, correct: correct }); A.save(); return { correct: correct }; }
@@ -146,7 +153,7 @@
   };
 
   S.note = function (st, text, itemId) {
-    A.round(st).notes.push({ t: new Date().toISOString(), text: text, item: itemId || null });
+    S.ensureRound(st).notes.push({ t: new Date().toISOString(), text: text, item: itemId || null });
     A.save();
   };
 
@@ -154,6 +161,7 @@
   /* Log the sitting. reason: completed | stopped. why: one of A.ENDINGS when stopped early. */
   S.close = function (st, reason, why) {
     const c = st.current; if (!c) return;
+    if (c.fresh) { st.current = null; A.save(); return; }   // a new assessment that recorded nothing is not created
     const first = c.steps.find(s => s.kind === "item" && s.phase === "test");
     A.round(st).sittings.push({ startedAt: c.startedAt, endedAt: new Date().toISOString(), section: c.section, part: first ? S.item(first).task : null,
       reason: reason, why: why || null, scored: c.scored, method: st.profile.method, format: c.format,

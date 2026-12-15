@@ -114,17 +114,24 @@
     const st = A.cur();
     if (!st) { A.go("home"); return; }
     if (st.current) { st.current = null; A.save(); }      // nothing is ever locked: answers are saved letter by letter
-    let format = "screen";
+    let format = "screen", fresh = false;
     const ICONS = { naming: () => h("span", { class: "letter" }, "Aa"), sound: () => h("span", { class: "earic", html: A.ICON.ear }) };
     function draw() {
       root.replaceChildren(page("Start a sitting", { tab: "menu", actions: [h("span", { class: "meta" }, "Use"), A.uiSeg([["screen", "Screen"], ["paper", "Printed cards"]], format, v => { format = v; draw(); })] },
         h("p", { class: "lede" }, "Pick one part and press its button. A sitting starts with 3 practice letters, then goes through every letter not yet checked. Pause whenever you need to; Continue picks up where you stopped, after the 3 practice letters again."),
+        (function () {
+          const r = A.round(st);
+          if (!Object.keys(r.results).length) return null;
+          return h("div", { class: "addto" }, h("span", { class: "meta" }, "Save answers in"),
+            A.uiSeg([[false, r.label + " (started " + A.fmtDate(r.startedAt) + ")"], [true, "A new assessment"]], fresh, v => { fresh = v; draw(); }),
+            fresh ? h("span", { class: "hint" }, "Starts again from the first letter. The new assessment is created when the first answer is saved.") : null);
+        })(),
         h("div", { class: "skills" }, A.SECTIONS.map(sec =>
           h("div", { class: "skill s-" + sec.id },
             h("div", { class: "skilltop" }, h("div", { class: "skillicon" }, ICONS[sec.id]())),
             h("h2", null, sec.title),
             h("div", { class: "parts" }, sec.tasks.map(t => {
-              const T = A.TASKS[t], all = A.itemsOf(t).length, left = S.remaining(st, t).length, done = all - left;
+              const T = A.TASKS[t], all = A.itemsOf(t).length, left = S.remaining(st, t, fresh).length, done = all - left;
               const status = !done ? "Not started" : left ? done + " of " + all + " checked" : "All " + all + " checked";
               return h("div", { class: "part" + (left ? "" : " done") },
                 h("div", { class: "ptext" },
@@ -133,7 +140,7 @@
                   h("div", { class: "pbar", role: "img", "aria-label": status }, h("span", { style: { width: (done / all * 100) + "%" } })),
                   h("span", { class: "meta" }, status + (left && !S.gateOpen(st, t) ? ". Usually done after the single letter sounds." : ""))),
                 h("button", { class: "btn primary", disabled: !left, "aria-label": (done ? "Continue " : "Start ") + T.name,
-                  onclick: () => { S.start(st, sec.id, { from: t, format: format }); A.go("session"); } }, !left ? "Done" : done ? "Continue" : "Start"));
+                  onclick: () => { S.start(st, sec.id, { from: t, format: format, fresh: fresh }); A.go("session"); } }, !left ? "Done" : done ? "Continue" : "Start"));
             })))))));
     }
     draw();
@@ -159,7 +166,7 @@
   A.views.results = function (root) {
     const st = A.cur();
     if (!st) { A.go("home"); return; }
-    let ri = st.rounds.length - 1, detail = null, msg = "", openArea = null, closeModal = null;
+    let ri = st.rounds.length - 1, detail = null, msg = "", openArea = null, closeModal = null, confirmDel = false;
     const label = item => item.word || item.target;
     const esc = e => { if (e.key === "Escape" && openArea && closeModal) closeModal(); };
     document.addEventListener("keydown", esc);
@@ -194,7 +201,7 @@
       };
       const pick = h("select", { id: "round-pick", class: "sel" }, st.rounds.map((x, i) => h("option", { value: i }, x.label + ", started " + A.fmtDate(x.startedAt))));
       pick.value = String(ri);
-      pick.addEventListener("change", () => { ri = +pick.value; detail = null; openArea = null; draw(); });
+      pick.addEventListener("change", () => { ri = +pick.value; detail = null; openArea = null; confirmDel = false; draw(); });
 
       /* 1. Summary */
       const summary = h("section", { class: "panel" },
@@ -274,10 +281,24 @@
       root.replaceChildren(page(st.name + "’s results", { tab: "results", actions: [
           h("button", { class: "btn", onclick: copy }, "Copy"), h("button", { class: "btn", onclick: download }, "Download"),
           A.hosted ? null : h("button", { class: "btn", onclick: () => { try { window.print(); } catch (e) {} } }, "Print"),
-          h("button", { class: "btn", onclick: () => { st.rounds.push(A.newRound("Assessment " + (st.rounds.length + 1))); st.current = null; A.save(); ri = st.rounds.length - 1; detail = null; msg = "New assessment started. Earlier results are kept."; draw(); } }, "New assessment")] },
+          ] },
         st.sample ? h("p", { class: "samplenote" }, "Sample student. These results are invented.") : null,
         msg ? h("p", { class: "msg", role: "status" }, msg) : null,
-        st.rounds.length > 1 ? h("div", { class: "optrow noprint" }, h("label", { for: "round-pick" }, "Showing"), pick) : null,
+        h("div", { class: "optrow noprint" }, h("label", { for: "round-pick" }, "Showing"), pick,
+          confirmDel ? null : h("button", { class: "btn quiet danger", onclick: () => { confirmDel = true; draw(); } }, "Delete this assessment")),
+        confirmDel ? h("div", { class: "delbox noprint", role: "alert" },
+          h("p", null, h("b", null, "Delete " + r.label + "?"), " Its " + [[Object.keys(r.results).length, "answer"], [r.sittings.length, "sitting"], [r.notes.length, "note"]].map(x => x[0] + " " + x[1] + (x[0] === 1 ? "" : "s")).join(", ") + " will be removed. This cannot be undone."),
+          h("div", { class: "drow" },
+            h("button", { class: "btn danger-fill", onclick: () => {
+              const name = r.label;
+              st.rounds.splice(ri, 1);
+              if (!st.rounds.length) st.rounds.push(A.newRound("Assessment 1"));
+              st.rounds.forEach((x, i) => { x.label = "Assessment " + (i + 1); });
+              st.current = null; A.save();
+              ri = st.rounds.length - 1; detail = null; openArea = null; confirmDel = false;
+              msg = name + " was deleted."; draw();
+            } }, "Delete"),
+            h("button", { class: "btn", onclick: () => { confirmDel = false; draw(); } }, "Cancel"))) : null,
         summary, h("section", { class: "panel" }, h("h2", null, "Details by task"), boxes), prog, sits, modal));
       const x = root.querySelector(".rmodal .xbtn"); if (x && !detail) x.focus();
     }
