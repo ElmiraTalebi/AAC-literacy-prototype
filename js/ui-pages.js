@@ -140,7 +140,13 @@
   };
 
   /* ---------- Results ---------- */
-  const ORDER = ["independent", "support", "notyet", "unclear", "noresponse"];
+  const ALLRES = ["independent", "support", "notyet", "unclear", "noresponse"];
+  let ORDER = ALLRES;
+  /* "With support" is listed only if the second try is switched on, or old results contain it. */
+  function setOrder(st) {
+    const used = st.rounds.some(r => Object.keys(r.results).some(id => r.results[id].status === "support"));
+    ORDER = ALLRES.filter(s => s !== "support" || A.supportOn() || used);
+  }
   function counts(r, task) {
     const c = { independent: 0, support: 0, notyet: 0, unclear: 0, noresponse: 0, none: 0, total: 0 };
     A.itemsOf(task).forEach(i => { const rec = r.results[i.id]; c[rec ? rec.status : "none"]++; c.total++; });
@@ -161,6 +167,8 @@
       return (a.support ? "With support: " : "First try: ") + what + (a.rt ? ", " + (a.rt / 1000).toFixed(1) + " s" : "") + ", " + a.mode + ", " + (a.format === "paper" ? "printed cards" : "on screen") + ", " + a.n + " choices";
     }
     function draw() {
+      setOrder(st);
+      const sup = ORDER.includes("support"), ind = A.STATUS.independent.label.toLowerCase();
       const r = st.rounds[ri];
       const scored = ["nameUpper", "nameLower", "sound", "digraph", "firstSound"];
       const any = Object.keys(r.results).length > 0;
@@ -211,7 +219,7 @@
         !any ? h("p", { class: "lede" }, "Nothing recorded yet. Start a sitting from Assess.") : null,
 
         h("section", { class: "panel" }, h("h2", null, "At a glance"),
-          h("div", { class: "tiles" }, scored.map(t => { const c = counts(r, t); return h("div", { class: "tile" }, h("div", { class: "tname" }, A.TASKS[t].title), h("div", { class: "tnum" }, h("b", null, c.independent), " / " + c.total + " independent"), sbar(c), h("div", { class: "meta" }, c.support + " with support · " + c.notyet + " not yet · " + c.none + " to do")); })),
+          h("div", { class: "tiles" }, scored.map(t => { const c = counts(r, t); return h("div", { class: "tile" }, h("div", { class: "tname" }, A.TASKS[t].title), h("div", { class: "tnum" }, h("b", null, c.independent), " / " + c.total + " " + ind), sbar(c), h("div", { class: "meta" }, (sup ? c.support + " with support · " : "") + c.notyet + " not yet · " + c.none + " to do")); })),
           legend()),
 
         h("section", { class: "panel" }, h("h2", null, "Letter by letter"),
@@ -244,7 +252,7 @@
           h("div", { class: "gridwrap" }, h("table", { class: "otable" },
             h("thead", null, h("tr", null, h("th", null, ""), st.rounds.map(x => h("th", { scope: "col" }, x.label, h("span", { class: "meta" }, A.fmtDate(x.startedAt)))))),
             h("tbody", null, ["nameUpper", "nameLower", "sound"].map(t => h("tr", null, h("th", { scope: "row" }, A.TASKS[t].title),
-              st.rounds.map(x => { const c = counts(x, t); return h("td", null, sbar(c), h("div", { class: "meta" }, c.independent + " independent, " + c.support + " with support, of " + c.total)); }))),
+              st.rounds.map(x => { const c = counts(x, t); return h("td", null, sbar(c), h("div", { class: "meta" }, c.independent + " " + ind + (sup ? ", " + c.support + " with support" : "") + ", of " + c.total)); }))),
               h("tr", null, h("th", { scope: "row" }, "Notes"), st.rounds.map(x => h("td", { class: "meta" }, x.notes.length ? x.notes.map(n => h("div", null, n.text)) : "None")))))),
           legend())));
     }
@@ -299,10 +307,9 @@
       h("section", { class: "panel" }, h("h2", null, "If the response method is not working"), h("p", null, A.HELP.methodFailing)),
       h("section", { class: "panel" }, h("h2", null, "What the results mean"),
         h("ul", null,
-          h("li", null, h("b", null, "Independent: "), "correct on the first try with the usual number of choices."),
-          h("li", null, h("b", null, "With support: "), "correct after you named the choices and only two were shown."),
-          h("li", null, h("b", null, "Not yet: "), "not correct, with or without support."),
-          h("li", null, h("b", null, "Unclear / No response: "), "you could not tell what the student meant, or there was no answer. These are never counted as wrong.")),
-        h("p", { class: "hint" }, "Support is offered after " + A.SETTINGS.supportAfterMisses + " wrong answers in a row. A task stops for the day after " + A.SETTINGS.stopTaskAfterNotYet + " \"not yet\" results in a row."))));
+          h("li", null, h("b", null, A.STATUS.independent.label + ": "), "the student chose the right tile."),
+          A.supportOn() ? h("li", null, h("b", null, "With support: "), "right on a second try, after you named the choices and only two were shown.") : null,
+          h("li", null, h("b", null, "Not yet: "), "the student chose a wrong tile."),
+          h("li", null, h("b", null, "Unclear / No response: "), "you could not tell what the student meant, or there was no answer. These are never counted as wrong.")))));
   };
 })();

@@ -14,7 +14,7 @@
     if (!gate) return true;
     const r = A.round(st), items = A.itemsOf(gate);
     const ind = items.filter(i => r.results[i.id] && r.results[i.id].status === "independent").length;
-    return ind / items.length >= A.SETTINGS.digraphCriterion;
+    return !A.SETTINGS.digraphCriterion || ind / items.length >= A.SETTINGS.digraphCriterion;
   };
 
   /* Build the list of steps for one sitting.
@@ -104,14 +104,14 @@
       rec.status = "notyet"; if (!step.support) rec.chosen = chosen;
       if (!step.support) {
         c.miss[task] = (c.miss[task] || 0) + 1;
-        if (c.miss[task] >= set.supportAfterMisses) insertSupport = true;
+        if (set.supportAfterMisses && c.miss[task] >= set.supportAfterMisses) insertSupport = true;
       }
       if (!insertSupport) c.notYet[task] = (c.notYet[task] || 0) + 1;
     }
 
     /* response-time flags (first attempts only) */
     if (!step.support && !special && meta.rt) {
-      if (c.rts.length >= set.rtFlag.minResponses) {
+      if (set.rtFlag && c.rts.length >= set.rtFlag.minResponses) {
         const med = median(c.rts);
         if (meta.rt < med * set.rtFlag.fast) rec.flags.push("fast");
         if (meta.rt > med * set.rtFlag.slow) rec.flags.push("slow");

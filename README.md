@@ -40,13 +40,17 @@ Each item in `data/items.js` is one line:
 
 ### How scoring works
 
-- **Independent**: correct on the first try.
-- **With support**: after `supportAfterMisses` wrong answers in a row, the missed item is shown again with two choices after the teacher models. Correct then counts as "with support".
-- **Not yet**: not correct.
+- **Correct**: the student chose the right tile.
+- **Not yet**: the student chose a wrong tile.
 - **Unclear / No response**: recorded by the teacher, never counted as wrong.
-- A task stops for the day after `stopTaskAfterNotYet` "not yet" results in a row.
 
-All of these numbers are in `data/settings.js`.
+Three rules exist in the code but are **switched off**, because their details have no source yet. Each is one value in `data/settings.js`:
+
+| Rule | Setting | To switch on |
+|---|---|---|
+| A second try with two choices and teacher help, scored "with support" | `supportAfterMisses: 0` | Set the number of wrong answers in a row that triggers it |
+| Stop a part after a run of wrong answers | `stopTaskAfterNotYet: 0` | Set the number |
+| Flag answers much faster or slower than usual | `rtFlag: null` | Set the thresholds |
 
 ## What is real and what is a stand-in
 
@@ -66,13 +70,11 @@ All of these numbers are in `data/settings.js`.
 | Head tracking, camera gesture recognition, device lock-down | Not included |
 | The other skill areas | Not built. Three word-to-picture items are parked in `data/items.js` but not shown |
 
-## Open questions for the literacy team
+## Where each choice comes from
 
-1. **Item order** is a placeholder (`s a t p i n ...`). It should follow the agreed scope and sequence.
-2. **Sound-alike foils** in `tools/make_items.py` are first guesses and need review.
-3. **Teacher-turn and practice items** use letters that are also tested later.
-4. **Story shell and comparability**: items always appear on a clean card, but the story is still a change from a standard administration.
-5. **Letter shapes**: choices use Andika, which has a single-storey a and g. Confirm this is the form wanted.
+- **Letter order**: the UFLI Foundations scope and sequence (lowercase and sounds, Lessons 1-34; uppercase, Getting Ready Lessons C-J).
+- **Three choices**: Andrea, 7 December meeting.
+- **Not from any source, kept because the tool cannot run without a value**: which letter is each target's look-alike or sound-alike, the rule for the unrelated third tile, the position of the correct tile, the practice letters, the first-sound words, the number of warm-up items (3), items per sitting (12), and the default scan speed. All need review.
 
 ## Moving to a real backend later
 

@@ -46,7 +46,7 @@
     const list = item.task === "match" ? A.WARMUP_ITEMS : A.itemsOf(item.task);
     return PREFIX[item.task] + "-" + String(list.findIndex(i => i.id === item.id) + 1).padStart(2, "0");
   };
-  const SOUND = { c: "k", a: "ă", e: "ĕ", i: "ĭ", o: "ŏ", u: "ŭ" };
+  const SOUND = { c: "k", q: "kw", x: "ks", a: "ă", e: "ĕ", i: "ĭ", o: "ŏ", u: "ŭ" };
   A.soundOf = t => "/" + (SOUND[t] || t) + "/";
   A.fill = function (tpl, item) {
     return String(tpl || "")
@@ -67,6 +67,8 @@
     unclear:     { label: "Unclear",      sym: "?" },
     noresponse:  { label: "No response",  sym: "–" }
   };
+  A.supportOn = () => A.SETTINGS.supportAfterMisses > 0;
+  if (!A.supportOn()) A.STATUS.independent.label = "Correct";   // with no second try there is nothing to be "independent" of
 
   /* ---------- Saving. Everything goes through load() and save(), so this is the one place
      to change when results should go to a real database later. ---------- */
@@ -111,7 +113,7 @@
           const x = rnd();
           let status, chosen;
           if (x < ease) { status = "independent"; chosen = item.target; }
-          else if (x < ease + 0.18) { status = "support"; chosen = item.target; }
+          else if (A.supportOn() && x < ease + 0.18) { status = "support"; chosen = item.target; }
           else if (x > 0.97) { status = "unclear"; chosen = null; }
           else { status = "notyet"; chosen = rnd() < 0.65 ? item.similar : item.order.find(c => c !== item.target && c !== item.similar); }
           const rt = Math.round(2200 + rnd() * 3800);
@@ -119,7 +121,7 @@
                           correct: status === "independent", rt: rt, n: 3, mode: "Touch", format: "screen", support: false, t: pl.date };
           const rec = { status: status, chosen: chosen, attempts: [first], flags: [], date: pl.date, mode: "Touch", n: 3 };
           if (status === "support") rec.attempts.push({ chosen: item.target, correct: true, rt: rt + 900, n: 2, mode: "Touch", format: "screen", support: true, t: pl.date });
-          if (rnd() > 0.95) rec.flags.push(rnd() > 0.5 ? "fast" : "slow");
+          rnd();
           r.results[item.id] = rec;
         });
       });
@@ -131,9 +133,12 @@
     });
     return st;
   }
-  A.resetDemo = function () { A.store.clear(); A.db = { version: 1, students: [seedSample()] }; A.save(); };
+  A.resetDemo = function () { A.store.clear(); A.db = { version: 1, seed: 2, students: [seedSample()] }; A.save(); };
   A.db = A.store.load();
-  if (!A.db || !A.db.students) { A.db = { version: 1, students: [seedSample()] }; A.save(); }
+  if (!A.db || !A.db.students) { A.db = { version: 1, seed: 2, students: [seedSample()] }; A.save(); }
+  if (A.db.seed !== 2) {      // refresh only the sample student when the rules change; real students are untouched
+    A.db.students = A.db.students.filter(s => !s.sample); A.db.students.unshift(seedSample()); A.db.seed = 2; A.save();
+  }
   A.cur = () => A.db.students.find(s => s.id === A.route.student);
 
   /* ---------- Sound: a neutral blip, and a voice for letter names and words ---------- */

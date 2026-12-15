@@ -329,7 +329,6 @@
         h("div", { class: "endteacher" },
           h("span", { class: "eyebrow" }, "For the teacher"),
           h("p", null, e.scored + " scored items recorded today." + (e.warmTotal ? " Warm-up: " + e.warm + " of " + e.warmTotal + " matched." : "")),
-          e.warmTotal && e.warm < 2 ? h("p", { class: "warn" }, "The warm-up suggests the student had trouble selecting. Treat today's results with care and consider another response method.") : null,
           e.stopped.map(t => h("p", null, A.TASKS[t].title + " stopped early after " + A.SETTINGS.stopTaskAfterNotYet + " \"not yet\" results in a row. The remaining items were not given and are not marked wrong.")),
           h("div", { class: "drow" },
             h("button", { class: "btn", onclick: () => { ui.modal = "note"; draw(); } }, "Add a note"),

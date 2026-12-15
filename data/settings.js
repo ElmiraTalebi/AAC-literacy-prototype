@@ -5,13 +5,13 @@ AAC.SETTINGS = {
   choices: 3,                 // answer choices per item (teacher can change to 2 or 4 during a sitting)
   itemsPerSitting: 12,        // scored items in one sitting (about 7-10 minutes)
   warmupEachSitting: true,    // start each sitting with the unscored letter-matching warm-up
-  supportAfterMisses: 2,      // after this many wrong answers in a row, the missed item is shown again with support
-  stopTaskAfterNotYet: 4,     // stop a task after this many "not yet" results in a row (0 = never stop)
-  digraphCriterion: 0.6,      // share of single letter sounds answered independently before digraphs open
+  supportAfterMisses: 0,      // OFF (0). A second try with help after this many wrong answers in a row. Off until the literacy team sets the rule
+  stopTaskAfterNotYet: 0,     // OFF (0). Stop a part after this many wrong answers in a row. Off until the team sets the number
   nextDelayMs: 900,           // pause between a selection and the next item
-  dwellMs: 1200,              // default dwell time before a choice is selected
+  dwellMs: 1000,              // default dwell time. Studies with adults rate about 250-1000 ms as usable; children may need longer
   scanMs: 1600,               // default time each choice stays highlighted in switch scanning
-  rtFlag: { fast: 0.4, slow: 2.5, minResponses: 5 },   // flag answers faster/slower than this multiple of the student's median
+  rtFlag: null,               // OFF. Response times are recorded, but nothing is flagged until thresholds are agreed.
+                              // To switch on: { fast: 0.4, slow: 2.5, minResponses: 5 }
   preferredVoices: ["Samantha", "Ava", "Allison", "Jenny", "Aria", "Google US English", "Zira"],   // American voices tried in this order outside Claude
   letterFont: "Andika"        // letter shapes used on choices (single-storey a and g)
 };
@@ -19,7 +19,7 @@ AAC.SETTINGS = {
 /* What a new student profile starts with. Every one of these is a toggle on the profile page. */
 AAC.DEFAULT_PROFILE = {
   method: "touch",            // touch | scan | dwell | partner
-  dwellMs: 1200,
+  dwellMs: 1000,
   scanMs: 1600,
   contrast: false,            // high contrast, dark background
   simple: false,              // plain display: no story, no progress character, no decoration
