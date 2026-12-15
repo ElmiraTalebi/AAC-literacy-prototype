@@ -10,13 +10,6 @@ AAC.SECTIONS = [
 ];
 
 AAC.TASKS = {
-  match: {
-    title: "Warm-up: letter matching", short: "Warm-up", scored: false, prompt: "model",
-    intro: "Not scored. Checks that the student can choose an answer.",
-    speak: "Find the one that looks the same.",
-    script: "\"Find the one that looks the same.\" Point to the letter at the top.",
-    paper: "\"Find the one that looks the same.\" Show the model card and the strip."
-  },
   nameUpper: {
     name: "Uppercase letters", does: "{name} hears a letter name and finds the letter.",
     title: "Letter names: uppercase", short: "Names A", scored: true, prompt: "voice",
@@ -69,15 +62,6 @@ AAC.TASKS = {
     practice: "\"{word} starts with {sound}. Find the letter for {sound}.\" Point to it first if the student needs to see how.",
     support: "\"{word}. Which letter makes the first sound?\" Stretch the first sound, then say each choice's sound.",
     paper: "\"{word}. Which letter makes the first sound?\" Show the picture card too."
-  },
-  wordPic: {
-    title: "Word and sentence to picture", short: "Word to picture", scored: true, prompt: "text",
-    intro: "Preview. The student reads and chooses the picture. Nothing is read aloud.",
-    script: "\"Read this. Find the picture that goes with it.\" Do not read the text aloud.",
-    model: "\"This picture goes with it.\" Read the text aloud first, then touch the picture.",
-    practice: "\"Now you try. Read this. Find the picture.\"",
-    support: "\"Read this. Find the picture.\" Name each picture first. Do not read the text aloud.",
-    paper: "\"Read this. Find the picture that goes with it.\" Show the text card too."
   }
 };
 
@@ -86,7 +70,7 @@ AAC.HELP = {
   setup: [
     "Add the student and choose how they answer: touch, switch, dwell, or you recording what they show you.",
     "Pick a story the student will like, or turn the story off.",
-    "On Assess, press Start on one part. A sitting is about 12 letters. You can stop at any time and continue another day.",
+    "On Assess, press Start on one part. A sitting is 3 practice letters, then about 12 scored letters. You can stop at any time and continue another day.",
     "The student answers by choosing a big white tile. You read the dark bar at the bottom aloud. That is the whole routine.",
     "At the end, open Results to see each letter as independent, with support, or not yet."
   ],

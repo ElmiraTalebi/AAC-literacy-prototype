@@ -19,13 +19,12 @@
 
   /* Build the list of steps for one sitting.
      opts.from = the part the teacher pressed Start on.
-     Order: plan card, story page 1, warm-up, one practice item (the teacher may help), then the scored items. The middle story pages are spread evenly between the scored items; the last page closes the sitting. */
+     Order: plan card, story page 1, three practice items (not scored, the right answer is shown), then the scored items. The middle story pages are spread evenly between the scored items; the last page closes the sitting. */
   S.start = function (st, sectionId, opts) {
     opts = opts || {};
     const sec = A.SECTIONS.find(s => s.id === sectionId);
     const body = [];
     let budget = A.SETTINGS.itemsPerSitting;
-    if (A.SETTINGS.warmupEachSitting) A.WARMUP_ITEMS.forEach(i => body.push({ kind: "item", id: i.id, phase: "warmup" }));
     const tasks = opts.from ? [opts.from] : sec.tasks;
     const skipped = [];
     tasks.forEach(task => {
@@ -33,7 +32,7 @@
       if (task !== opts.from && !S.gateOpen(st, task)) { skipped.push(task); return; }
       const todo = S.remaining(st, task).slice(0, budget);
       if (!todo.length) return;
-      body.push({ kind: "item", id: task + "-practice", phase: "practice" });
+      A.EXAMPLES[task].practice.forEach(x => body.push({ kind: "item", id: x.id, phase: "practice" }));
       todo.forEach(i => { body.push({ kind: "item", id: i.id, phase: "test" }); budget--; });
     });
     const P = A.STORIES[st.profile.topic].pages.length, T = body.filter(s => s.phase === "test").length;
@@ -57,8 +56,8 @@
   };
 
   S.item = function (step) {
-    const m = /^(.+)-(model|practice)$/.exec(step.id);
-    return m ? A.EXAMPLES[m[1]][m[2]] : A.itemById(step.id);
+    const m = /^(.+)-practice-(\d+)$/.exec(step.id);
+    return m ? A.EXAMPLES[m[1]].practice[m[2] - 1] : A.itemById(step.id);
   };
   S.step = st => st.current.steps[st.current.i];
   S.storyOn = st => st.profile.story && !st.profile.simple && st.current.format !== "paper";
@@ -84,7 +83,7 @@
     const c = st.current, step = S.step(st), item = S.item(step), r = A.round(st), now = new Date().toISOString();
     const special = chosen === "unclear" || chosen === "noresponse";
     const correct = !special && chosen === item.target;
-    if (step.phase === "warmup") { c.warmup.push({ id: item.id, correct: correct, special: special }); A.save(); return { correct: correct }; }
+    if (step.phase === "practice") { c.warmup.push({ id: item.id, correct: correct }); A.save(); return { correct: correct }; }
     if (step.phase !== "test") return { correct: correct };
 
     const task = item.task, set = A.SETTINGS;

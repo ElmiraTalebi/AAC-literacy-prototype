@@ -139,66 +139,66 @@
     draw();
   };
 
-  /* ---------- Results ---------- */
-  const ALLRES = ["independent", "support", "notyet", "unclear", "noresponse"];
-  let ORDER = ALLRES;
-  /* "With support" is listed only if the second try is switched on, or old results contain it. */
-  function setOrder(st) {
-    const used = st.rounds.some(r => Object.keys(r.results).some(id => r.results[id].status === "support"));
-    ORDER = ALLRES.filter(s => s !== "support" || A.supportOn() || used);
-  }
-  function counts(r, task) {
-    const c = { independent: 0, support: 0, notyet: 0, unclear: 0, noresponse: 0, none: 0, total: 0 };
-    A.itemsOf(task).forEach(i => { const rec = r.results[i.id]; c[rec ? rec.status : "none"]++; c.total++; });
+  /* ---------- Results ----------
+     Built from the design requirements:
+     DR062/DR069 one block per skill area and part · DR061 every letter shown · DR063 letters sorted into
+     "got it right" and "not yet" · DR087 the wrong tile chosen is shown · DR066 progress across assessments ·
+     DR073/DR074 notes shown with progress · DR072 corrections marked · DR067 copy, download, print. */
+  const GROUPS = [
+    ["independent", "Got it right"], ["support", "Right with help"], ["notyet", "Not yet"],
+    ["unsure", "Could not tell"], ["none", "Not checked yet"]
+  ];
+  const bucket = rec => !rec ? "none" : (rec.status === "unclear" || rec.status === "noresponse") ? "unsure" : rec.status;
+  function tally(r, task) {
+    const c = { independent: 0, support: 0, notyet: 0, unsure: 0, none: 0, total: 0 };
+    A.itemsOf(task).forEach(i => { c[bucket(r.results[i.id])]++; c.total++; });
+    c.checked = c.total - c.none;
     return c;
   }
-  function sbar(c) {
-    return h("div", { class: "sbar", role: "img", "aria-label": ORDER.map(s => c[s] + " " + A.STATUS[s].label.toLowerCase()).join(", ") + ", " + c.none + " not given" },
-      ORDER.concat(["none"]).filter(s => c[s]).map(s => h("span", { class: "seg-" + s, style: { flexGrow: c[s] }, title: (A.STATUS[s] ? A.STATUS[s].label : "Not given yet") + ": " + c[s] })));
+  function rbar(c) {
+    return h("div", { class: "rbar", role: "img", "aria-label": c.independent + " right, " + c.notyet + " not yet, " + c.none + " not checked" },
+      GROUPS.filter(g => c[g[0]]).map(g => h("span", { class: "g-" + g[0], style: { flexGrow: c[g[0]] } })));
   }
-  const legend = () => h("div", { class: "legend" }, ORDER.map(s => h("span", { class: "lg" }, h("span", { class: "cellb s-" + s }, A.STATUS[s].sym), A.STATUS[s].label)), h("span", { class: "lg" }, h("span", { class: "cellb s-none" }, ""), "Not given yet"));
 
   A.views.results = function (root) {
     const st = A.cur();
     if (!st) { A.go("home"); return; }
     let ri = st.rounds.length - 1, detail = null, msg = "";
-    function describe(a, item) {
-      const what = a.special ? A.STATUS[a.special].label.toLowerCase() : "chose " + a.chosen + (a.correct ? " (correct)" : a.chosen === item.similar ? " (the look-alike or sound-alike)" : " (the unrelated choice)");
-      return (a.support ? "With support: " : "First try: ") + what + (a.rt ? ", " + (a.rt / 1000).toFixed(1) + " s" : "") + ", " + a.mode + ", " + (a.format === "paper" ? "printed cards" : "on screen") + ", " + a.n + " choices";
-    }
+    const label = item => item.word || item.target;
     function draw() {
-      setOrder(st);
-      const sup = ORDER.includes("support"), ind = A.STATUS.independent.label.toLowerCase();
-      const r = st.rounds[ri];
-      const scored = ["nameUpper", "nameLower", "sound", "digraph", "firstSound"];
-      const any = Object.keys(r.results).length > 0;
-      const cell = (task, target) => {
-        const item = A.ITEMS.find(i => i.task === task && i.target === target);
-        if (!item) return h("td", { class: "na" }, "");
-        const rec = r.results[item.id], s = rec ? rec.status : "none";
-        return h("td", null, h("button", { class: "cellb s-" + s + (detail === item.id ? " sel" : "") + (rec && rec.flags && rec.flags.length ? " flagged" : ""), title: target + ": " + (rec ? A.STATUS[s].label : "Not given yet"), "aria-label": A.TASKS[task].title + ", " + target + ": " + (rec ? A.STATUS[s].label : "not given yet"), onclick: () => keepScroll(() => { detail = item.id; draw(); }) }, rec ? A.STATUS[s].sym : ""));
-      };
-      const letters = "abcdefghijklmnopqrstuvwxyz".split("");
-      const chipList = task => h("div", { class: "chiplist" }, A.itemsOf(task).map(item => {
-        const rec = r.results[item.id], s = rec ? rec.status : "none";
-        return h("button", { class: "rchip s-" + s + (detail === item.id ? " sel" : ""), onclick: () => keepScroll(() => { detail = item.id; draw(); }) }, h("span", { class: "sym" }, rec ? A.STATUS[s].sym : ""), item.word || item.text || item.target);
-      }));
-      /* error patterns: what the first wrong choice was */
-      const wrong = Object.keys(r.results).map(id => ({ item: A.itemById(id), a: r.results[id].attempts[0] })).filter(x => x.item && x.a && x.a.chosen && !x.a.correct);
-      const alike = wrong.filter(x => x.a.chosen === x.item.similar), other = wrong.filter(x => x.a.chosen !== x.item.similar);
-      const flagged = Object.keys(r.results).filter(id => (r.results[id].flags || []).length).map(id => ({ item: A.itemById(id), rec: r.results[id] })).filter(x => x.item);
-      const FLAG = { fast: "much faster than usual", slow: "much slower than usual", corrected: "answer corrected by the teacher", choices: "different number of choices" };
+      const r = st.rounds[ri], any = Object.keys(r.results).length > 0;
 
-      let det = null;
-      if (detail) {
-        const item = A.itemById(detail), rec = r.results[detail], notes = r.notes.filter(n => n.item === detail);
-        det = h("div", { class: "detail" },
-          h("div", { class: "srow" }, h("h3", null, A.TASKS[item.task].title + ": " + (item.word || item.text || item.target)), pill(A.code(item), "muted"), h("button", { class: "btn quiet", onclick: () => keepScroll(() => { detail = null; draw(); }) }, "Close")),
-          rec ? [h("p", null, h("b", null, A.STATUS[rec.status].label), ". Choices shown: " + A.choicesFor(item, rec.n || 3).join(", ") + ". Look-alike or sound-alike: " + item.similar + "."),
-            h("ul", null, rec.attempts.map(a => h("li", null, describe(a, item)))),
-            rec.original ? h("p", null, "Corrected by the teacher. First recorded as: " + A.STATUS[rec.original.status].label.toLowerCase() + (rec.original.chosen ? " (" + rec.original.chosen + ")" : "") + ".") : null,
-            (rec.flags || []).filter(f => f !== "corrected").map(f => h("p", { class: "warn" }, "Flag: " + FLAG[f] + ".")),
-            notes.map(n => h("p", null, "Note: " + n.text))] : h("p", null, "Not given yet in this assessment."));
+      function partBlock(t) {
+        const T = A.TASKS[t], c = tally(r, t), items = A.itemsOf(t);
+        if (!c.checked) return h("div", { class: "rpart empty" }, h("div", { class: "rhead" }, h("h3", null, T.name), h("span", { class: "meta" }, "Not started in this assessment")));
+        const open = detail && A.itemById(detail).task === t ? A.itemById(detail) : null;
+        let det = null;
+        if (open) {
+          const rec = r.results[open.id], a = rec.attempts[0] || {}, notes = r.notes.filter(n => n.item === open.id);
+          const said = rec.status === "unclear" ? "The teacher could not tell what " + st.name + " meant." : rec.status === "noresponse" ? st.name + " did not answer." :
+            rec.chosen === open.target ? st.name + " chose " + open.target + ", which is right." : st.name + " chose " + rec.chosen + ". The right answer was " + open.target + ".";
+          det = h("div", { class: "detail" },
+            h("div", { class: "srow" }, h("b", { class: "dlet" }, label(open)), h("span", null, said), h("button", { class: "btn quiet", onclick: () => keepScroll(() => { detail = null; draw(); }) }, "Close")),
+            h("p", { class: "meta" }, "The choices were " + A.choicesFor(open, rec.n || 3).join(", ") + ". " + (a.rt ? "Answered in " + (a.rt / 1000).toFixed(1) + " seconds, " : "") + "by " + String(rec.mode || "touch").toLowerCase() + ", " + (a.format === "paper" ? "on printed cards" : "on the screen") + ", " + A.fmtDate(rec.date) + "."),
+            rec.original ? h("p", { class: "meta" }, "Corrected by the teacher. First recorded as: " + (rec.original.chosen || A.STATUS[rec.original.status].label.toLowerCase()) + ".") : null,
+            (rec.n || 3) !== A.SETTINGS.choices ? h("p", { class: "meta" }, "Shown with " + rec.n + " choices, not the usual " + A.SETTINGS.choices + ".") : null,
+            notes.map(n => h("p", { class: "meta" }, "Note: " + n.text)));
+        }
+        return h("div", { class: "rpart" },
+          h("div", { class: "rhead" }, h("h3", null, T.name),
+            h("div", { class: "rscore" }, h("b", null, c.independent), " of " + c.checked + " checked " + (c.checked === 1 ? "is" : "are") + " right")),
+          rbar(c),
+          c.none ? h("p", { class: "meta" }, c.none + " of " + c.total + " not checked yet.") : null,
+          GROUPS.filter(g => g[0] !== "none" && c[g[0]]).map(g => h("div", { class: "rgroup" },
+            h("div", { class: "rlabel g-" + g[0] }, h("b", null, g[1]), h("span", null, c[g[0]])),
+            h("div", { class: "ltiles" }, items.filter(i => bucket(r.results[i.id]) === g[0]).map(i => {
+              const rec = r.results[i.id];
+              return h("button", { class: "ltile g-" + g[0] + (detail === i.id ? " sel" : ""), "aria-label": label(i) + ": " + g[1], onclick: () => keepScroll(() => { detail = i.id; draw(); }) },
+                h("span", { class: "lt" }, label(i)),
+                g[0] === "notyet" && rec.chosen ? h("span", { class: "chose" }, "chose " + rec.chosen) : null,
+                rec.corrected ? h("span", { class: "chose" }, "corrected") : null);
+            })))),
+          det);
       }
 
       const csv = () => A.csv(st);
@@ -206,55 +206,36 @@
       const download = () => {
         const name = "literacy-results-" + st.name.replace(/[^a-z0-9]+/gi, "-") + ".csv";
         if (A.downloads) { A.downloads.save({ filename: name, data: csv() }).then(() => { msg = "Saved " + name + "."; draw(); }, () => { msg = "The download was declined."; draw(); }); return; }
-        try { const a = h("a", { href: URL.createObjectURL(new Blob([csv()], { type: "text/csv" })), download: name }); document.body.append(a); a.click(); a.remove(); msg = A.hosted ? "If no file appeared, use Copy results." : "Downloaded " + name + "."; }
-        catch (e) { msg = "The download was blocked. Use Copy results."; }
+        try { const a = h("a", { href: URL.createObjectURL(new Blob([csv()], { type: "text/csv" })), download: name }); document.body.append(a); a.click(); a.remove(); msg = A.hosted ? "If no file appeared, use Copy." : "Downloaded " + name + "."; }
+        catch (e) { msg = "The download was blocked. Use Copy."; }
         draw();
       };
+      const parts = ["nameUpper", "nameLower", "sound", "digraph", "firstSound"];
 
-      root.replaceChildren(page("Results", { tab: "results", actions: [h("button", { class: "btn", onclick: copy }, "Copy"), h("button", { class: "btn", onclick: download }, "Download"),
-         h("button", { class: "btn", onclick: () => { st.rounds.push(A.newRound("Assessment " + (st.rounds.length + 1))); st.current = null; A.save(); ri = st.rounds.length - 1; detail = null; msg = "New assessment started. Earlier results are kept."; draw(); } }, "New assessment")] },
+      root.replaceChildren(page(st.name + "\u2019s results", { tab: "results", actions: [
+          h("button", { class: "btn", onclick: copy }, "Copy"), h("button", { class: "btn", onclick: download }, "Download"),
+          A.hosted ? null : h("button", { class: "btn", onclick: () => { try { window.print(); } catch (e) {} } }, "Print"),
+          h("button", { class: "btn", onclick: () => { st.rounds.push(A.newRound("Assessment " + (st.rounds.length + 1))); st.current = null; A.save(); ri = st.rounds.length - 1; detail = null; msg = "New assessment started. Earlier results are kept."; draw(); } }, "New assessment")] },
         st.sample ? h("p", { class: "samplenote" }, "Sample student. These results are invented.") : null,
         msg ? h("p", { class: "msg", role: "status" }, msg) : null,
-        h("div", { class: "optrow" }, h("span", null, "Assessment"), A.uiSeg(st.rounds.map((x, i) => [i, x.label + " · " + A.fmtDate(x.startedAt)]), ri, v => { ri = v; detail = null; draw(); })),
+        h("div", { class: "optrow noprint" }, h("span", null, "Showing"), A.uiSeg(st.rounds.map((x, i) => [i, x.label + " \u00b7 " + A.fmtDate(x.startedAt)]), ri, v => { ri = v; detail = null; draw(); })),
         !any ? h("p", { class: "lede" }, "Nothing recorded yet. Start a sitting from Assess.") : null,
 
-        h("section", { class: "panel" }, h("h2", null, "At a glance"),
-          h("div", { class: "tiles" }, scored.map(t => { const c = counts(r, t); return h("div", { class: "tile" }, h("div", { class: "tname" }, A.TASKS[t].title), h("div", { class: "tnum" }, h("b", null, c.independent), " / " + c.total + " " + ind), sbar(c), h("div", { class: "meta" }, (sup ? c.support + " with support · " : "") + c.notyet + " not yet · " + c.none + " to do")); })),
-          legend()),
+        A.SECTIONS.map(sec => h("section", { class: "panel rsec" },
+          h("h2", null, sec.title),
+          sec.tasks.map(partBlock))),
 
-        h("section", { class: "panel" }, h("h2", null, "Letter by letter"),
-          h("p", { class: "hint" }, "Press a cell for details. An orange dot marks a flag."),
-          h("div", { class: "gridwrap" }, h("table", { class: "lgrid" },
-            h("thead", null, h("tr", null, h("th", null, ""), letters.map(l => h("th", { scope: "col" }, l)))),
-            h("tbody", null,
-              h("tr", null, h("th", { scope: "row" }, "Name, uppercase"), letters.map(l => cell("nameUpper", l.toUpperCase()))),
-              h("tr", null, h("th", { scope: "row" }, "Name, lowercase"), letters.map(l => cell("nameLower", l))),
-              h("tr", null, h("th", { scope: "row" }, "Sound"), letters.map(l => cell("sound", l)))))),
-          h("div", { class: "others" },
-            h("div", null, h("h3", null, "Digraphs"), chipList("digraph")),
-            h("div", null, h("h3", null, "First sound in a word"), chipList("firstSound"))),
-          det),
-
-        h("section", { class: "panel" }, h("h2", null, "What the wrong answers show"),
-          wrong.length ? [
-            h("p", null, h("b", null, alike.length + " of " + wrong.length), " first wrong answers were the look-alike or sound-alike choice."),
-            alike.length ? h("p", { class: "pairs" }, "Mixed up: ", alike.map(x => h("span", { class: "pair" }, x.item.target + " → " + x.a.chosen))) : null,
-            other.length ? h("p", { class: "pairs" }, "Chose the unrelated letter: ", other.map(x => h("span", { class: "pair" }, x.item.target + " → " + x.a.chosen))) : null
-          ] : h("p", null, "No wrong answers recorded in this assessment."),
-          flagged.length ? [h("h3", null, "Answers to look at again"), h("ul", null, flagged.map(x => h("li", null, h("b", null, A.code(x.item) + " (" + x.item.target + ")"), ": " + x.rec.flags.map(f => FLAG[f]).join("; "))))] : null),
-
-        h("section", { class: "panel" }, h("h2", null, "Sittings and notes"),
-          r.sittings.length ? h("ul", null, r.sittings.map(s => h("li", null, A.fmtDate(s.endedAt) + ": " + A.SECTIONS.find(x => x.id === s.section).title + ", " + s.scored + " scored items, " + (s.format === "paper" ? "printed cards" : "on screen") + ", " + A.METHODS[s.method].label.toLowerCase() + ". " + ({ completed: "Finished.", paused: "Stopped for the day.", "not-a-good-time": "Marked \"not a good time to assess\"." })[s.reason]))) : h("p", null, "No sittings yet."),
-          r.notes.length ? h("ul", { class: "notes" }, r.notes.map(n => h("li", null, h("span", { class: "meta" }, A.fmtDate(n.t) + (n.item ? " · item " + A.code(A.itemById(n.item)) : "") + " "), n.text))) : h("p", { class: "hint" }, "No notes for this assessment.")),
-
-        h("section", { class: "panel" }, h("h2", null, "Progress across assessments"),
-          
+        h("section", { class: "panel" }, h("h2", null, "Progress over time"),
+          h("p", { class: "hint" }, "Letters right in each assessment."),
           h("div", { class: "gridwrap" }, h("table", { class: "otable" },
             h("thead", null, h("tr", null, h("th", null, ""), st.rounds.map(x => h("th", { scope: "col" }, x.label, h("span", { class: "meta" }, A.fmtDate(x.startedAt)))))),
-            h("tbody", null, ["nameUpper", "nameLower", "sound"].map(t => h("tr", null, h("th", { scope: "row" }, A.TASKS[t].title),
-              st.rounds.map(x => { const c = counts(x, t); return h("td", null, sbar(c), h("div", { class: "meta" }, c.independent + " " + ind + (sup ? ", " + c.support + " with support" : "") + ", of " + c.total)); }))),
-              h("tr", null, h("th", { scope: "row" }, "Notes"), st.rounds.map(x => h("td", { class: "meta" }, x.notes.length ? x.notes.map(n => h("div", null, n.text)) : "None")))))),
-          legend())));
+            h("tbody", null, parts.filter(t => st.rounds.some(x => tally(x, t).checked)).map(t => h("tr", null, h("th", { scope: "row" }, A.TASKS[t].name),
+              st.rounds.map(x => { const c = tally(x, t); return h("td", null, c.checked ? [h("div", { class: "onum" }, h("b", null, c.independent), " of " + c.total), rbar(c)] : h("span", { class: "meta" }, "Not started")); }))),
+              h("tr", null, h("th", { scope: "row" }, "Teacher\u2019s notes"), st.rounds.map(x => h("td", { class: "meta" }, x.notes.length ? x.notes.map(n => h("div", null, n.text)) : "None"))))))),
+
+        h("section", { class: "panel" }, h("h2", null, "Sittings in this assessment"),
+          r.sittings.length ? h("ul", { class: "notes" }, r.sittings.map(s => h("li", null, h("b", null, A.fmtDate(s.endedAt) + ". "), (A.SECTIONS.find(x => x.id === s.section) || { title: "Earlier part" }).title + ": " + s.scored + " letters, " + (s.format === "paper" ? "printed cards" : "on the screen") + ", " + A.METHODS[s.method].label.toLowerCase() + ". " + ({ completed: "Finished.", paused: "Stopped early.", "not-a-good-time": "Marked \u201cnot a good time to assess\u201d." })[s.reason]))) : h("p", { class: "meta" }, "No sittings yet."),
+          r.notes.length ? [h("h3", null, "Notes"), h("ul", { class: "notes" }, r.notes.map(n => h("li", null, h("b", null, A.fmtDate(n.t) + (n.item && A.itemById(n.item) ? ", letter " + label(A.itemById(n.item)) : "") + ". "), n.text)))] : null)));
     }
     draw();
   };
@@ -263,10 +244,10 @@
   A.views.print = function (root) {
     const st = A.cur();
     let task = "nameUpper", dark = false;
-    const tasks = ["match", "nameUpper", "nameLower", "sound", "digraph", "firstSound"];
+    const tasks = ["nameUpper", "nameLower", "sound", "digraph", "firstSound"];
     function draw() {
       const t = A.TASKS[task];
-      const items = task === "match" ? A.WARMUP_ITEMS : [A.EXAMPLES[task].practice].concat(A.itemsOf(task));
+      const items = A.EXAMPLES[task].practice.concat(A.itemsOf(task));
       const face = (item, ch) => item.choiceType === "pic" ? A.pic(ch) : h("span", { class: "letter" + (ch.length > 1 ? " two" : "") }, ch);
       root.replaceChildren(page("Printable cards", { tab: "print", actions: [h("button", { class: "btn primary", onclick: () => { try { window.print(); } catch (e) {} } }, "Print")] },
         h("div", { class: "noprint" },
@@ -278,7 +259,6 @@
           h("h2", { class: "sheeth" }, t.title + ": student strips"),
           items.map(item => h("div", { class: "strip" },
             h("div", { class: "stripcode" }, A.code(item)),
-            task === "match" ? h("div", { class: "stripmodel" }, face(item, item.target)) : null,
             item.pic ? h("div", { class: "stripmodel" }, A.pic(item.pic)) : null,
             item.text ? h("div", { class: "striptext" }, item.text) : null,
             h("div", { class: "stripchoices" }, item.order.map(ch => h("div", { class: "stripcell" }, face(item, ch))))))),

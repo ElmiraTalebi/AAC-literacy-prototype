@@ -60,9 +60,6 @@ WP = [dict(id="wordPic-cat", text="cat", target="cat", similar="hat", order=["ha
       dict(id="wordPic-dog-hat", text="The dog has a hat.", target="dog+hat", similar="cat+hat", order=["dog+hat","dog+ball","cat+hat"], extra="pig+hat"),
       dict(id="wordPic-cat-ball", text="The cat has a ball.", target="cat+ball", similar="dog+ball", order=["cat+hat","dog+ball","cat+ball"], extra="cat+fish")]
 for it in WP: it.update(task="wordPic", choiceType="pic"); items.append(it)
-WARM = [dict(id="match-1", task="match", target="O", similar="C", order=["X","O","C"], extra="T"),
-        dict(id="match-2", task="match", target="m", similar="n", order=["m","t","n"], extra="s"),
-        dict(id="match-3", task="match", target="S", similar="Z", order=["Z","A","S"], extra="P")]
 head = """/* ITEM BANK - edit freely.
    Each item:  id, task, target (the correct answer), similar (the look-alike or sound-alike wrong answer),
    order (the three choices, left to right - the printed cards use the same order), extra (4th choice if the teacher adds one).
@@ -73,17 +70,19 @@ window.AAC = window.AAC || {};
 """
 def dump(name, arr):
     return f"AAC.{name} = [\n" + ",\n".join("  " + json.dumps(x) for x in arr) + "\n];\n"
+# Three practice items per part. Not scored. The right answer is shown after each one.
+def pr(target, similar, order, **kw): return dict(target=target, similar=similar, order=order, extra=None, **kw)
 EX = {
- "nameUpper": dict(model=dict(target="X", similar="K", order=["X","O","M"], extra="S", say="ex"), practice=dict(target="O", similar="Q", order=["T","O","Q"], extra="L", say="oh")),
- "nameLower": dict(model=dict(target="x", similar="k", order=["o","x","m"], extra="s", say="ex"), practice=dict(target="o", similar="a", order=["o","t","a"], extra="l", say="oh")),
- "sound":     dict(model=dict(target="z", similar="s", order=["m","z","t"], extra="l", keyword="zip"), practice=dict(target="v", similar="f", order=["v","o","s"], extra="k", keyword="van")),
- "digraph":   dict(model=dict(target="sh", similar="s", order=["m","sh","t"], extra="p", keyword="ship"), practice=dict(target="ch", similar="c", order=["s","p","ch"], extra="m", keyword="chin")),
- "firstSound":dict(model=dict(target="c", similar="g", order=["c","m","t"], extra="s", word="cup", pic="cup"), practice=dict(target="a", similar="e", order=["s","a","t"], extra="m", word="apple", pic="apple")),
- "wordPic":   dict(model=dict(text="pig", target="pig", similar="dog", order=["pig","fish","sun"], extra="hat", choiceType="pic"), practice=dict(text="sun", target="sun", similar="hat", order=["hat","sun","dog"], extra="ball", choiceType="pic")),
+ "nameUpper": [pr("X","M",["X","O","M"], say="ex"), pr("O","Q",["T","O","Q"], say="oh"), pr("S","Z",["Z","A","S"], say="ess")],
+ "nameLower": [pr("x","m",["x","o","m"], say="ex"), pr("o","a",["t","o","a"], say="oh"), pr("s","z",["z","a","s"], say="ess")],
+ "sound":     [pr("z","s",["z","m","s"], keyword="zip"), pr("v","f",["f","v","o"], keyword="van"), pr("m","n",["n","t","m"], keyword="map")],
+ "digraph":   [pr("sh","s",["sh","m","s"], keyword="ship"), pr("ch","c",["c","ch","p"], keyword="chin"), pr("th","t",["t","m","th"], keyword="thumb")],
+ "firstSound":[pr("c","g",["c","m","g"], word="cup", pic="cup"), pr("a","e",["s","a","e"], word="apple", pic="apple"), pr("e","i",["m","i","e"], word="egg", pic="egg")],
 }
-for t, d in EX.items():
-    for ph, it in d.items(): it.update(id=f"{t}-{ph}", task=t)
-ex = "/* The teacher-turn and practice items for each task (not scored). */\nAAC.EXAMPLES = {\n" + ",\n".join(f'  "{t}": {{\n    "model": {json.dumps(d["model"])},\n    "practice": {json.dumps(d["practice"])}\n  }}' for t, d in EX.items()) + "\n};\n"
-out = head + dump("WARMUP_ITEMS", WARM) + ex + dump("ITEMS", items)
+for t, arr in EX.items():
+    for i, it in enumerate(arr):
+        it.update(id=f"{t}-practice-{i+1}", task=t); del it["extra"]
+ex = "/* Practice items for each part: not scored, the right answer is shown after each. */\nAAC.EXAMPLES = {\n" + ",\n".join(f'  "{t}": {{ "practice": [\n' + ",\n".join("    " + json.dumps(i) for i in arr) + "\n  ] }" for t, arr in EX.items()) + "\n};\n"
+out = head + ex + dump("ITEMS", [i for i in items if i["task"] != "wordPic"])
 p = os.path.join(os.path.dirname(__file__), "..", "data", "items.js")
 open(p, "w").write(out); print(len(items), "items")

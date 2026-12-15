@@ -39,12 +39,12 @@
 
   /* ---------- Items ---------- */
   A.itemsOf = task => A.ITEMS.filter(i => i.task === task);
-  A.itemById = id => A.ITEMS.find(i => i.id === id) || A.WARMUP_ITEMS.find(i => i.id === id);
-  const PREFIX = { match: "W", nameUpper: "A", nameLower: "B", sound: "C", digraph: "D", firstSound: "E", wordPic: "F" };
+  A.itemById = id => A.ITEMS.find(i => i.id === id);
+  const PREFIX = { nameUpper: "A", nameLower: "B", sound: "C", digraph: "D", firstSound: "E" };
   A.code = function (item) {                       // short code printed on the paper strips
-    if (/-(model|practice)$/.test(item.id)) return PREFIX[item.task] + (item.id.endsWith("model") ? "-T" : "-P");
-    const list = item.task === "match" ? A.WARMUP_ITEMS : A.itemsOf(item.task);
-    return PREFIX[item.task] + "-" + String(list.findIndex(i => i.id === item.id) + 1).padStart(2, "0");
+    const m = /-practice-(\d+)$/.exec(item.id);
+    if (m) return PREFIX[item.task] + "-P" + m[1];
+    return PREFIX[item.task] + "-" + String(A.itemsOf(item.task).findIndex(i => i.id === item.id) + 1).padStart(2, "0");
   };
   const SOUND = { c: "k", q: "kw", x: "ks", a: "ă", e: "ĕ", i: "ĭ", o: "ŏ", u: "ŭ" };
   A.soundOf = t => "/" + (SOUND[t] || t) + "/";

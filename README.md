@@ -58,7 +58,8 @@ Three rules exist in the code but are **switched off**, because their details ha
 |---|---|
 | Touch, switch scanning (Space or Enter as the switch), dwell selection with a pointer | Working |
 | Teacher-recorded answers, unclear, no response, notes, fixing an answer | Working |
-| Model, practice, then scored items; support step; stop rule | Working |
+| Three practice items (right answer shown), then scored items | Working |
+| Second try, stop rule, speed flags | In the code, switched off |
 | Story shell, plain display, high contrast, text size | Working |
 | Save, pause, resume, "not a good time" | Working, on one device |
 | Results by letter, error patterns, flags, CSV | Working |
@@ -74,7 +75,7 @@ Three rules exist in the code but are **switched off**, because their details ha
 
 - **Letter order**: the UFLI Foundations scope and sequence (lowercase and sounds, Lessons 1-34; uppercase, Getting Ready Lessons C-J).
 - **Three choices**: Andrea, 7 December meeting.
-- **Not from any source, kept because the tool cannot run without a value**: which letter is each target's look-alike or sound-alike, the rule for the unrelated third tile, the position of the correct tile, the practice letters, the first-sound words, the number of warm-up items (3), items per sitting (12), and the default scan speed. All need review.
+- **Not from any source, kept because the tool cannot run without a value**: which letter is each target's look-alike or sound-alike, the rule for the unrelated third tile, the position of the correct tile, the practice letters, the first-sound words, the number of practice items (3), items per sitting (12), and the default scan speed. All need review.
 
 ## Moving to a real backend later
 

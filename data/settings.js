@@ -4,7 +4,6 @@ window.AAC = window.AAC || {};
 AAC.SETTINGS = {
   choices: 3,                 // answer choices per item (teacher can change to 2 or 4 during a sitting)
   itemsPerSitting: 12,        // scored items in one sitting (about 7-10 minutes)
-  warmupEachSitting: true,    // start each sitting with the unscored letter-matching warm-up
   supportAfterMisses: 0,      // OFF (0). A second try with help after this many wrong answers in a row. Off until the literacy team sets the rule
   stopTaskAfterNotYet: 0,     // OFF (0). Stop a part after this many wrong answers in a row. Off until the team sets the number
   nextDelayMs: 900,           // pause between a selection and the next item

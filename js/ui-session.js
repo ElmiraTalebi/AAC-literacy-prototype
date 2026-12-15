@@ -16,7 +16,7 @@
   A.views.session = function (root) {
     const st = A.cur();
     if (!st || !st.current) { A.go("menu"); return; }
-    if (st.current.steps.some(x => x.kind === "intro")) { st.current = null; A.save(); A.go("menu"); return; }   // a sitting saved by an older version
+    if (st.current.steps.some(x => x.kind === "intro" || (x.kind === "item" && !S.item(x)))) { st.current = null; A.save(); A.go("menu"); return; }   // a sitting saved by an older version
     const c = st.current, p = st.profile;
     let timers = [], offs = [];
     const ui = { drawer: false, modal: null, practiceMiss: false, locked: false, highlight: false, spoken: -1, t0Step: -1, t0: 0, n: 3, ended: null };
@@ -84,10 +84,10 @@
       const n = c.steps.filter(s => s.kind === "item" && s.phase === "test" && !s.support).length;
       const task = A.TASKS[S.item(c.steps.find(s => s.kind === "item" && s.phase === "test") || c.steps.find(s => s.kind === "item")).task];
       const steps = [];
+      const np = c.steps.filter(s => s.phase === "practice").length;
       if (S.storyOn(st)) steps.push(["Story", "\u201c" + A.STORIES[p.topic].title + "\u201d. A page comes up every few letters."]);
-      if (c.steps.some(s => s.phase === "warmup")) steps.push(["Warm-up", "3 letters to match. Not scored."]);
-      steps.push(["Practice", "1 letter. You can help."]);
-      steps.push([n + " letters", "No help. These are scored."]);
+      steps.push([np + " practice letters", "Not scored. The right answer is shown after each one."]);
+      steps.push([n + " letters", "Scored. No help, and no right or wrong is shown."]);
       return h("div", { class: "intro plan" },
         h("span", { class: "eyebrow" }, task.name || task.title),
         h("h2", null, "How it works"),
@@ -102,11 +102,12 @@
     /* ----- the item card ----- */
     function itemCard(step) {
       const item = S.item(step), task = A.TASKS[item.task];
-      const n = step.support ? 2 : (step.phase === "test" || step.phase === "warmup") ? c.choices : 3;
+      const n = step.support ? 2 : step.phase === "test" ? c.choices : 3;
       const choices = A.choicesFor(item, n);
       ui.n = choices.length;
       const card = h("div", { class: "card phase-" + step.phase + (step.support ? " support" : "") + (p.aacGrid ? " grid" : "") });
-      const tag = step.phase === "practice" ? ["Practice", "you can help"] : step.support ? ["Second try", "you can help"] : step.phase === "warmup" ? ["Warm-up", "not scored"] : null;
+      const prac = c.steps.filter(s => s.phase === "practice");
+      const tag = step.phase === "practice" ? ["Practice " + (prac.indexOf(step) + 1) + " of " + prac.length, "not scored"] : step.support ? ["Second try", "you can help"] : null;
       if (tag) card.append(h("div", { class: "turn" }, h("b", null, tag[0]), h("span", null, tag[1])));
       if (c.format === "paper") card.append(h("div", { class: "paperbanner" }, "Printed cards: strip ", h("b", null, A.code(item)), ". The student answers on the cards. Tap what they chose."));
       card.append(prompt(item, task, step));
@@ -153,7 +154,8 @@
         if (step.phase === "practice") {
           if (ui.practiceMiss) return;
           ui.locked = true; if (p.sounds) A.audio.blip();
-          if (v === item.target) { cell.classList.add("shown"); later(advance, 1100); }
+          S.answer(st, v, {});                               // remembered for the end card only; never scored
+          if (v === item.target) { cell.classList.add("shown"); later(advance, 1400); }
           else { cell.classList.add("picked"); ui.practiceMiss = true; later(draw, 700); }
           return;
         }
@@ -186,7 +188,7 @@
 
     function special(kind) {
       const step = S.step(st);
-      if (ui.locked || step.kind !== "item" || (step.phase !== "test" && step.phase !== "warmup")) return;
+      if (ui.locked || step.kind !== "item" || step.phase !== "test") return;
       ui.locked = true; ui.drawer = false;
       S.answer(st, kind, { rt: null, n: ui.n, mode: modeNow() });
       later(advance, 250);
@@ -199,7 +201,7 @@
       if (step.kind === "end") return "";
       const item = S.item(step), t = A.TASKS[item.task];
       if (step.phase === "model") return A.fill(t.model || t.script, item);
-      if (step.phase === "practice" && ui.practiceMiss) return "The right answer is outlined. Try it together, then press the arrow.";
+      if (step.phase === "practice" && ui.practiceMiss) return "The right answer is outlined in green. Look at it together, then press the arrow.";
       if (c.format === "paper") return A.fill(t.paper, item);
       if (step.phase === "practice") return A.fill(t.practice || t.script, item);
       if (step.support) return A.fill(t.support || t.script, item) + " Two choices only.";
@@ -212,7 +214,7 @@
       return h("label", { class: "selwrap", for: "answered-by" }, "Answered by ", sel);
     }
     function quickBtns(step) {
-      const scored = step.kind === "item" && (step.phase === "test" || step.phase === "warmup");
+      const scored = step.kind === "item" && step.phase === "test";
       return [
         scored ? h("button", { class: "tbtn", onclick: () => special("unclear") }, h("span", { class: "gl" }, "?"), "Unclear") : null,
         scored ? h("button", { class: "tbtn", onclick: () => special("noresponse") }, h("span", { class: "gl" }, "\u2013"), "No response") : null,
@@ -328,7 +330,7 @@
         h("h2", { class: "alldone" }, "All done!"),
         h("div", { class: "endteacher" },
           h("span", { class: "eyebrow" }, "For the teacher"),
-          h("p", null, e.scored + " scored items recorded today." + (e.warmTotal ? " Warm-up: " + e.warm + " of " + e.warmTotal + " matched." : "")),
+          h("p", null, e.scored + " scored letters recorded today." + (e.warmTotal ? " Practice: " + e.warm + " of " + e.warmTotal + " right first time." : "")),
           e.stopped.map(t => h("p", null, A.TASKS[t].title + " stopped early after " + A.SETTINGS.stopTaskAfterNotYet + " \"not yet\" results in a row. The remaining items were not given and are not marked wrong.")),
           h("div", { class: "drow" },
             h("button", { class: "btn", onclick: () => { ui.modal = "note"; draw(); } }, "Add a note"),

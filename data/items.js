@@ -5,37 +5,33 @@
    The look-alike and sound-alike pairs and the unrelated third choice are NOT from a source and need review.
    Regenerate with: python3 tools/make_items.py   (or just edit by hand). */
 window.AAC = window.AAC || {};
-AAC.WARMUP_ITEMS = [
-  {"id": "match-1", "task": "match", "target": "O", "similar": "C", "order": ["X", "O", "C"], "extra": "T"},
-  {"id": "match-2", "task": "match", "target": "m", "similar": "n", "order": ["m", "t", "n"], "extra": "s"},
-  {"id": "match-3", "task": "match", "target": "S", "similar": "Z", "order": ["Z", "A", "S"], "extra": "P"}
-];
-/* The teacher-turn and practice items for each task (not scored). */
+/* Practice items for each part: not scored, the right answer is shown after each. */
 AAC.EXAMPLES = {
-  "nameUpper": {
-    "model": {"target": "X", "similar": "K", "order": ["X", "O", "M"], "extra": "S", "say": "ex", "id": "nameUpper-model", "task": "nameUpper"},
-    "practice": {"target": "O", "similar": "Q", "order": ["T", "O", "Q"], "extra": "L", "say": "oh", "id": "nameUpper-practice", "task": "nameUpper"}
-  },
-  "nameLower": {
-    "model": {"target": "x", "similar": "k", "order": ["o", "x", "m"], "extra": "s", "say": "ex", "id": "nameLower-model", "task": "nameLower"},
-    "practice": {"target": "o", "similar": "a", "order": ["o", "t", "a"], "extra": "l", "say": "oh", "id": "nameLower-practice", "task": "nameLower"}
-  },
-  "sound": {
-    "model": {"target": "z", "similar": "s", "order": ["m", "z", "t"], "extra": "l", "keyword": "zip", "id": "sound-model", "task": "sound"},
-    "practice": {"target": "v", "similar": "f", "order": ["v", "o", "s"], "extra": "k", "keyword": "van", "id": "sound-practice", "task": "sound"}
-  },
-  "digraph": {
-    "model": {"target": "sh", "similar": "s", "order": ["m", "sh", "t"], "extra": "p", "keyword": "ship", "id": "digraph-model", "task": "digraph"},
-    "practice": {"target": "ch", "similar": "c", "order": ["s", "p", "ch"], "extra": "m", "keyword": "chin", "id": "digraph-practice", "task": "digraph"}
-  },
-  "firstSound": {
-    "model": {"target": "c", "similar": "g", "order": ["c", "m", "t"], "extra": "s", "word": "cup", "pic": "cup", "id": "firstSound-model", "task": "firstSound"},
-    "practice": {"target": "a", "similar": "e", "order": ["s", "a", "t"], "extra": "m", "word": "apple", "pic": "apple", "id": "firstSound-practice", "task": "firstSound"}
-  },
-  "wordPic": {
-    "model": {"text": "pig", "target": "pig", "similar": "dog", "order": ["pig", "fish", "sun"], "extra": "hat", "choiceType": "pic", "id": "wordPic-model", "task": "wordPic"},
-    "practice": {"text": "sun", "target": "sun", "similar": "hat", "order": ["hat", "sun", "dog"], "extra": "ball", "choiceType": "pic", "id": "wordPic-practice", "task": "wordPic"}
-  }
+  "nameUpper": { "practice": [
+    {"target": "X", "similar": "M", "order": ["X", "O", "M"], "say": "ex", "id": "nameUpper-practice-1", "task": "nameUpper"},
+    {"target": "O", "similar": "Q", "order": ["T", "O", "Q"], "say": "oh", "id": "nameUpper-practice-2", "task": "nameUpper"},
+    {"target": "S", "similar": "Z", "order": ["Z", "A", "S"], "say": "ess", "id": "nameUpper-practice-3", "task": "nameUpper"}
+  ] },
+  "nameLower": { "practice": [
+    {"target": "x", "similar": "m", "order": ["x", "o", "m"], "say": "ex", "id": "nameLower-practice-1", "task": "nameLower"},
+    {"target": "o", "similar": "a", "order": ["t", "o", "a"], "say": "oh", "id": "nameLower-practice-2", "task": "nameLower"},
+    {"target": "s", "similar": "z", "order": ["z", "a", "s"], "say": "ess", "id": "nameLower-practice-3", "task": "nameLower"}
+  ] },
+  "sound": { "practice": [
+    {"target": "z", "similar": "s", "order": ["z", "m", "s"], "keyword": "zip", "id": "sound-practice-1", "task": "sound"},
+    {"target": "v", "similar": "f", "order": ["f", "v", "o"], "keyword": "van", "id": "sound-practice-2", "task": "sound"},
+    {"target": "m", "similar": "n", "order": ["n", "t", "m"], "keyword": "map", "id": "sound-practice-3", "task": "sound"}
+  ] },
+  "digraph": { "practice": [
+    {"target": "sh", "similar": "s", "order": ["sh", "m", "s"], "keyword": "ship", "id": "digraph-practice-1", "task": "digraph"},
+    {"target": "ch", "similar": "c", "order": ["c", "ch", "p"], "keyword": "chin", "id": "digraph-practice-2", "task": "digraph"},
+    {"target": "th", "similar": "t", "order": ["t", "m", "th"], "keyword": "thumb", "id": "digraph-practice-3", "task": "digraph"}
+  ] },
+  "firstSound": { "practice": [
+    {"target": "c", "similar": "g", "order": ["c", "m", "g"], "word": "cup", "pic": "cup", "id": "firstSound-practice-1", "task": "firstSound"},
+    {"target": "a", "similar": "e", "order": ["s", "a", "e"], "word": "apple", "pic": "apple", "id": "firstSound-practice-2", "task": "firstSound"},
+    {"target": "e", "similar": "i", "order": ["m", "i", "e"], "word": "egg", "pic": "egg", "id": "firstSound-practice-3", "task": "firstSound"}
+  ] }
 };
 AAC.ITEMS = [
   {"id": "nameUpper-L", "task": "nameUpper", "target": "L", "similar": "I", "order": ["L", "I", "U"], "extra": "B", "say": "el"},
@@ -128,8 +124,5 @@ AAC.ITEMS = [
   {"id": "firstSound-pig", "task": "firstSound", "target": "p", "similar": "b", "order": ["b", "p", "n"], "extra": "s", "word": "pig", "pic": "pig"},
   {"id": "firstSound-tent", "task": "firstSound", "target": "t", "similar": "d", "order": ["d", "m", "t"], "extra": "f", "word": "tent", "pic": "tent"},
   {"id": "firstSound-hat", "task": "firstSound", "target": "h", "similar": "w", "order": ["h", "b", "w"], "extra": "s", "word": "hat", "pic": "hat"},
-  {"id": "firstSound-jam", "task": "firstSound", "target": "j", "similar": "z", "order": ["l", "j", "z"], "extra": "p", "word": "jam", "pic": "jam"},
-  {"id": "wordPic-cat", "text": "cat", "target": "cat", "similar": "hat", "order": ["hat", "cat", "dog"], "extra": "pig", "task": "wordPic", "choiceType": "pic"},
-  {"id": "wordPic-dog-hat", "text": "The dog has a hat.", "target": "dog+hat", "similar": "cat+hat", "order": ["dog+hat", "dog+ball", "cat+hat"], "extra": "pig+hat", "task": "wordPic", "choiceType": "pic"},
-  {"id": "wordPic-cat-ball", "text": "The cat has a ball.", "target": "cat+ball", "similar": "dog+ball", "order": ["cat+hat", "dog+ball", "cat+ball"], "extra": "cat+fish", "task": "wordPic", "choiceType": "pic"}
+  {"id": "firstSound-jam", "task": "firstSound", "target": "j", "similar": "z", "order": ["l", "j", "z"], "extra": "p", "word": "jam", "pic": "jam"}
 ];
