@@ -39,14 +39,13 @@
             avatar(s, "big"),
             h("span", { class: "sname" }, s.name),
             h("span", { class: "meta" }, r.label + " · " + n + " items done"),
-            h("span", { class: "srow" }, s.sample ? pill("Sample data", "sample") : null, s.current ? pill("Paused sitting", "warn") : null),
+            s.sample ? pill("Sample data", "sample") : null,
             h("span", { class: "go" }, "Open"));
         }),
           h("div", { class: "scard add" },
             h("span", { class: "avatar big plus", "aria-hidden": "true" }, "+"),
             h("label", { for: "new-name", class: "sname" }, "New student"),
             name, h("button", { class: "btn primary", onclick: add }, "Add"))),
-        h("p", { class: "protonote" }, h("b", null, "Prototype. "), "Not for use with students yet. Results stay on this device. Use first names or initials only."),
         h("div", { class: "foot" },
           h("button", { class: "btn quiet", onclick: () => { if (!confirmReset) { confirmReset = true; draw(); } else { A.resetDemo(); confirmReset = false; draw(); } } },
             confirmReset ? "Press again to erase everything and restore the sample" : "Reset the demo data"))));
@@ -107,48 +106,32 @@
     draw();
   };
 
-  /* ---------- Assess: the two skill areas, each with its parts ---------- */
+  /* ---------- Assess: the two skill areas. Each part has its own Start button. ---------- */
   A.views.menu = function (root) {
     const st = A.cur();
     if (!st) { A.go("home"); return; }
-    const sel = {};             // the part the teacher picked, per skill area
+    if (st.current) { st.current = null; A.save(); }      // nothing is ever locked: answers are saved letter by letter
     let format = "screen";
     const ICONS = { naming: () => h("span", { class: "letter" }, "Aa"), sound: () => h("span", { class: "earic", html: A.ICON.ear }) };
     function draw() {
-      const cur = st.current;
-      const resume = cur ? (function () {
-        const pr = S.progress(st), sec = A.SECTIONS.find(s => s.id === cur.section);
-        return h("div", { class: "banner" },
-          h("div", null, h("b", null, "Paused: " + sec.title), h("div", { class: "meta" }, pr.done + " of " + pr.total + " items done. Every answer is saved.")),
-          h("div", { class: "drow" },
-            h("button", { class: "btn primary big", onclick: () => A.go("session") }, "Resume"),
-            h("button", { class: "btn", onclick: () => { st.current = null; A.save(); draw(); } }, "Drop the rest")));
-      })() : null;
       root.replaceChildren(page("Start a sitting", { tab: "menu", actions: [h("span", { class: "meta" }, "Use"), A.uiSeg([["screen", "Screen"], ["paper", "Printed cards"]], format, v => { format = v; draw(); })] },
-        resume,
-        h("div", { class: "skills" }, A.SECTIONS.map(sec => {
-          const parts = sec.tasks.map(t => ({ t: t, all: A.itemsOf(t).length, left: S.remaining(st, t).length, open: S.gateOpen(st, t) }));
-          const next = parts.find(x => x.left && x.open) || parts.find(x => x.left);
-          if (!sel[sec.id] || !parts.find(x => x.t === sel[sec.id] && x.left)) sel[sec.id] = next ? next.t : null;
-          const chosen = parts.find(x => x.t === sel[sec.id]);
-          const start = () => { S.start(st, sec.id, { from: sel[sec.id], format: format }); A.go("session"); };
-          return h("div", { class: "skill s-" + sec.id },
+        h("p", { class: "lede" }, "Pick one part and press its button. A sitting checks up to " + A.SETTINGS.itemsPerSitting + " letters and takes about 7 to 10 minutes. You can stop at any time."),
+        h("div", { class: "skills" }, A.SECTIONS.map(sec =>
+          h("div", { class: "skill s-" + sec.id },
             h("div", { class: "skilltop" }, h("div", { class: "skillicon" }, ICONS[sec.id]())),
             h("h2", null, sec.title),
-            h("p", { class: "meta" }, sec.blurb),
-            h("div", { class: "parts", role: "radiogroup", "aria-label": "Which part to do" }, parts.map(x => {
-              const on = sel[sec.id] === x.t, done = !x.left;
-              return h("button", { class: "part" + (on ? " on" : "") + (done ? " done" : ""), role: "radio", "aria-checked": on ? "true" : "false", disabled: done,
-                onclick: () => { sel[sec.id] = x.t; draw(); } },
-                h("span", { class: "dot" }),
-                h("span", { class: "ptext" }, h("b", null, A.TASKS[x.t].title), h("span", { class: "meta" }, done ? "All " + x.all + " done" : (x.all - x.left) + " of " + x.all + " done" + (x.open ? "" : " \u00b7 usually later"))),
-                next && x.t === next.t ? pill("Next", "ok") : null);
-            })),
-            h("button", { class: "btn primary big wide", disabled: !chosen || !!cur, onclick: start }, chosen ? "Start" : "All done"),
-            cur ? h("p", { class: "hint" }, "Resume or drop the paused sitting first.") :
-            !chosen ? h("p", { class: "hint" }, "Start a new assessment from Results.") :
-            h("p", { class: "hint" }, "Up to " + Math.min(A.SETTINGS.itemsPerSitting, chosen.left) + " letters from the part you picked, about 7 to 10 minutes."));
-        }))));
+            h("div", { class: "parts" }, sec.tasks.map(t => {
+              const T = A.TASKS[t], all = A.itemsOf(t).length, left = S.remaining(st, t).length, done = all - left;
+              const status = !done ? "Not started" : left ? done + " of " + all + " checked" : "All " + all + " checked";
+              return h("div", { class: "part" + (left ? "" : " done") },
+                h("div", { class: "ptext" },
+                  h("b", null, T.name),
+                  h("span", { class: "meta" }, T.does.replace("{name}", st.name)),
+                  h("div", { class: "pbar", role: "img", "aria-label": status }, h("span", { style: { width: (done / all * 100) + "%" } })),
+                  h("span", { class: "meta" }, status + (left && !S.gateOpen(st, t) ? ". Usually done after the single letter sounds." : ""))),
+                h("button", { class: "btn primary", disabled: !left, "aria-label": (done ? "Continue " : "Start ") + T.name,
+                  onclick: () => { S.start(st, sec.id, { from: t, format: format }); A.go("session"); } }, !left ? "Done" : done ? "Continue" : "Start"));
+            })))))));
     }
     draw();
   };

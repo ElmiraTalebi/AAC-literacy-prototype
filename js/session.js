@@ -18,7 +18,7 @@
   };
 
   /* Build the list of steps for one sitting.
-     opts.from = the task to start at (the teacher's pick); otherwise the first task with items left.
+     opts.from = the part the teacher pressed Start on.
      Order: plan card, story page 1, warm-up, then for each task: teacher shows one, student practises one,
      scored items. The middle story pages are spread evenly between the scored items; the last page closes the sitting. */
   S.start = function (st, sectionId, opts) {
@@ -27,7 +27,7 @@
     const body = [];
     let budget = A.SETTINGS.itemsPerSitting;
     if (A.SETTINGS.warmupEachSitting) A.WARMUP_ITEMS.forEach(i => body.push({ kind: "item", id: i.id, phase: "warmup" }));
-    const tasks = opts.from ? sec.tasks.slice(sec.tasks.indexOf(opts.from)) : sec.tasks;
+    const tasks = opts.from ? [opts.from] : sec.tasks;
     const skipped = [];
     tasks.forEach(task => {
       if (budget <= 0) return;
@@ -153,12 +153,12 @@
     A.save();
   };
 
-  /* Log the sitting. reason: completed | paused | not-a-good-time. Paused sittings can be resumed. */
+  /* Log the sitting. reason: completed | paused | not-a-good-time. */
   S.close = function (st, reason) {
     const c = st.current; if (!c) return;
     A.round(st).sittings.push({ startedAt: c.startedAt, endedAt: new Date().toISOString(), section: c.section, reason: reason,
       scored: c.scored, method: st.profile.method, format: c.format, warmup: c.warmup.filter(w => w.correct).length + "/" + c.warmup.length, stopped: c.stopped.slice() });
-    if (reason === "completed") st.current = null; else { c.startedAt = new Date().toISOString(); c.scored = 0; }
+    st.current = null;   // answers are already saved letter by letter, so the next sitting simply continues with the letters not yet checked
     A.save();
   };
 })();

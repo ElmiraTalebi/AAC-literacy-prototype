@@ -17,6 +17,7 @@ AAC.TASKS = {
     paper: "\"Find the one that looks the same.\" Show the model card and the strip."
   },
   nameUpper: {
+    name: "Uppercase letters", does: "{name} hears a letter name and finds the letter.",
     title: "Letter names: uppercase", short: "Names A", scored: true, prompt: "voice",
     intro: "The student hears a letter name and finds the letter.",
     speak: "Find the letter {say}.",
@@ -27,6 +28,7 @@ AAC.TASKS = {
     paper: "\"Find the letter {target}.\" Tap what the student chose."
   },
   nameLower: {
+    name: "Lowercase letters", does: "{name} hears a letter name and finds the letter.",
     title: "Letter names: lowercase", short: "Names a", scored: true, prompt: "voice",
     intro: "The same task with lowercase letters.",
     speak: "Find the letter {say}.",
@@ -37,6 +39,7 @@ AAC.TASKS = {
     paper: "\"Find the letter {target}.\" Tap what the student chose."
   },
   sound: {
+    name: "Letter sounds", does: "You say a sound. {name} finds the letter.",
     title: "Letter sounds", short: "Sounds", scored: true, prompt: "teacher",
     intro: "You say a sound and the student finds the letter. The computer voice is not used for sounds.",
     script: "\"Which letter makes {sound}?\" The sound in {keyword}. Do not say the letter name.",
@@ -46,6 +49,7 @@ AAC.TASKS = {
     paper: "\"Which letter makes {sound}?\" The sound in {keyword}. Tap what the student chose."
   },
   digraph: {
+    name: "Two-letter sounds: sh, ch, th", does: "You say a sound. {name} finds the two letters.",
     title: "Digraphs", short: "Digraphs", scored: true, prompt: "teacher", gate: "sound",
     intro: "Two letters that make one sound.",
     script: "\"Which letters make {sound}?\" The sound in {keyword}.",
@@ -55,6 +59,7 @@ AAC.TASKS = {
     paper: "\"Which letters make {sound}?\" The sound in {keyword}."
   },
   firstSound: {
+    name: "First sound in a word", does: "{name} hears a word and finds the letter it starts with.",
     title: "First sound in a word", short: "First sounds", scored: true, prompt: "word",
     intro: "The student hears a word, sees its picture, and finds the letter for the first sound.",
     speak: "{word}. What is the first sound in {word}?",
@@ -80,7 +85,7 @@ AAC.HELP = {
   setup: [
     "Add the student and choose how they answer: touch, switch, dwell, or you recording what they show you.",
     "Pick a story the student will like, or turn the story off.",
-    "On Assess, pick a part and press Start. A sitting is about 12 letters and can be paused at any time.",
+    "On Assess, press Start on one part. A sitting is about 12 letters. You can stop at any time and continue another day.",
     "The label at the top of the screen says whose turn it is. Each part goes: you show one, the student tries one with help, then the student answers alone.",
     "At the end, open Results to see each letter as independent, with support, or not yet."
   ],

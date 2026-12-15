@@ -111,7 +111,7 @@
       ui.n = choices.length;
       const card = h("div", { class: "card phase-" + step.phase + (step.support ? " support" : "") + (p.aacGrid ? " grid" : "") });
       const teacherTurn = step.phase === "model";
-      const what = step.phase === "model" ? "show how" : step.phase === "practice" ? "practice" : step.support ? "try together" : step.phase === "warmup" ? "warm-up" : "";
+      const what = step.phase === "model" ? "show how" : step.phase === "practice" ? "practice" : step.support ? "second try, with your help" : step.phase === "warmup" ? "warm-up" : "";
       card.classList.add(teacherTurn ? "who-teacher" : "who-student");
       card.append(h("div", { class: "turn " + (teacherTurn ? "teacher" : "student") },
         h("b", null, teacherTurn ? "Teacher\u2019s turn" : st.name + "\u2019s turn"), what ? h("span", null, what) : null,
@@ -294,7 +294,7 @@
       } else if (ui.modal === "pause") {
         const leave = reason => () => { S.close(st, reason); clear(); A.go("menu"); };
         body = [h("h3", null, "Paused"),
-          h("p", null, "Every answer so far is saved. You can carry on now, later today, or on another day."),
+          h("p", null, "Every answer so far is saved. If you stop, the next sitting carries on with the letters not yet checked."),
           h("div", { class: "stack" },
             h("button", { class: "btn primary big", onclick: close }, "Carry on"),
             h("button", { class: "btn big", onclick: leave("paused") }, "Stop for today"),
