@@ -80,4 +80,4 @@ All saving goes through `A.store.load()` and `A.store.save()` in `js/core.js`. R
 
 ## Credits
 
-Letter font: Andika by SIL International, SIL Open Font License (see `fonts/ANDIKA-LICENSE.txt`). Pictures and story text are original to this project.
+Fonts: Andika (letters), Fredoka (headings) and Atkinson Hyperlegible (text), all under the SIL Open Font License (see the licence files in `fonts/`). Pictures and story text are original to this project.

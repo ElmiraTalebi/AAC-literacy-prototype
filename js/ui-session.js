@@ -68,6 +68,7 @@
       speakOnce(pg.text);
       if (p.method === "scan") onKey(e => { if (isSwitchKey(e) && !typing(e) && !ui.modal && !ui.drawer) { e.preventDefault(); advance(); } });
       return h("div", { class: "story", style: { background: pg.bg } },
+        h("span", { class: "booktitle" }, A.STORIES[p.topic].title),
         A.pic(pg.pic, "storypic"),
         h("p", { class: "storytext" }, pg.text),
         h("div", { class: "storybtns" },
@@ -79,17 +80,20 @@
     function introCard(step) {
       const t = A.TASKS[step.task], first = c.steps.findIndex(s => s.kind === "intro") === c.i;
       const codes = (step.task === "match" ? A.WARMUP_ITEMS : c.steps.filter(s => s.kind === "item" && s.phase === "test" && S.item(s).task === step.task).map(S.item)).map(A.code);
+      const badge = t.prompt === "teacher" ? h("div", { class: "ibadge", html: ICON.ear }) : t.prompt === "text" ? h("div", { class: "ibadge" }, A.pic("cat")) :
+        h("div", { class: "ibadge" }, h("span", { class: "letter" }, step.task === "nameLower" ? "a" : step.task === "match" ? "O" : "A"));
+      const notes = [
+        t.prompt === "teacher" ? "Keep sounds short and clean: /m/, not \"muh\"." : null,
+        c.format === "paper" && codes.length ? "Printed strips " + codes[0] + " to " + codes[codes.length - 1] + "." : null,
+        first && c.skipped.length ? A.TASKS[c.skipped[0]].title + " is not open yet. Pick it by hand on the Assess page if you want it." : null
+      ].filter(Boolean);
       return h("div", { class: "intro" },
-        h("span", { class: "eyebrow" }, "For the teacher"),
+        badge,
+        h("span", { class: "eyebrow" }, "Teacher: next up"),
         h("h2", null, t.title),
-        h("p", null, t.intro),
-        h("ul", null,
-          t.scored ? h("li", null, "First it is your turn, then one practice item, then the scored items. Scored items give no right or wrong feedback.") : null,
-          t.scored ? h("li", null, A.HELP.modeling[0]) : null,
-          t.prompt === "teacher" ? h("li", null, "Keep sounds short and clean: /m/, not \"muh\".") : null,
-          c.format === "paper" && codes.length ? h("li", null, "Printed cards for this part: strips " + codes[0] + " to " + codes[codes.length - 1] + ".") : null,
-          first && c.skipped.length ? h("li", null, A.TASKS[c.skipped[0]].title + " is not open yet. It opens when more single letter sounds are answered independently. You can still pick it by hand from the skill areas page.") : null,
-          first ? h("li", null, "Stop whenever you need to. Pause keeps every answer.") : null),
+        h("p", { class: "introtext" }, t.intro),
+        t.scored ? h("ol", { class: "flow" }, h("li", null, h("b", null, "1"), "Your turn"), h("li", null, h("b", null, "2"), "Practice"), h("li", null, h("b", null, "3"), "Scored items")) : null,
+        notes.map(n => h("p", { class: "hint" }, n)),
         h("button", { class: "btn primary big", onclick: advance }, "Begin"));
     }
 
@@ -188,15 +192,15 @@
 
     /* ----- teacher bar ----- */
     function scriptFor(step) {
-      if (step.kind === "story") return "Read the page aloud or press the speaker. Then press the arrow.";
-      if (step.kind === "intro") return "Read the card, get any materials ready, then press Begin.";
+      if (step.kind === "story") return "Read the page together, then press the arrow.";
+      if (step.kind === "intro") return "This card is for you. Press Begin when ready.";
       if (step.kind === "end") return "";
       const item = S.item(step), t = A.TASKS[item.task];
       if (step.phase === "model") return A.fill(t.model || t.script, item);
-      if (step.phase === "practice" && ui.practiceMiss) return "The right answer is outlined. Show it, try it together, then press the arrow.";
+      if (step.phase === "practice" && ui.practiceMiss) return "The right answer is outlined. Try it together, then press the arrow.";
       if (c.format === "paper") return A.fill(t.paper, item);
       if (step.phase === "practice") return A.fill(t.practice || t.script, item);
-      if (step.support) return A.fill(t.support || t.script, item) + " Only two choices are shown.";
+      if (step.support) return A.fill(t.support || t.script, item) + " Two choices only.";
       return A.fill(t.script, item);
     }
     function modeSelect() {
@@ -208,20 +212,24 @@
     function quickBtns(step) {
       const scored = step.kind === "item" && (step.phase === "test" || step.phase === "warmup");
       return [
-        scored ? h("button", { class: "tbtn", onclick: () => special("unclear") }, "Unclear") : null,
-        scored ? h("button", { class: "tbtn", onclick: () => special("noresponse") }, "No response") : null,
-        h("button", { class: "tbtn", onclick: () => { ui.modal = "note"; draw(); } }, "Note"),
-        h("button", { class: "tbtn", onclick: () => { ui.modal = "pause"; draw(); } }, "Pause")
+        scored ? h("button", { class: "tbtn", onclick: () => special("unclear") }, h("span", { class: "gl" }, "?"), "Unclear") : null,
+        scored ? h("button", { class: "tbtn", onclick: () => special("noresponse") }, h("span", { class: "gl" }, "\u2013"), "No response") : null,
+        h("button", { class: "tbtn", onclick: () => { ui.modal = "note"; draw(); } }, h("span", { class: "gl" }, "\u270e"), "Note"),
+        h("button", { class: "tbtn", onclick: () => { ui.modal = "pause"; draw(); } }, h("span", { class: "gl" }, "\u275a\u275a"), "Pause")
       ];
+    }
+    function scriptNodes(text) {
+      const m = /^"([^"]+)"\s*(.*)$/.exec(text);
+      return m ? [h("span", { class: "say" }, h("span", { class: "saytag" }, "Say"), "\u201c" + m[1] + "\u201d"), m[2] ? h("span", { class: "tip" }, m[2]) : null] : [h("span", { class: "tip solo" }, text)];
     }
     function tbar(step) {
       const item = step.kind === "item" ? S.item(step) : null;
       return h("div", { class: "tbar" },
-        h("div", { class: "tscript" }, h("span", { class: "tlabel" }, "Teacher"), item ? h("span", { class: "tcode" }, A.code(item)) : null, h("span", { class: "ttext" }, scriptFor(step))),
+        h("div", { class: "tscript" }, item ? h("span", { class: "tcode", title: "Item code, also printed on the card strip" }, A.code(item)) : null, scriptNodes(scriptFor(step))),
         h("div", { class: "tbtns" },
           (p.method === "partner" || c.format === "paper") && item ? modeSelect() : null,
           quickBtns(step),
-          h("button", { class: "tbtn more", onclick: () => { ui.drawer = true; draw(); } }, "More")));
+          h("button", { class: "tbtn more", onclick: () => { ui.drawer = true; draw(); } }, h("span", { class: "gl" }, "\u2261"), "More")));
     }
 
     /* ----- teacher drawer ----- */

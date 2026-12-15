@@ -2,12 +2,24 @@
 (function () {
   const A = window.AAC, h = A.h, S = A.Session;
 
-  function page(title, crumbs, actions, ...content) {
-    return h("div", { class: "page" },
-      h("header", { class: "phead" },
-        h("div", { class: "crumbs" }, (crumbs || []).map(c => h("button", { class: "crumb", onclick: () => A.go(c[1]) }, "‹ " + c[0]))),
-        h("div", { class: "ptitle" }, h("h1", null, title), h("div", { class: "pactions" }, actions || []))),
-      content);
+  const TABS = [["menu", "Assess"], ["results", "Results"], ["print", "Cards"], ["profile", "Profile"], ["help", "Help"]];
+  const TINT = ["#5b4bdb", "#2f9e6e", "#e2703a", "#2b8fc4", "#c2579b"];
+  function avatar(st, cls) {
+    let n = 0; for (const ch of st.name) n += ch.charCodeAt(0);
+    return h("span", { class: "avatar " + (cls || ""), style: { background: TINT[n % TINT.length] }, "aria-hidden": "true" }, st.name.charAt(0).toUpperCase());
+  }
+  /* Every teacher page: a top bar with the tabs, then the page. opts = { tab, actions } */
+  function page(title, opts, ...content) {
+    opts = opts || {};
+    const st = A.cur(), inside = !!st && A.route.view !== "home";
+    return h("div", { class: "shell" },
+      h("header", { class: "appbar" },
+        h("button", { class: "brand", onclick: () => A.go("home"), title: "All students" }, h("span", { class: "logo" }, "Aa"), h("span", { class: "brandname" }, "Literacy check")),
+        inside ? h("nav", { class: "tabs", "aria-label": "Sections" }, TABS.map(t => h("button", { class: "tab" + (opts.tab === t[0] ? " on" : ""), "aria-current": opts.tab === t[0] ? "page" : null, onclick: () => A.go(t[0]) }, t[1]))) : h("span", { class: "grow" }),
+        inside ? h("button", { class: "who", onclick: () => A.go("home"), title: "Change student" }, avatar(st), h("span", null, st.name)) : h("button", { class: "tab" + (opts.tab === "help" ? " on" : ""), onclick: () => A.go("help") }, "Help")),
+      h("main", { class: "page" },
+        h("div", { class: "ptitle" }, h("h1", null, title), h("div", { class: "pactions" }, opts.actions || [])),
+        content));
   }
   const pill = (text, cls) => h("span", { class: "pill " + (cls || "") }, text);
   function keepScroll(fn) { const y = window.scrollY; fn(); window.scrollTo(0, y); }
@@ -17,28 +29,27 @@
   A.views.home = function (root) {
     let confirmReset = false;
     function draw() {
-      const name = h("input", { id: "new-name", type: "text", placeholder: "Student's first name or initials", maxlength: 30, autocomplete: "off" });
+      const name = h("input", { id: "new-name", type: "text", placeholder: "First name or initials", maxlength: 30, autocomplete: "off" });
       const add = () => { const v = name.value.trim(); if (!v) { name.focus(); return; } const s = A.newStudent(v); A.db.students.push(s); A.save(); A.go("profile", { student: s.id }); };
       name.addEventListener("keydown", e => { if (e.key === "Enter") add(); });
-      root.replaceChildren(page("Literacy check for AAC users", null,
-        [h("button", { class: "btn", onclick: () => A.go("help") }, "Help")],
-        h("p", { class: "lede" }, "A prototype for trying the design with teachers and clinicians. It covers letter names and letter sounds. It is not ready for use with students, and results stay on this device."),
-        h("h2", null, "Students"),
+      root.replaceChildren(page("Who is reading today?", null,
         h("div", { class: "cards" }, A.db.students.map(s => {
-          const r = A.round(s), n = Object.keys(r.results).length, last = r.sittings[r.sittings.length - 1];
-          return h("div", { class: "scard" },
-            h("div", { class: "srow" }, h("h3", null, s.name), s.sample ? pill("Sample student, invented data", "sample") : null),
-            h("p", { class: "meta" }, A.METHODS[s.profile.method].label + " · " + r.label + ": " + n + " items recorded" + (last ? " · last sitting " + A.fmtDate(last.endedAt) : "")),
-            s.current ? h("p", { class: "meta" }, pill("Paused sitting", "warn")) : null,
-            h("div", { class: "drow" },
-              h("button", { class: "btn primary", onclick: () => A.go("menu", { student: s.id }) }, "Open"),
-              h("button", { class: "btn", onclick: () => A.go("results", { student: s.id }) }, "Results")));
-        })),
-        h("div", { class: "addrow" }, h("label", { for: "new-name" }, "Add a student"), name, h("button", { class: "btn", onclick: add }, "Add")),
-        h("p", { class: "hint" }, "Use first names or initials only. This prototype has no accounts and no secure storage."),
+          const r = A.round(s), n = Object.keys(r.results).length;
+          return h("button", { class: "scard", onclick: () => A.go("menu", { student: s.id }) },
+            avatar(s, "big"),
+            h("span", { class: "sname" }, s.name),
+            h("span", { class: "meta" }, r.label + " · " + n + " items done"),
+            h("span", { class: "srow" }, s.sample ? pill("Sample data", "sample") : null, s.current ? pill("Paused sitting", "warn") : null),
+            h("span", { class: "go" }, "Open"));
+        }),
+          h("div", { class: "scard add" },
+            h("span", { class: "avatar big plus", "aria-hidden": "true" }, "+"),
+            h("label", { for: "new-name", class: "sname" }, "New student"),
+            name, h("button", { class: "btn primary", onclick: add }, "Add"))),
+        h("p", { class: "protonote" }, h("b", null, "Prototype. "), "Not for use with students yet. Results stay on this device. Use first names or initials only."),
         h("div", { class: "foot" },
           h("button", { class: "btn quiet", onclick: () => { if (!confirmReset) { confirmReset = true; draw(); } else { A.resetDemo(); confirmReset = false; draw(); } } },
-            confirmReset ? "Press again to erase every student and restore the sample" : "Reset the demo data"))));
+            confirmReset ? "Press again to erase everything and restore the sample" : "Reset the demo data"))));
     }
     draw();
   };
@@ -59,95 +70,89 @@
     function draw() {
       const nameIn = h("input", { id: "st-name", type: "text", value: st.name, maxlength: 30 });
       nameIn.addEventListener("change", () => { if (nameIn.value.trim()) { st.name = nameIn.value.trim(); A.save(); } });
-      root.replaceChildren(page("Profile: " + st.name, [["Students", "home"]],
-        [h("button", { class: "btn primary", onclick: () => A.go("menu") }, "Done")],
-        h("p", { class: "lede" }, "Everything here is saved for this student and can be changed during a sitting."),
-        h("div", { class: "cols" },
+      root.replaceChildren(page("Profile", { tab: "profile", actions: [h("button", { class: "btn primary", onclick: () => A.go("menu") }, "Done")] },
+                h("div", { class: "cols" },
           h("div", null,
-            h("section", { class: "panel" }, h("h2", null, "Name"), h("div", { class: "optrow" }, h("label", { for: "st-name" }, "Shown to the teacher only"), nameIn)),
+            h("section", { class: "panel" }, h("h2", null, "Name"), h("div", { class: "optrow" }, h("label", { for: "st-name", class: "vh" }, "Name"), nameIn)),
             h("section", { class: "panel" }, h("h2", null, "How the student answers"),
               h("div", { class: "methods" }, Object.keys(A.METHODS).map(k => h("button", { class: "mcard" + (p.method === k ? " on" : ""), "aria-pressed": p.method === k ? "true" : "false", onclick: () => set("method", k) },
                 h("b", null, A.METHODS[k].label), h("span", null, A.METHODS[k].help)))),
               p.method === "dwell" ? range("dwell-ms", "Dwell time before a choice is selected", "dwellMs", 500, 3000, 100) : null,
               p.method === "scan" ? range("scan-ms", "Time each choice stays lit", "scanMs", 800, 4000, 100) : null,
-              h("p", { class: "hint" }, "Head tracking and camera-based gesture recognition are not in this prototype.")),
+              ),
             h("section", { class: "panel" }, h("h2", null, "Display"),
-              sw("High contrast", "contrast", "Dark background, bright letters."),
-              sw("Plain display", "simple", "No story, no progress character, nothing decorative."),
+              sw("High contrast", "contrast"),
+              sw("Plain display", "simple", "No story or decoration."),
               h("div", { class: "optrow" }, h("span", null, "Size of letters and pictures"), A.uiSeg([["s", "Smaller"], ["m", "Standard"], ["l", "Larger"]], p.textSize, v => set("textSize", v))),
-              sw("AAC-style grid", "aacGrid", "Lays choices out as tiles with gaps, like an AAC page. Placeholder for matching a student's own grid.")),
+              sw("AAC-style grid", "aacGrid", "Placeholder.")),
             h("section", { class: "panel" }, h("h2", null, "Story, sound and reward"),
-              sw("Story between items", "story", "Items always appear on a clean card, never on the story page."),
+              sw("Story between items", "story"),
               h("div", { class: "optrow" }, h("span", null, "Story topic")),
               h("div", { class: "topics" }, Object.keys(A.STORIES).map(k => h("button", { class: "topic" + (p.topic === k ? " on" : ""), "aria-pressed": p.topic === k ? "true" : "false", onclick: () => set("topic", k) }, A.pic(A.STORIES[k].icon), h("span", null, A.STORIES[k].title)))),
-              sw("Progress character", "progress", "Moves along the top as items are finished."),
-              sw("Sound when a choice is selected", "sounds", "The same sound for every answer. It never says right or wrong."),
-              sw("Animation when a choice is selected", "animations"),
-              sw("Computer voice", "voice", "Reads letter names, words and story pages. Letter sounds are always said by the teacher."),
-              h("div", { class: "optrow" }, h("span", null, "Reward at the end of a sitting"), A.uiSeg([["confetti", "Confetti"], ["dance", "Dancing picture"], ["none", "None"]], p.reward, v => set("reward", v)))),
+              sw("Progress character", "progress"),
+              sw("Selection sound", "sounds", "Never says right or wrong."),
+              sw("Selection animation", "animations"),
+              sw("Computer voice", "voice", "Letter sounds are always said by you."),
+              h("div", { class: "optrow" }, h("span", null, "Reward at the end"), A.uiSeg([["confetti", "Confetti"], ["dance", "Dancing picture"], ["none", "None"]], p.reward, v => set("reward", v)))),
             h("section", { class: "panel" }, h("h2", null, "Teacher controls"),
-              sw("Hide the teacher bar", "hideTeacher", "Removes every button from the student's screen. Hold the top-right corner for one second to open the controls."))),
+              sw("Hide the teacher bar", "hideTeacher", "Hold the top-right corner to open the controls."))),
           h("aside", { class: "previewbox" },
             h("h2", null, "Preview"),
             h("div", { class: "preview app" + (p.contrast ? " hc" : "") + (p.simple ? " simple" : "") + " ts-" + p.textSize },
               h("div", { class: "card" + (p.aacGrid ? " grid" : "") },
                 h("div", { class: "prompt" }, h("div", { class: "listen", html: A.ICON.ear })),
                 h("div", { class: "choices n3" }, ["b", "d", "m"].map(l => h("div", { class: "choice" }, h("span", { class: "letter" }, l)))))),
-            h("p", { class: "hint" }, "What the student sees for a letter-sound item.")))));
+            null))));
     }
     draw();
   };
 
-  /* ---------- Skill areas ---------- */
+  /* ---------- Assess: the skill areas ---------- */
   A.views.menu = function (root) {
     const st = A.cur();
     if (!st) { A.go("home"); return; }
     const pick = {};            // tasks ticked by hand, per section
     let format = "screen";
+    const ICONS = { naming: () => h("span", { class: "letter" }, "Aa"), sound: () => h("span", { class: "earic", html: A.ICON.ear }), comp: () => A.pic("cat") };
     function draw() {
-      const r = A.round(st), cur = st.current;
+      const cur = st.current;
       const resume = cur ? (function () {
         const pr = S.progress(st), sec = A.SECTIONS.find(s => s.id === cur.section);
         return h("div", { class: "banner" },
-          h("div", null, h("b", null, "Paused sitting: " + sec.title + ". "), pr.done + " of " + pr.total + " scored items done."),
+          h("div", null, h("b", null, "Paused: " + sec.title), h("div", { class: "meta" }, pr.done + " of " + pr.total + " items done. Every answer is saved.")),
           h("div", { class: "drow" },
-            h("button", { class: "btn primary", onclick: () => A.go("session") }, "Resume"),
-            h("button", { class: "btn", onclick: () => { st.current = null; A.save(); draw(); } }, "Drop the rest of this sitting")));
+            h("button", { class: "btn primary big", onclick: () => A.go("session") }, "Resume"),
+            h("button", { class: "btn", onclick: () => { st.current = null; A.save(); draw(); } }, "Drop the rest")));
       })() : null;
-      root.replaceChildren(page(st.name, [["Students", "home"]],
-        [h("button", { class: "btn", onclick: () => A.go("profile") }, "Profile"),
-         h("button", { class: "btn", onclick: () => A.go("results") }, "Results"),
-         h("button", { class: "btn", onclick: () => A.go("print") }, "Printable cards"),
-         h("button", { class: "btn", onclick: () => A.go("help") }, "Help")],
-        h("p", { class: "lede" }, r.label + ", started " + A.fmtDate(r.startedAt) + ". Answers with: " + A.METHODS[st.profile.method].label.toLowerCase() + "."),
+      const ready = A.SECTIONS.filter(s => s.status !== "locked"), later = A.SECTIONS.filter(s => s.status === "locked");
+      root.replaceChildren(page("Start a sitting", { tab: "menu", actions: [h("span", { class: "meta" }, "Use"), A.uiSeg([["screen", "Screen"], ["paper", "Printed cards"]], format, v => { format = v; draw(); })] },
         resume,
-        h("div", { class: "optrow fmt" }, h("span", null, "New sittings use"), A.uiSeg([["screen", "The screen"], ["paper", "Printed cards"]], format, v => { format = v; draw(); })),
-        h("h2", null, "Skill areas, in the order they develop"),
-        h("ol", { class: "sections" }, A.SECTIONS.map(sec => {
-          if (sec.status === "locked") return h("li", { class: "sec locked" }, h("span", { class: "secn" }, sec.n), h("div", { class: "secbody" }, h("div", { class: "srow" }, h("h3", null, sec.title), pill("Planned", "muted")), h("p", { class: "meta" }, sec.blurb)));
+        h("div", { class: "skills" }, ready.map(sec => {
           const picked = pick[sec.id] || (pick[sec.id] = new Set());
+          let total = 0, done = 0;
           const rows = sec.tasks.map(t => {
             const all = A.itemsOf(t), left = S.remaining(st, t).length, open = S.gateOpen(st, t);
+            total += all.length; done += all.length - left;
             const cb = h("input", { type: "checkbox", id: "pick-" + t });
             cb.checked = picked.has(t);
             cb.addEventListener("change", () => { cb.checked ? picked.add(t) : picked.delete(t); draw(); });
-            return { t: t, left: left, open: open, el: h("div", { class: "taskrow" }, cb, h("label", { for: "pick-" + t }, A.TASKS[t].title), h("span", { class: "meta" }, (all.length - left) + " of " + all.length + " given" + (open ? "" : " · not open yet"))) };
+            return { t: t, left: left, open: open, el: h("div", { class: "taskrow" }, cb, h("label", { for: "pick-" + t }, A.TASKS[t].title), h("span", { class: "meta" }, (all.length - left) + "/" + all.length + (open ? "" : " · opens later"))) };
           });
           const auto = rows.filter(x => x.left && x.open), chosen = rows.filter(x => picked.has(x.t) && x.left);
           const can = picked.size ? chosen.length > 0 : auto.length > 0;
           const start = () => { S.start(st, sec.id, { tasks: picked.size ? sec.tasks.filter(t => picked.has(t)) : null, format: format }); A.go("session"); };
-          return h("li", { class: "sec open" }, h("span", { class: "secn" }, sec.n),
-            h("div", { class: "secbody" },
-              h("div", { class: "srow" }, h("h3", null, sec.title), sec.status === "preview" ? pill("Preview", "warn") : pill("Ready", "ok")),
-              h("p", { class: "meta" }, sec.blurb),
-              h("details", { open: picked.size ? true : null }, h("summary", null, "Choose tasks by hand"),
-                h("p", { class: "hint" }, "Leave all unticked to continue automatically from where the last sitting stopped."), rows.map(x => x.el)),
-              h("div", { class: "drow" },
-                h("button", { class: "btn primary", disabled: !can || !!cur, onclick: start }, "Start a sitting"),
-                cur ? h("span", { class: "hint" }, "Resume or drop the paused sitting first.") :
-                !can ? h("span", { class: "hint" }, "Every item here has been given in this assessment. Start a new assessment from Results.") :
-                h("span", { class: "hint" }, "About " + A.SETTINGS.itemsPerSitting + " scored items, 7 to 10 minutes."))));
-        }))));
+          return h("div", { class: "skill s-" + sec.id },
+            h("div", { class: "skilltop" }, h("span", { class: "secn" }, sec.n), h("div", { class: "skillicon" }, ICONS[sec.id]()), sec.status === "preview" ? pill("Preview", "warn") : null),
+            h("h2", null, sec.title),
+            h("p", { class: "meta" }, sec.blurb),
+            h("div", { class: "pbar", role: "img", "aria-label": done + " of " + total + " items done" }, h("span", { style: { width: (total ? done / total * 100 : 0) + "%" } })),
+            h("p", { class: "meta" }, done + " of " + total + " items done"),
+            h("button", { class: "btn primary big wide", disabled: !can || !!cur, onclick: start }, can ? "Start" : "All done"),
+            cur ? h("p", { class: "hint" }, "Resume or drop the paused sitting first.") : !can ? h("p", { class: "hint" }, "Start a new assessment from Results.") : h("p", { class: "hint" }, "About " + A.SETTINGS.itemsPerSitting + " items, 7 to 10 minutes"),
+            h("details", { open: picked.size ? true : null }, h("summary", null, "Choose tasks"), rows.map(x => x.el)));
+        })),
+        h("h2", { class: "laterh" }, "Coming later"),
+        h("div", { class: "later" }, later.map(sec => h("span", { class: "latechip", title: sec.blurb }, h("b", null, sec.n), sec.title)))));
     }
     draw();
   };
@@ -216,20 +221,19 @@
         draw();
       };
 
-      root.replaceChildren(page("Results: " + st.name, [["Students", "home"], ["Skill areas", "menu"]],
-        [h("button", { class: "btn", onclick: copy }, "Copy results"), h("button", { class: "btn", onclick: download }, "Download"),
-         h("button", { class: "btn", onclick: () => { st.rounds.push(A.newRound("Assessment " + (st.rounds.length + 1))); st.current = null; A.save(); ri = st.rounds.length - 1; detail = null; msg = "New assessment started. Earlier results are kept."; draw(); } }, "Start a new assessment")],
-        st.sample ? h("p", { class: "samplenote" }, "Sam is an invented student. Every result on this page is made up to show the layout.") : null,
+      root.replaceChildren(page("Results", { tab: "results", actions: [h("button", { class: "btn", onclick: copy }, "Copy"), h("button", { class: "btn", onclick: download }, "Download"),
+         h("button", { class: "btn", onclick: () => { st.rounds.push(A.newRound("Assessment " + (st.rounds.length + 1))); st.current = null; A.save(); ri = st.rounds.length - 1; detail = null; msg = "New assessment started. Earlier results are kept."; draw(); } }, "New assessment")] },
+        st.sample ? h("p", { class: "samplenote" }, "Sample student. These results are invented.") : null,
         msg ? h("p", { class: "msg", role: "status" }, msg) : null,
         h("div", { class: "optrow" }, h("span", null, "Assessment"), A.uiSeg(st.rounds.map((x, i) => [i, x.label + " · " + A.fmtDate(x.startedAt)]), ri, v => { ri = v; detail = null; draw(); })),
-        !any ? h("p", { class: "lede" }, "Nothing recorded yet in this assessment. Start a sitting from the skill areas page.") : null,
+        !any ? h("p", { class: "lede" }, "Nothing recorded yet. Start a sitting from Assess.") : null,
 
         h("section", { class: "panel" }, h("h2", null, "At a glance"),
-          h("div", { class: "tiles" }, scored.map(t => { const c = counts(r, t); return h("div", { class: "tile" }, h("div", { class: "tname" }, A.TASKS[t].title), h("div", { class: "tnum" }, h("b", null, c.independent), " of " + c.total + " independent"), sbar(c), h("div", { class: "meta" }, c.support + " with support · " + c.notyet + " not yet · " + (c.unclear + c.noresponse) + " unclear or no response · " + c.none + " not given")); })),
+          h("div", { class: "tiles" }, scored.map(t => { const c = counts(r, t); return h("div", { class: "tile" }, h("div", { class: "tname" }, A.TASKS[t].title), h("div", { class: "tnum" }, h("b", null, c.independent), " / " + c.total + " independent"), sbar(c), h("div", { class: "meta" }, c.support + " with support · " + c.notyet + " not yet · " + c.none + " to do")); })),
           legend()),
 
         h("section", { class: "panel" }, h("h2", null, "Letter by letter"),
-          h("p", { class: "hint" }, "Press a cell to see what was chosen. A dot in the corner marks a flag. The letter sounds task leaves out q and x."),
+          h("p", { class: "hint" }, "Press a cell for details. An orange dot marks a flag."),
           h("div", { class: "gridwrap" }, h("table", { class: "lgrid" },
             h("thead", null, h("tr", null, h("th", null, ""), letters.map(l => h("th", { scope: "col" }, l)))),
             h("tbody", null,
@@ -244,7 +248,7 @@
 
         h("section", { class: "panel" }, h("h2", null, "What the wrong answers show"),
           wrong.length ? [
-            h("p", null, h("b", null, alike.length + " of " + wrong.length), " first wrong answers were the look-alike or sound-alike choice. That points to confusion between similar letters, not to guessing."),
+            h("p", null, h("b", null, alike.length + " of " + wrong.length), " first wrong answers were the look-alike or sound-alike choice."),
             alike.length ? h("p", { class: "pairs" }, "Mixed up: ", alike.map(x => h("span", { class: "pair" }, x.item.target + " → " + x.a.chosen))) : null,
             other.length ? h("p", { class: "pairs" }, "Chose the unrelated letter: ", other.map(x => h("span", { class: "pair" }, x.item.target + " → " + x.a.chosen))) : null
           ] : h("p", null, "No wrong answers recorded in this assessment."),
@@ -255,7 +259,7 @@
           r.notes.length ? h("ul", { class: "notes" }, r.notes.map(n => h("li", null, h("span", { class: "meta" }, A.fmtDate(n.t) + (n.item ? " · item " + A.code(A.itemById(n.item)) : "") + " "), n.text))) : h("p", { class: "hint" }, "No notes for this assessment.")),
 
         h("section", { class: "panel" }, h("h2", null, "Progress across assessments"),
-          h("p", { class: "hint" }, "Each bar is one assessment. Notes are listed underneath so a low day can be read in context."),
+          
           h("div", { class: "gridwrap" }, h("table", { class: "otable" },
             h("thead", null, h("tr", null, h("th", null, ""), st.rounds.map(x => h("th", { scope: "col" }, x.label, h("span", { class: "meta" }, A.fmtDate(x.startedAt)))))),
             h("tbody", null, ["nameUpper", "nameLower", "sound"].map(t => h("tr", null, h("th", { scope: "row" }, A.TASKS[t].title),
@@ -275,10 +279,9 @@
       const t = A.TASKS[task];
       const items = task === "match" ? A.WARMUP_ITEMS : [A.EXAMPLES[task].model, A.EXAMPLES[task].practice].concat(A.itemsOf(task));
       const face = (item, ch) => item.choiceType === "pic" ? A.pic(ch) : h("span", { class: "letter" + (ch.length > 1 ? " two" : "") }, ch);
-      root.replaceChildren(page("Printable cards", st ? [["Skill areas", "menu"]] : [["Students", "home"]],
-        [h("button", { class: "btn primary", onclick: () => { try { window.print(); } catch (e) {} } }, "Print")],
+      root.replaceChildren(page("Printable cards", { tab: "print", actions: [h("button", { class: "btn primary", onclick: () => { try { window.print(); } catch (e) {} } }, "Print")] },
         h("div", { class: "noprint" },
-          h("p", { class: "lede" }, "The printed strips hold the same choices in the same left-to-right order as the screen. During a sitting, switch to \"Printed cards\" and tap what the student chose."),
+          h("p", { class: "lede" }, "Same choices, same order as the screen. In a sitting, switch to Printed cards and tap what the student chose."),
           A.hosted ? h("p", { class: "samplenote" }, "Printing is blocked inside this shared link. Open the project's index.html from the code repository to print.") : null,
           h("div", { class: "optrow" }, h("span", null, "Task"), A.uiSeg(tasks.map(k => [k, A.TASKS[k].short]), task, v => { task = v; draw(); })),
           h("div", { class: "optrow" }, h("button", { class: "sw" + (dark ? " on" : ""), role: "switch", "aria-checked": dark ? "true" : "false", onclick: () => { dark = !dark; draw(); } }, h("span", { class: "knob" }), "High-contrast cards (dark background)"))),
@@ -297,7 +300,7 @@
             h("thead", null, h("tr", null, ["Strip", "Say", "Left", "Middle", "Right", "Unclear", "No response", "Note"].map(x => h("th", null, x)))),
             h("tbody", null, items.map(item => h("tr", null,
               h("td", null, h("b", null, A.code(item))),
-              h("td", null, A.fill(t.paper || t.script, item).replace(/^Lay down strip [^.]+\.\s*/, "").replace(/\s*Tap below what the student chose\.?$/, "")),
+              h("td", null, A.fill(t.paper || t.script, item).replace(/^Lay down strip [^.]+\.\s*/, "").replace(/\s*Tap what the student chose\.?$/, "")),
               item.order.map(ch => h("td", { class: "kc" + (ch === item.target ? " ans" : "") }, ch.replace("+", " + "))),
               h("td", { class: "kc" }, "○"), h("td", { class: "kc" }, "○"), h("td", null, ""))))),
           h("p", { class: "meta" }, "The correct choice is underlined. Circle what the student chose, then enter it on the screen."))));
@@ -308,7 +311,7 @@
   /* ---------- Help ---------- */
   A.views.help = function (root) {
     const list = arr => h("ol", null, arr.map(x => h("li", null, x)));
-    root.replaceChildren(page("Help for teachers", A.cur() ? [["Skill areas", "menu"]] : [["Students", "home"]], null,
+    root.replaceChildren(page("Help", { tab: "help" },
       h("section", { class: "panel" }, h("h2", null, "Running a sitting"), list(A.HELP.setup)),
       h("section", { class: "panel" }, h("h2", null, "Showing the student how to answer"), list(A.HELP.modeling)),
       h("section", { class: "panel" }, h("h2", null, "Keeping attention"), list(A.HELP.distractions)),
