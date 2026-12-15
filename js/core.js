@@ -60,7 +60,7 @@
     return item.order.slice();
   };
 
-  /* Result labels. "Unclear" is kept as its own record, but counts as "No response" on the Results page. */
+  /* Result labels. "Unclear" and "No response" are kept as separate records, and grouped as "No clear response" on the Results page. */
   A.STATUS = {
     independent: { label: "Correct response", sym: "\u2713" },
     support:     { label: "Correct with help", sym: "\u2713" },

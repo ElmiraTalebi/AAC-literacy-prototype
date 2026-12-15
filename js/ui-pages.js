@@ -200,7 +200,7 @@
       const summary = h("section", { class: "panel" },
         h("h2", null, "Summary"),
         started.length ? h("div", { class: "gridwrap" }, h("table", { class: "stable" },
-          h("thead", null, h("tr", null, h("th", null, "Part"), h("th", { class: "c-ok" }, "Correct response"), h("th", { class: "c-bad" }, "Wrong response"), h("th", { class: "c-no" }, "No response"), h("th", null, "Not checked yet"))),
+          h("thead", null, h("tr", null, h("th", null, "Part"), h("th", { class: "c-ok" }, "Correct response"), h("th", { class: "c-bad" }, "Wrong response"), h("th", { class: "c-no" }, "No clear response"), h("th", null, "Not checked yet"))),
           h("tbody", null, started.map(t => { const c = tally(r, t); return h("tr", null,
             h("th", { scope: "row" }, A.TASKS[t].name),
             h("td", { class: "c-ok" }, h("b", null, c.correct), h("span", { class: "of" }, " of " + c.total)),
@@ -220,7 +220,7 @@
           c.checked ? h("span", { class: "acounts" },
             h("span", { class: "c-ok" }, h("b", null, c.correct), " correct"),
             h("span", { class: "c-bad" }, h("b", null, c.wrong), " wrong"),
-            h("span", { class: "c-no" }, h("b", null, c.noresp), " no response")) : h("span", { class: "meta" }, "Not started in this assessment"),
+            h("span", { class: "c-no" }, h("b", null, c.noresp), " no clear response")) : h("span", { class: "meta" }, "Not started in this assessment"),
           c.checked ? h("span", { class: "amore" }, "See details") : null);
       }));
 
@@ -244,7 +244,7 @@
                 h("div", { class: "wphead" }, h("h3", null, A.TASKS[t].name), h("span", { class: "meta" }, c.checked + " of " + c.total + " checked")),
                 group("c-ok", "Correct response", by("correct"), i => r.results[i.id].corrected ? "corrected" : ""),
                 group("c-bad", "Wrong response", by("wrong"), i => "chose " + r.results[i.id].chosen + (r.results[i.id].corrected ? " · corrected" : "")),
-                group("c-no", "No response", by("noresp"), i => r.results[i.id].status === "unclear" ? "unclear" : "no answer"),
+                group("c-no", "No clear response", by("noresp"), i => r.results[i.id].status === "unclear" ? "unclear" : "no answer"),
                 open && r.results[open.id] ? explain(open) : null);
             })));
       }
@@ -333,6 +333,6 @@
         h("ul", null,
           h("li", null, h("b", null, "Correct response: "), "the student chose the right tile."),
           h("li", null, h("b", null, "Wrong response: "), "the student chose a wrong tile."),
-          h("li", null, h("b", null, "No response: "), "the student did not answer, or you pressed Unclear because you could not tell what they meant. Never counted as wrong.")))));
+          h("li", null, h("b", null, "No clear response: "), "the student did not answer (you pressed No response), or you could not tell what they meant (you pressed Unclear). Never counted as wrong.")))));
   };
 })();
