@@ -118,7 +118,7 @@
     const ICONS = { naming: () => h("span", { class: "letter" }, "Aa"), sound: () => h("span", { class: "earic", html: A.ICON.ear }) };
     function draw() {
       root.replaceChildren(page("Start a sitting", { tab: "menu", actions: [h("span", { class: "meta" }, "Use"), A.uiSeg([["screen", "Screen"], ["paper", "Printed cards"]], format, v => { format = v; draw(); })] },
-        h("p", { class: "lede" }, "Pick one part and press its button. A sitting checks up to " + A.SETTINGS.itemsPerSitting + " letters and takes about 7 to 10 minutes. You can stop at any time."),
+        h("p", { class: "lede" }, "Pick one part and press its button. A sitting starts with 3 practice letters, then goes through every letter not yet checked. Pause whenever you need to; Continue picks up where you stopped, after the 3 practice letters again."),
         h("div", { class: "skills" }, A.SECTIONS.map(sec =>
           h("div", { class: "skill s-" + sec.id },
             h("div", { class: "skilltop" }, h("div", { class: "skillicon" }, ICONS[sec.id]())),

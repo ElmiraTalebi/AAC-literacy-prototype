@@ -24,7 +24,7 @@
     opts = opts || {};
     const sec = A.SECTIONS.find(s => s.id === sectionId);
     const body = [];
-    let budget = A.SETTINGS.itemsPerSitting;
+    let budget = A.SETTINGS.itemsPerSitting || Infinity;
     const tasks = opts.from ? [opts.from] : sec.tasks;
     const skipped = [];
     tasks.forEach(task => {

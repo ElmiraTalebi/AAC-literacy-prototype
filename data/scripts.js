@@ -70,7 +70,7 @@ AAC.HELP = {
   setup: [
     "Add the student and choose how they answer: touch, switch, dwell, or you recording what they show you.",
     "Pick a story the student will like, or turn the story off.",
-    "On Assess, press Start on one part. A sitting is 3 practice letters, then about 12 scored letters. You can stop at any time and continue another day.",
+    "On Assess, press Start on one part. A sitting is 3 practice letters, then every letter not yet checked. Pause at any time; Continue carries on another day, after the 3 practice letters again.",
     "The student answers by choosing a big white tile. You read the dark bar at the bottom aloud. That is the whole routine.",
     "At the end, open Results to see each letter as independent, with support, or not yet."
   ],

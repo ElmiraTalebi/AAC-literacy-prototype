@@ -75,7 +75,7 @@ Three rules exist in the code but are **switched off**, because their details ha
 
 - **Letter order**: the UFLI Foundations scope and sequence (lowercase and sounds, Lessons 1-34; uppercase, Getting Ready Lessons C-J).
 - **Three choices**: Andrea, 7 December meeting.
-- **Not from any source, kept because the tool cannot run without a value**: which letter is each target's look-alike or sound-alike, the rule for the unrelated third tile, the position of the correct tile, the practice letters, the first-sound words, the number of practice items (3), items per sitting (12), and the default scan speed. All need review.
+- **Not from any source, kept because the tool cannot run without a value**: which letter is each target's look-alike or sound-alike, the rule for the unrelated third tile, the position of the correct tile, the practice letters, the first-sound words, the number of practice items (3), and the default scan speed. All need review.
 
 ## Moving to a real backend later
 
