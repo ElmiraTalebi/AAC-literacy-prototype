@@ -60,15 +60,28 @@
     return item.order.slice();
   };
 
+  /* Result labels. "Unclear" is kept as its own record, but counts as "No response" on the Results page. */
   A.STATUS = {
-    independent: { label: "Independent",  sym: "●" },
-    support:     { label: "With support", sym: "◐" },
-    notyet:      { label: "Not yet",      sym: "○" },
-    unclear:     { label: "Unclear",      sym: "?" },
-    noresponse:  { label: "No response",  sym: "–" }
+    independent: { label: "Correct response", sym: "\u2713" },
+    support:     { label: "Correct with help", sym: "\u2713" },
+    notyet:      { label: "Wrong response",   sym: "\u2715" },
+    unclear:     { label: "No response (unclear)", sym: "\u2013" },
+    noresponse:  { label: "No response",      sym: "\u2013" }
   };
+  /* Why a sitting ended. The teacher picks one when stopping early. */
+  A.ENDINGS = {
+    completed: "Finished all letters",
+    tired: "Stopped early: student was tired",
+    upset: "Stopped early: student was upset or unwell",
+    attention: "Stopped early: student was not paying attention",
+    method: "Stopped early: response method was not working",
+    time: "Stopped early: class activity or time ran out",
+    other: "Stopped early: other reason (see notes)",
+    paused: "Stopped early",                                   // sittings saved before reasons existed
+    "not-a-good-time": "Stopped early: not a good time to assess"
+  };
+  A.ending = s => A.ENDINGS[s.why || s.reason] || A.ENDINGS.paused;
   A.supportOn = () => A.SETTINGS.supportAfterMisses > 0;
-  if (!A.supportOn()) A.STATUS.independent.label = "Correct";   // with no second try there is nothing to be "independent" of
 
   /* ---------- Saving. Everything goes through load() and save(), so this is the one place
      to change when results should go to a real database later. ---------- */
@@ -125,7 +138,7 @@
           r.results[item.id] = rec;
         });
       });
-      r.sittings.push({ startedAt: pl.date, endedAt: pl.date, section: "naming", reason: "completed", scored: 12, method: "touch", format: "screen" });
+      r.sittings.push({ startedAt: pl.date, endedAt: pl.date, section: "naming", part: "nameUpper", reason: ri === 0 ? "stopped" : "completed", why: ri === 0 ? "tired" : null, scored: ri === 0 ? 7 : 12, method: "touch", format: "screen" });
       if (ri === 0) r.notes.push({ t: pl.date, text: "Tired after swimming. Stopped early and finished the next day." });
       if (ri === 1) r.notes.push({ t: pl.date, text: "Great focus today. Used the animal story." });
       if (ri === 2) r.notes.push({ t: pl.date, text: "Noisy room for the last few items." });
@@ -133,11 +146,11 @@
     });
     return st;
   }
-  A.resetDemo = function () { A.store.clear(); A.db = { version: 1, seed: 2, students: [seedSample()] }; A.save(); };
+  A.resetDemo = function () { A.store.clear(); A.db = { version: 1, seed: 3, students: [seedSample()] }; A.save(); };
   A.db = A.store.load();
-  if (!A.db || !A.db.students) { A.db = { version: 1, seed: 2, students: [seedSample()] }; A.save(); }
-  if (A.db.seed !== 2) {      // refresh only the sample student when the rules change; real students are untouched
-    A.db.students = A.db.students.filter(s => !s.sample); A.db.students.unshift(seedSample()); A.db.seed = 2; A.save();
+  if (!A.db || !A.db.students) { A.db = { version: 1, seed: 3, students: [seedSample()] }; A.save(); }
+  if (A.db.seed !== 3) {      // refresh only the sample student when the rules change; real students are untouched
+    A.db.students = A.db.students.filter(s => !s.sample); A.db.students.unshift(seedSample()); A.db.seed = 3; A.save();
   }
   A.db.students.forEach(s => { if (s.sample && s.name === "Sam") s.name = "Elmira"; });   // the sample student was renamed
   A.save();

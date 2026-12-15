@@ -151,10 +151,13 @@
   };
 
   /* Log the sitting. reason: completed | paused | not-a-good-time. */
-  S.close = function (st, reason) {
+  /* Log the sitting. reason: completed | stopped. why: one of A.ENDINGS when stopped early. */
+  S.close = function (st, reason, why) {
     const c = st.current; if (!c) return;
-    A.round(st).sittings.push({ startedAt: c.startedAt, endedAt: new Date().toISOString(), section: c.section, reason: reason,
-      scored: c.scored, method: st.profile.method, format: c.format, warmup: c.warmup.filter(w => w.correct).length + "/" + c.warmup.length, stopped: c.stopped.slice() });
+    const first = c.steps.find(s => s.kind === "item" && s.phase === "test");
+    A.round(st).sittings.push({ startedAt: c.startedAt, endedAt: new Date().toISOString(), section: c.section, part: first ? S.item(first).task : null,
+      reason: reason, why: why || null, scored: c.scored, method: st.profile.method, format: c.format,
+      practice: c.warmup.filter(w => w.correct).length + "/" + c.warmup.length });
     st.current = null;   // answers are already saved letter by letter, so the next sitting simply continues with the letters not yet checked
     A.save();
   };

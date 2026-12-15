@@ -140,25 +140,21 @@
   };
 
   /* ---------- Results ----------
-     Built from the design requirements:
-     DR062/DR069 one block per skill area and part · DR061 every letter shown · DR063 letters sorted into
-     "got it right" and "not yet" · DR087 the wrong tile chosen is shown · DR066 progress across assessments ·
-     DR073/DR074 notes shown with progress · DR072 corrections marked · DR067 copy, download, print. */
-  const GROUPS = [
-    ["independent", "Got it right"], ["support", "Right with help"], ["notyet", "Not yet"],
-    ["unsure", "Could not tell"], ["none", "Not checked yet"]
-  ];
-  const bucket = rec => !rec ? "none" : (rec.status === "unclear" || rec.status === "noresponse") ? "unsure" : rec.status;
+     Ordered by what a teacher needs first:
+     1. Summary: one line per part (DR061, DR062, DR069)
+     2. Letters to work on: wrong and no-response letters, with the tile chosen (DR063, DR087, DR017)
+     3. Correct letters, folded away (DR061)
+     4. Progress over time, if there is more than one assessment (DR066)
+     5. Sittings: how each one ended and why, then notes (DR060, DR073, DR074, DR055)
+     Copy, Download and Print share the results (DR067). Corrections are marked (DR072). */
+  const kind = rec => !rec ? "none" : (rec.status === "independent" || rec.status === "support") ? "correct" : rec.status === "notyet" ? "wrong" : "noresp";
   function tally(r, task) {
-    const c = { independent: 0, support: 0, notyet: 0, unsure: 0, none: 0, total: 0 };
-    A.itemsOf(task).forEach(i => { c[bucket(r.results[i.id])]++; c.total++; });
+    const c = { correct: 0, wrong: 0, noresp: 0, none: 0, total: 0 };
+    A.itemsOf(task).forEach(i => { c[kind(r.results[i.id])]++; c.total++; });
     c.checked = c.total - c.none;
     return c;
   }
-  function rbar(c) {
-    return h("div", { class: "rbar", role: "img", "aria-label": c.independent + " right, " + c.notyet + " not yet, " + c.none + " not checked" },
-      GROUPS.filter(g => c[g[0]]).map(g => h("span", { class: "g-" + g[0], style: { flexGrow: c[g[0]] } })));
-  }
+  const PARTS = ["nameUpper", "nameLower", "sound", "digraph", "firstSound"];
 
   A.views.results = function (root) {
     const st = A.cur();
@@ -166,40 +162,22 @@
     let ri = st.rounds.length - 1, detail = null, msg = "";
     const label = item => item.word || item.target;
     function draw() {
-      const r = st.rounds[ri], any = Object.keys(r.results).length > 0;
+      const r = st.rounds[ri];
+      const started = PARTS.filter(t => tally(r, t).checked), notStarted = PARTS.filter(t => !tally(r, t).checked);
 
-      function partBlock(t) {
-        const T = A.TASKS[t], c = tally(r, t), items = A.itemsOf(t);
-        if (!c.checked) return h("div", { class: "rpart empty" }, h("div", { class: "rhead" }, h("h3", null, T.name), h("span", { class: "meta" }, "Not started in this assessment")));
-        const open = detail && A.itemById(detail).task === t ? A.itemById(detail) : null;
-        let det = null;
-        if (open) {
-          const rec = r.results[open.id], a = rec.attempts[0] || {}, notes = r.notes.filter(n => n.item === open.id);
-          const said = rec.status === "unclear" ? "The teacher could not tell what " + st.name + " meant." : rec.status === "noresponse" ? st.name + " did not answer." :
-            rec.chosen === open.target ? st.name + " chose " + open.target + ", which is right." : st.name + " chose " + rec.chosen + ". The right answer was " + open.target + ".";
-          det = h("div", { class: "detail" },
-            h("div", { class: "srow" }, h("b", { class: "dlet" }, label(open)), h("span", null, said), h("button", { class: "btn quiet", onclick: () => keepScroll(() => { detail = null; draw(); }) }, "Close")),
-            h("p", { class: "meta" }, "The choices were " + A.choicesFor(open, rec.n || 3).join(", ") + ". " + (a.rt ? "Answered in " + (a.rt / 1000).toFixed(1) + " seconds, " : "") + "by " + String(rec.mode || "touch").toLowerCase() + ", " + (a.format === "paper" ? "on printed cards" : "on the screen") + ", " + A.fmtDate(rec.date) + "."),
-            rec.original ? h("p", { class: "meta" }, "Corrected by the teacher. First recorded as: " + (rec.original.chosen || A.STATUS[rec.original.status].label.toLowerCase()) + ".") : null,
-            (rec.n || 3) !== A.SETTINGS.choices ? h("p", { class: "meta" }, "Shown with " + rec.n + " choices, not the usual " + A.SETTINGS.choices + ".") : null,
-            notes.map(n => h("p", { class: "meta" }, "Note: " + n.text)));
-        }
-        return h("div", { class: "rpart" },
-          h("div", { class: "rhead" }, h("h3", null, T.name),
-            h("div", { class: "rscore" }, h("b", null, c.independent), " of " + c.checked + " checked " + (c.checked === 1 ? "is" : "are") + " right")),
-          rbar(c),
-          c.none ? h("p", { class: "meta" }, c.none + " of " + c.total + " not checked yet.") : null,
-          GROUPS.filter(g => g[0] !== "none" && c[g[0]]).map(g => h("div", { class: "rgroup" },
-            h("div", { class: "rlabel g-" + g[0] }, h("b", null, g[1]), h("span", null, c[g[0]])),
-            h("div", { class: "ltiles" }, items.filter(i => bucket(r.results[i.id]) === g[0]).map(i => {
-              const rec = r.results[i.id];
-              return h("button", { class: "ltile g-" + g[0] + (detail === i.id ? " sel" : ""), "aria-label": label(i) + ": " + g[1], onclick: () => keepScroll(() => { detail = i.id; draw(); }) },
-                h("span", { class: "lt" }, label(i)),
-                g[0] === "notyet" && rec.chosen ? h("span", { class: "chose" }, "chose " + rec.chosen) : null,
-                rec.corrected ? h("span", { class: "chose" }, "corrected") : null);
-            })))),
-          det);
+      /* the one-sentence explanation shown when a letter is pressed */
+      function explain(item) {
+        const rec = r.results[item.id], a = rec.attempts[0] || {}, notes = r.notes.filter(n => n.item === item.id);
+        const what = rec.status === "unclear" ? "You marked this as unclear." : rec.status === "noresponse" ? st.name + " did not answer." :
+          rec.chosen === item.target ? st.name + " chose " + item.target + "." : st.name + " chose " + rec.chosen + " instead of " + item.target + ".";
+        return h("div", { class: "detail", role: "status" },
+          h("p", null, h("b", null, what), " Choices: " + A.choicesFor(item, rec.n || 3).join(", ") + ". " + (a.rt ? (a.rt / 1000).toFixed(1) + " seconds. " : "") + A.fmtDate(rec.date) + "."),
+          rec.original ? h("p", { class: "meta" }, "You corrected this. First recorded as: " + (rec.original.chosen || A.STATUS[rec.original.status].label.toLowerCase()) + ".") : null,
+          notes.map(n => h("p", { class: "meta" }, "Note: " + n.text)),
+          h("button", { class: "btn quiet", onclick: () => keepScroll(() => { detail = null; draw(); }) }, "Close"));
       }
+      const tile = (item, sub) => h("button", { class: "wtile" + (detail === item.id ? " sel" : ""), onclick: () => keepScroll(() => { detail = detail === item.id ? null : item.id; draw(); }) },
+        h("span", { class: "lt" }, label(item)), h("span", { class: "sub" }, sub));
 
       const csv = () => A.csv(st);
       const copy = () => { try { navigator.clipboard.writeText(csv()).then(() => { msg = "Results copied. Paste them into a spreadsheet."; draw(); }, () => { msg = "Copying was blocked by the browser."; draw(); }); } catch (e) { msg = "Copying was blocked by the browser."; draw(); } };
@@ -210,32 +188,75 @@
         catch (e) { msg = "The download was blocked. Use Copy."; }
         draw();
       };
-      const parts = ["nameUpper", "nameLower", "sound", "digraph", "firstSound"];
+      const pick = h("select", { id: "round-pick", class: "sel" }, st.rounds.map((x, i) => h("option", { value: i }, x.label + ", started " + A.fmtDate(x.startedAt))));
+      pick.value = String(ri);
+      pick.addEventListener("change", () => { ri = +pick.value; detail = null; draw(); });
 
-      root.replaceChildren(page(st.name + "\u2019s results", { tab: "results", actions: [
+      /* 1. Summary */
+      const summary = h("section", { class: "panel" },
+        h("h2", null, "Summary"),
+        started.length ? h("div", { class: "gridwrap" }, h("table", { class: "stable" },
+          h("thead", null, h("tr", null, h("th", null, "Part"), h("th", { class: "c-ok" }, "Correct response"), h("th", { class: "c-bad" }, "Wrong response"), h("th", { class: "c-no" }, "No response"), h("th", null, "Not checked yet"))),
+          h("tbody", null, started.map(t => { const c = tally(r, t); return h("tr", null,
+            h("th", { scope: "row" }, A.TASKS[t].name),
+            h("td", { class: "c-ok" }, h("b", null, c.correct), h("span", { class: "of" }, " of " + c.total)),
+            h("td", { class: "c-bad" }, h("b", null, c.wrong)),
+            h("td", { class: "c-no" }, h("b", null, c.noresp)),
+            h("td", { class: "muted" }, c.none)); })))) : h("p", null, "Nothing recorded yet in this assessment. Start a sitting from Assess."),
+        notStarted.length && started.length ? h("p", { class: "meta" }, "Not started: " + notStarted.map(t => A.TASKS[t].name.toLowerCase()).join(", ") + ".") : null);
+
+      /* 2. Letters to work on */
+      const work = started.map(t => {
+        const items = A.itemsOf(t), wrong = items.filter(i => kind(r.results[i.id]) === "wrong"), nores = items.filter(i => kind(r.results[i.id]) === "noresp");
+        if (!wrong.length && !nores.length) return null;
+        const open = items.find(i => i.id === detail && (wrong.includes(i) || nores.includes(i)));
+        return h("div", { class: "wpart" },
+          h("h3", null, A.TASKS[t].name),
+          wrong.length ? h("div", { class: "wrow" }, h("span", { class: "wlabel c-bad" }, "Wrong response"), h("div", { class: "wtiles" }, wrong.map(i => tile(i, "chose " + r.results[i.id].chosen + (r.results[i.id].corrected ? " · corrected" : ""))))) : null,
+          nores.length ? h("div", { class: "wrow" }, h("span", { class: "wlabel c-no" }, "No response"), h("div", { class: "wtiles" }, nores.map(i => tile(i, r.results[i.id].status === "unclear" ? "unclear" : "no answer")))) : null,
+          open ? explain(open) : null);
+      }).filter(Boolean);
+      const workPanel = started.length ? h("section", { class: "panel" },
+        h("h2", null, "Letters to work on"),
+        work.length ? [h("p", { class: "hint" }, "Press a letter to see more."), work] : h("p", null, "None. Every letter checked so far was a correct response.")) : null;
+
+      /* 3. Correct letters, folded away */
+      const okPanel = started.length ? h("section", { class: "panel" },
+        h("h2", null, "Correct responses"),
+        started.map(t => { const ok = A.itemsOf(t).filter(i => kind(r.results[i.id]) === "correct");
+          return h("details", { class: "okpart" }, h("summary", null, A.TASKS[t].name + ": " + ok.length + " letters"),
+            ok.length ? h("p", { class: "oklist" }, ok.map(label).join("  ")) : h("p", { class: "meta" }, "None yet.")); })) : null;
+
+      /* 4. Progress over time */
+      const prog = st.rounds.length > 1 ? h("section", { class: "panel" },
+        h("h2", null, "Progress over time"),
+        h("p", { class: "hint" }, "Correct responses in each assessment."),
+        h("div", { class: "gridwrap" }, h("table", { class: "stable" },
+          h("thead", null, h("tr", null, h("th", null, "Part"), st.rounds.map(x => h("th", { scope: "col" }, x.label, h("span", { class: "meta block" }, A.fmtDate(x.startedAt)))))),
+          h("tbody", null, PARTS.filter(t => st.rounds.some(x => tally(x, t).checked)).map(t => h("tr", null, h("th", { scope: "row" }, A.TASKS[t].name),
+            st.rounds.map(x => { const c = tally(x, t); return h("td", null, c.checked ? [h("b", null, c.correct), h("span", { class: "of" }, " of " + c.total)] : h("span", { class: "muted" }, "–")); })))))),
+        st.rounds.some(x => x.notes.length) ? h("ul", { class: "notes" }, st.rounds.map(x => x.notes.map(n => h("li", null, h("b", null, x.label + ", " + A.fmtDate(n.t) + ". "), n.text)))) : null) : null;
+
+      /* 5. Sittings and notes */
+      const sits = h("section", { class: "panel" },
+        h("h2", null, "Sittings"),
+        r.sittings.length ? h("div", { class: "gridwrap" }, h("table", { class: "stable sit" },
+          h("thead", null, h("tr", null, h("th", null, "Date"), h("th", null, "Part"), h("th", null, "Letters"), h("th", null, "How it ended"))),
+          h("tbody", null, r.sittings.map(x => h("tr", null,
+            h("td", null, A.fmtDate(x.endedAt)),
+            h("td", null, x.part && A.TASKS[x.part] ? A.TASKS[x.part].name : (A.SECTIONS.find(y => y.id === x.section) || { title: "" }).title),
+            h("td", null, x.scored),
+            h("td", { class: (x.reason === "completed" ? "c-ok" : "c-no") }, A.ending(x))))))) : h("p", { class: "meta" }, "No sittings yet."),
+        r.notes.length && st.rounds.length < 2 ? [h("h3", null, "Notes"), h("ul", { class: "notes" }, r.notes.map(n => h("li", null, h("b", null, A.fmtDate(n.t) + (n.item && A.itemById(n.item) ? ", letter " + label(A.itemById(n.item)) : "") + ". "), n.text)))] : null);
+
+      root.replaceChildren(page(st.name + "’s results", { tab: "results", actions: [
           h("button", { class: "btn", onclick: copy }, "Copy"), h("button", { class: "btn", onclick: download }, "Download"),
           A.hosted ? null : h("button", { class: "btn", onclick: () => { try { window.print(); } catch (e) {} } }, "Print"),
           h("button", { class: "btn", onclick: () => { st.rounds.push(A.newRound("Assessment " + (st.rounds.length + 1))); st.current = null; A.save(); ri = st.rounds.length - 1; detail = null; msg = "New assessment started. Earlier results are kept."; draw(); } }, "New assessment")] },
         st.sample ? h("p", { class: "samplenote" }, "Sample student. These results are invented.") : null,
         msg ? h("p", { class: "msg", role: "status" }, msg) : null,
-        h("div", { class: "optrow noprint" }, h("span", null, "Showing"), A.uiSeg(st.rounds.map((x, i) => [i, x.label + " \u00b7 " + A.fmtDate(x.startedAt)]), ri, v => { ri = v; detail = null; draw(); })),
-        !any ? h("p", { class: "lede" }, "Nothing recorded yet. Start a sitting from Assess.") : null,
-
-        A.SECTIONS.map(sec => h("section", { class: "panel rsec" },
-          h("h2", null, sec.title),
-          sec.tasks.map(partBlock))),
-
-        h("section", { class: "panel" }, h("h2", null, "Progress over time"),
-          h("p", { class: "hint" }, "Letters right in each assessment."),
-          h("div", { class: "gridwrap" }, h("table", { class: "otable" },
-            h("thead", null, h("tr", null, h("th", null, ""), st.rounds.map(x => h("th", { scope: "col" }, x.label, h("span", { class: "meta" }, A.fmtDate(x.startedAt)))))),
-            h("tbody", null, parts.filter(t => st.rounds.some(x => tally(x, t).checked)).map(t => h("tr", null, h("th", { scope: "row" }, A.TASKS[t].name),
-              st.rounds.map(x => { const c = tally(x, t); return h("td", null, c.checked ? [h("div", { class: "onum" }, h("b", null, c.independent), " of " + c.total), rbar(c)] : h("span", { class: "meta" }, "Not started")); }))),
-              h("tr", null, h("th", { scope: "row" }, "Teacher\u2019s notes"), st.rounds.map(x => h("td", { class: "meta" }, x.notes.length ? x.notes.map(n => h("div", null, n.text)) : "None"))))))),
-
-        h("section", { class: "panel" }, h("h2", null, "Sittings in this assessment"),
-          r.sittings.length ? h("ul", { class: "notes" }, r.sittings.map(s => h("li", null, h("b", null, A.fmtDate(s.endedAt) + ". "), (A.SECTIONS.find(x => x.id === s.section) || { title: "Earlier part" }).title + ": " + s.scored + " letters, " + (s.format === "paper" ? "printed cards" : "on the screen") + ", " + A.METHODS[s.method].label.toLowerCase() + ". " + ({ completed: "Finished.", paused: "Stopped early.", "not-a-good-time": "Marked \u201cnot a good time to assess\u201d." })[s.reason]))) : h("p", { class: "meta" }, "No sittings yet."),
-          r.notes.length ? [h("h3", null, "Notes"), h("ul", { class: "notes" }, r.notes.map(n => h("li", null, h("b", null, A.fmtDate(n.t) + (n.item && A.itemById(n.item) ? ", letter " + label(A.itemById(n.item)) : "") + ". "), n.text)))] : null)));
+        st.rounds.length > 1 ? h("div", { class: "optrow noprint" }, h("label", { for: "round-pick" }, "Showing"), pick) : null,
+        summary, workPanel, okPanel, prog, sits));
     }
     draw();
   };
@@ -287,9 +308,8 @@
       h("section", { class: "panel" }, h("h2", null, "If the response method is not working"), h("p", null, A.HELP.methodFailing)),
       h("section", { class: "panel" }, h("h2", null, "What the results mean"),
         h("ul", null,
-          h("li", null, h("b", null, A.STATUS.independent.label + ": "), "the student chose the right tile."),
-          A.supportOn() ? h("li", null, h("b", null, "With support: "), "right on a second try, after you named the choices and only two were shown.") : null,
-          h("li", null, h("b", null, "Not yet: "), "the student chose a wrong tile."),
-          h("li", null, h("b", null, "Unclear / No response: "), "you could not tell what the student meant, or there was no answer. These are never counted as wrong.")))));
+          h("li", null, h("b", null, "Correct response: "), "the student chose the right tile."),
+          h("li", null, h("b", null, "Wrong response: "), "the student chose a wrong tile."),
+          h("li", null, h("b", null, "No response: "), "the student did not answer, or you pressed Unclear because you could not tell what they meant. Never counted as wrong.")))));
   };
 })();

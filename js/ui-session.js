@@ -287,14 +287,15 @@
           h("div", { class: "drow end" }, h("button", { class: "btn", onclick: close }, "Cancel"),
             h("button", { class: "btn primary", onclick: () => { if (ta.value.trim()) S.note(st, ta.value.trim(), item && step.phase === "test" ? item.id : null); close(); } }, "Save note"))];
       } else if (ui.modal === "pause") {
-        const leave = reason => () => { S.close(st, reason); clear(); A.go("menu"); };
+        const leave = why => () => { S.close(st, "stopped", why); clear(); A.go("menu"); };
+        const why = [["tired", "Student is tired"], ["upset", "Student is upset or unwell"], ["attention", "Not paying attention"],
+                     ["method", "Response method not working"], ["time", "Class activity or time ran out"], ["other", "Other reason"]];
         body = [h("h3", null, "Paused"),
-          h("p", null, "Every answer so far is saved. If you stop, the next sitting carries on with the letters not yet checked."),
-          h("div", { class: "stack" },
-            h("button", { class: "btn primary big", onclick: close }, "Carry on"),
-            h("button", { class: "btn big", onclick: leave("paused") }, "Stop for today"),
-            h("button", { class: "btn big", onclick: leave("not-a-good-time") }, "Not a good time to assess")),
-          h("p", { class: "hint" }, "\"Not a good time\" is recorded with the date. Items not yet given are never marked wrong.")];
+          h("p", null, "Every answer so far is saved."),
+          h("button", { class: "btn primary big", onclick: close }, "Carry on"),
+          h("p", { class: "stoplabel" }, "Or stop for today. Why?"),
+          h("div", { class: "whygrid" }, why.map(w => h("button", { class: "btn", onclick: leave(w[0]) }, w[1]))),
+          h("p", { class: "hint" }, "The reason is shown with the results. Letters not yet given are never counted as wrong.")];
       } else if (ui.modal === "fix") {
         const item = A.itemById(c.lastItem), rec = A.round(st).results[c.lastItem];
         const opts = A.choicesFor(item, rec.n || 3);

@@ -145,39 +145,35 @@ input[type=range] { flex: 1; min-width: 160px; accent-color: var(--grape); }
 output { font-variant-numeric: tabular-nums; font-weight: 700; }
 .foot { margin-top: 10px; }
 
-/* ---------- results: one block per part, letters sorted into plain-language groups ---------- */
-.rsec { gap: 18px; } .rsec > h2 { font-size: 1.5rem; }
-.rpart { background: var(--sky); border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
-.rpart.empty { background: none; border: 2px dashed var(--line); padding: 12px 18px; }
-.rhead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
-.rhead h3 { font-size: 1.25rem; }
-.rscore { font-size: 1.05rem; color: var(--ink2); } .rscore b { font: 600 2rem var(--display); color: var(--ink); margin-right: 2px; }
-.rbar { display: flex; gap: 2px; height: 16px; border-radius: 6px; overflow: hidden; background: #fff; min-width: 110px; }
-.rbar span { min-width: 4px; }
-.rbar .g-independent { background: var(--ok); } .rbar .g-support { background: var(--mid); } .rbar .g-notyet { background: #6c7896; }
-.rbar .g-unsure { background: var(--unclear); } .rbar .g-none { background: #fff; box-shadow: inset 0 0 0 2px var(--line); }
-.rgroup { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 14px; }
-.rlabel { flex: 0 0 170px; display: flex; align-items: center; gap: 8px; padding-top: 12px; font-size: 1rem; }
-.rlabel::before { content: ""; width: 14px; height: 14px; border-radius: 4px; flex: none; }
-.rlabel span { color: var(--ink2); font-variant-numeric: tabular-nums; }
-.rlabel.g-independent::before { background: var(--ok); } .rlabel.g-support::before { background: var(--mid); }
-.rlabel.g-notyet::before { background: #fff; box-shadow: inset 0 0 0 3px #6c7896; } .rlabel.g-unsure::before { background: var(--unclear); }
-.ltiles { flex: 1 1 320px; display: flex; flex-wrap: wrap; gap: 8px; }
-.ltile { min-width: 54px; min-height: 54px; padding: 4px 10px; border-radius: 14px; border: 3px solid transparent; background: #fff; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; }
-.ltile .lt { font: 700 1.6rem/1.15 var(--letters); }
-.ltile .chose { font-size: .78rem; color: var(--ink2); white-space: nowrap; }
-.ltile.g-independent { border-color: var(--ok); } .ltile.g-support { border-color: var(--mid); }
-.ltile.g-notyet { border-color: #6c7896; border-style: dashed; } .ltile.g-unsure { border-color: var(--unclear); border-style: dotted; }
-.ltile:hover, .ltile.sel { box-shadow: 0 0 0 4px rgba(91,75,219,.35); }
-.detail { background: #fff; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
-.detail .srow { justify-content: flex-start; } .dlet { font: 700 1.8rem var(--letters); }
-.gridwrap { overflow-x: auto; }
-.otable { border-collapse: collapse; width: 100%; min-width: 520px; }
-.otable th, .otable td { text-align: left; vertical-align: top; padding: 10px 12px; border-top: 2px solid var(--line); }
-.otable thead th { border-top: 0; font-family: var(--display); } .otable thead .meta { display: block; font: 400 .9rem var(--ui); }
-.onum { margin-bottom: 4px; color: var(--ink2); } .onum b { font: 600 1.3rem var(--display); color: var(--ink); }
+/* ---------- results: summary table first, then the letters to work on ---------- */
+.c-ok { --c: var(--ok); } .c-bad { --c: #c2410c; } .c-no { --c: #6c7896; }
+.stable { border-collapse: collapse; width: 100%; min-width: 480px; font-size: 1.02rem; }
+.stable th, .stable td { text-align: left; padding: 12px 14px; border-top: 2px solid var(--line); vertical-align: top; }
+.stable thead th { border-top: 0; font: 700 .85rem var(--ui); color: var(--ink2); text-transform: uppercase; letter-spacing: .04em; }
+.stable thead th[class^="c-"] { color: var(--c); }
+.stable tbody th { font: 600 1.1rem var(--display); }
+.stable td b { font: 600 1.6rem var(--display); color: var(--c, var(--ink)); }
+.stable .of { color: var(--ink2); } .stable .muted, .muted { color: var(--ink2); }
+.stable.sit td { font-size: 1rem; } .stable.sit td.c-ok, .stable.sit td.c-no { color: var(--c); font-weight: 700; }
+.meta.block { display: block; font-weight: 400; text-transform: none; letter-spacing: 0; }
+.wpart { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 2px solid var(--line); }
+.wpart:first-of-type { border-top: 0; padding-top: 0; }
+.wrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.wlabel { flex: 0 0 150px; font-weight: 700; color: var(--c); }
+.wtiles { flex: 1 1 300px; display: flex; flex-wrap: wrap; gap: 10px; }
+.wtile { min-width: 64px; padding: 6px 12px; border-radius: 14px; background: #fff; border: 3px solid var(--line); display: inline-flex; flex-direction: column; align-items: center; }
+.wtile .lt { font: 700 1.8rem/1.1 var(--letters); } .wtile .sub { font-size: .8rem; color: var(--ink2); white-space: nowrap; }
+.c-bad + .wtiles .wtile { border-color: #c2410c; } .c-no + .wtiles .wtile { border-color: #6c7896; border-style: dashed; }
+.wtile:hover, .wtile.sel { box-shadow: 0 0 0 4px rgba(91,75,219,.35); }
+.detail { background: var(--sky); border-radius: 14px; padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.detail p { flex: 1 1 100%; } .detail .btn { padding: 0; min-height: 0; }
+.okpart summary { font-weight: 700; color: var(--ink); padding: 8px 0; }
+.oklist { font: 700 1.5rem var(--letters); letter-spacing: .25em; word-spacing: .2em; color: var(--ok); padding: 4px 0 8px; }
 .notes { list-style: none; padding: 0; }
-@media (max-width: 640px) { .rlabel { flex-basis: 100%; padding-top: 0; } }
+.stoplabel { font-weight: 700; margin-top: 6px; }
+.whygrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 640px) { .wlabel { flex-basis: 100%; } .whygrid { grid-template-columns: 1fr; } }
+@media print { .okpart { display: block; } .okpart summary::marker { content: ""; } }
 
 /* ---------- the assessment screen ---------- */
 .session { height: 100%; display: flex; flex-direction: column; background: linear-gradient(#d3e5fa, #eef5fd 70%); position: relative; overflow: hidden; }
