@@ -287,6 +287,7 @@ button.choice:active { transform: translateY(8px); box-shadow: 0 4px 0 var(--edg
 .say { font: 600 1.3rem var(--display); display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .saytag { background: var(--sun); color: var(--ink); font: 700 .75rem var(--ui); letter-spacing: .08em; text-transform: uppercase; padding: .2em .7em; border-radius: 99px; }
 .tip { flex: 1 1 100%; color: #b9c4e6; font-size: .95rem; } .tip.solo { color: #eef1fb; font-size: 1.05rem; }
+.voicefail { flex: 1 1 100%; color: var(--sun); font-weight: 700; font-size: .95rem; } .voicefail[hidden] { display: none; }
 .tbtns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .tbtn { background: var(--navy2); color: #fff; border: 2px solid var(--navy3); border-radius: 14px; padding: .4em .85em; font-weight: 700; min-height: 46px; display: inline-flex; align-items: center; gap: 7px; }
 .tbtn:hover { border-color: #aab6da; } .tbtn.more { background: #fff; color: var(--navy); border-color: #fff; }

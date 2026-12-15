@@ -151,16 +151,37 @@
     /* Reads text aloud in an American English voice, a little slower than normal speech.
        Inside the shared Claude link it uses a Claude voice (chosen on the Profile page).
        Anywhere else it uses the device's own voices and prefers the warmer American ones. */
+    fail: null,          // why the last read-aloud did not play, or null
+    note(code) {         // show or hide the "voice is not playing" message in the teacher bar
+      this.fail = code;
+      const el = document.getElementById("voice-fail"); if (el) el.hidden = !code;
+    },
     speak(text) {
       if (!text) return;
-      const st = A.cur && A.route ? A.cur() : null, pr = st ? st.profile : {};
-      if (this.tts) { this.tts.speak(text, { voice: pr.ttsVoice || "buttery", rate: 0.85, language: "en-US" }).catch(() => {}); return; }
-      try {
-        const synth = window.speechSynthesis; synth.cancel();
-        const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; u.rate = 0.85; u.pitch = 1.1;
-        const v = this.pickVoice(); if (v) u.voice = v;
-        synth.speak(u);
-      } catch (e) {}
+      const st = A.cur && A.route ? A.cur() : null, pr = st ? st.profile : {}, self = this;
+      const web = function () {
+        try {
+          const synth = window.speechSynthesis; synth.cancel();
+          const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; u.rate = 0.85; u.pitch = 1.1;
+          const v = self.pickVoice(); if (v) u.voice = v;
+          u.onstart = function () { self.note(null); };
+          u.onerror = function (e) { if (e.error !== "interrupted" && e.error !== "canceled") self.note("browser"); };
+          synth.speak(u);
+          return true;
+        } catch (e) { self.note("browser"); return false; }
+      };
+      if (this.tts) {
+        this.tts.speak(text, { voice: pr.ttsVoice || "buttery", rate: 0.85, language: "en-US" }).then(
+          function () { self.note(null); },
+          function (err) {
+            const code = err && err.code;
+            if (code === "stopped") return;               // replaced by the next prompt, or stopped by the viewer
+            self.note(code || "error");
+            if (code !== "not_granted") web();            // the viewer turned reading off: respect that
+          });
+        return;
+      }
+      web();
     },
     pickVoice() {
       let vs = []; try { vs = window.speechSynthesis.getVoices() || []; } catch (e) {}

@@ -13,6 +13,7 @@ AAC.TASKS = {
   match: {
     title: "Warm-up: letter matching", short: "Warm-up", scored: false, prompt: "model",
     intro: "Not scored. Checks that the student can choose an answer.",
+    speak: "Find the one that looks the same.",
     script: "\"Find the one that looks the same.\" Point to the letter at the top.",
     paper: "\"Find the one that looks the same.\" Show the model card and the strip."
   },

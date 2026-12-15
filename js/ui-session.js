@@ -227,7 +227,8 @@
     function tbar(step) {
       const item = step.kind === "item" ? S.item(step) : null;
       return h("div", { class: "tbar" },
-        h("div", { class: "tscript" }, item ? h("span", { class: "tcode", title: "Item code, also printed on the card strip" }, A.code(item)) : null, scriptNodes(scriptFor(step))),
+        h("div", { class: "tscript" }, item ? h("span", { class: "tcode", title: "Item code, also printed on the card strip" }, A.code(item)) : null, scriptNodes(scriptFor(step)),
+          p.voice ? h("span", { id: "voice-fail", class: "voicefail", hidden: !A.audio.fail }, "The voice is not playing. Say this aloud yourself.") : null),
         h("div", { class: "tbtns" },
           (p.method === "partner" || c.format === "paper") && item ? modeSelect() : null,
           quickBtns(step),
