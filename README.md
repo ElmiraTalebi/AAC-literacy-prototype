@@ -65,7 +65,7 @@ Three rules exist in the code but are **switched off**, because their details ha
 | Printable strips and record sheet | Working (use the browser's Print) |
 | Letter names and words read aloud | Browser's built-in voice |
 | Letter sounds | Said by the teacher from the script. Recorded audio is not included yet |
-| Progress across assessments | Real for new students; invented for the sample student "Sam" |
+| Progress across assessments | Real for new students; invented for the sample student "Elmira" |
 | Eye-gaze hardware | Not integrated. A gaze device that moves the pointer works with dwell |
 | Head tracking, camera gesture recognition, device lock-down | Not included |
 | The other skill areas | Not built. Three word-to-picture items are parked in `data/items.js` but not shown |

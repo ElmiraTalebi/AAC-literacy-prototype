@@ -96,7 +96,7 @@
   function seedSample() {
     let seed = 7;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const st = A.newStudent("Sam");
+    const st = A.newStudent("Elmira");
     st.sample = true;
     st.profile.topic = "animals";
     st.rounds = [];
@@ -139,6 +139,8 @@
   if (A.db.seed !== 2) {      // refresh only the sample student when the rules change; real students are untouched
     A.db.students = A.db.students.filter(s => !s.sample); A.db.students.unshift(seedSample()); A.db.seed = 2; A.save();
   }
+  A.db.students.forEach(s => { if (s.sample && s.name === "Sam") s.name = "Elmira"; });   // the sample student was renamed
+  A.save();
   A.cur = () => A.db.students.find(s => s.id === A.route.student);
 
   /* ---------- Sound: a neutral blip, and a voice for letter names and words ---------- */
