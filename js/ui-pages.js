@@ -159,9 +159,13 @@
   A.views.results = function (root) {
     const st = A.cur();
     if (!st) { A.go("home"); return; }
-    let ri = st.rounds.length - 1, detail = null, msg = "";
+    let ri = st.rounds.length - 1, detail = null, msg = "", openArea = null, closeModal = null;
     const label = item => item.word || item.target;
+    const esc = e => { if (e.key === "Escape" && openArea && closeModal) closeModal(); };
+    document.addEventListener("keydown", esc);
+    A.onLeave = () => document.removeEventListener("keydown", esc);
     function draw() {
+      closeModal = null;
       const r = st.rounds[ri];
       const started = PARTS.filter(t => tally(r, t).checked), notStarted = PARTS.filter(t => !tally(r, t).checked);
 
@@ -190,7 +194,7 @@
       };
       const pick = h("select", { id: "round-pick", class: "sel" }, st.rounds.map((x, i) => h("option", { value: i }, x.label + ", started " + A.fmtDate(x.startedAt))));
       pick.value = String(ri);
-      pick.addEventListener("change", () => { ri = +pick.value; detail = null; draw(); });
+      pick.addEventListener("change", () => { ri = +pick.value; detail = null; openArea = null; draw(); });
 
       /* 1. Summary */
       const summary = h("section", { class: "panel" },
@@ -205,27 +209,45 @@
             h("td", { class: "muted" }, c.none)); })))) : h("p", null, "Nothing recorded yet in this assessment. Start a sitting from Assess."),
         notStarted.length && started.length ? h("p", { class: "meta" }, "Not started: " + notStarted.map(t => A.TASKS[t].name.toLowerCase()).join(", ") + ".") : null);
 
-      /* 2. Letters to work on */
-      const work = started.map(t => {
-        const items = A.itemsOf(t), wrong = items.filter(i => kind(r.results[i.id]) === "wrong"), nores = items.filter(i => kind(r.results[i.id]) === "noresp");
-        if (!wrong.length && !nores.length) return null;
-        const open = items.find(i => i.id === detail && (wrong.includes(i) || nores.includes(i)));
-        return h("div", { class: "wpart" },
-          h("h3", null, A.TASKS[t].name),
-          wrong.length ? h("div", { class: "wrow" }, h("span", { class: "wlabel c-bad" }, "Wrong response"), h("div", { class: "wtiles" }, wrong.map(i => tile(i, "chose " + r.results[i.id].chosen + (r.results[i.id].corrected ? " · corrected" : ""))))) : null,
-          nores.length ? h("div", { class: "wrow" }, h("span", { class: "wlabel c-no" }, "No response"), h("div", { class: "wtiles" }, nores.map(i => tile(i, r.results[i.id].status === "unclear" ? "unclear" : "no answer")))) : null,
-          open ? explain(open) : null);
-      }).filter(Boolean);
-      const workPanel = started.length ? h("section", { class: "panel" },
-        h("h2", null, "Letters to work on"),
-        work.length ? [h("p", { class: "hint" }, "Press a letter to see more."), work] : h("p", null, "None. Every letter checked so far was a correct response.")) : null;
+      /* 2. One box per skill area. Pressing one opens its detailed results in a window. */
+      const ICON = { naming: () => h("span", { class: "letter" }, "Aa"), sound: () => h("span", { class: "earic", html: A.ICON.ear }) };
+      const areaTally = sec => sec.tasks.reduce((o, t) => { const c = tally(r, t); ["correct", "wrong", "noresp", "checked"].forEach(k => o[k] += c[k]); return o; }, { correct: 0, wrong: 0, noresp: 0, checked: 0 });
+      const boxes = h("div", { class: "abox-row" }, A.SECTIONS.map(sec => {
+        const c = areaTally(sec);
+        return h("button", { class: "abox s-" + sec.id, disabled: !c.checked, "aria-haspopup": "dialog", onclick: () => { openArea = sec.id; detail = null; draw(); } },
+          h("span", { class: "aicon" }, ICON[sec.id]()),
+          h("span", { class: "atitle" }, sec.title),
+          c.checked ? h("span", { class: "acounts" },
+            h("span", { class: "c-ok" }, h("b", null, c.correct), " correct"),
+            h("span", { class: "c-bad" }, h("b", null, c.wrong), " wrong"),
+            h("span", { class: "c-no" }, h("b", null, c.noresp), " no response")) : h("span", { class: "meta" }, "Not started in this assessment"),
+          c.checked ? h("span", { class: "amore" }, "See details") : null);
+      }));
 
-      /* 3. Correct letters, folded away */
-      const okPanel = started.length ? h("section", { class: "panel" },
-        h("h2", null, "Correct responses"),
-        started.map(t => { const ok = A.itemsOf(t).filter(i => kind(r.results[i.id]) === "correct");
-          return h("details", { class: "okpart" }, h("summary", null, A.TASKS[t].name + ": " + ok.length + " letters"),
-            ok.length ? h("p", { class: "oklist" }, ok.map(label).join("  ")) : h("p", { class: "meta" }, "None yet.")); })) : null;
+      /* the window */
+      let modal = null;
+      const sec = openArea ? A.SECTIONS.find(x => x.id === openArea) : null;
+      if (sec) {
+        const close = () => { openArea = null; detail = null; draw(); const b = root.querySelector(".abox.s-" + sec.id); if (b) b.focus(); };
+        closeModal = close;
+        const group = (cls, title, items, sub) => items.length ? h("div", { class: "wrow" }, h("span", { class: "wlabel " + cls }, title + " ", h("span", { class: "n" }, items.length)), h("div", { class: "wtiles" }, items.map(i => tile(i, sub(i))))) : null;
+        modal = h("div", { class: "rscrim", onclick: e => { if (e.target.classList.contains("rscrim")) close(); } },
+          h("div", { class: "rmodal", role: "dialog", "aria-modal": "true", "aria-labelledby": "rmodal-title" },
+            h("div", { class: "rmhead" }, h("h2", { id: "rmodal-title" }, sec.title), h("button", { class: "xbtn", "aria-label": "Close", onclick: close }, "✕")),
+            h("p", { class: "hint" }, r.label + ", started " + A.fmtDate(r.startedAt) + ". Press a letter to see more."),
+            sec.tasks.map(t => {
+              const c = tally(r, t), items = A.itemsOf(t);
+              if (!c.checked) return h("div", { class: "wpart" }, h("h3", null, A.TASKS[t].name), h("p", { class: "meta" }, "Not started."));
+              const by = k => items.filter(i => kind(r.results[i.id]) === k);
+              const open = items.find(i => i.id === detail);
+              return h("div", { class: "wpart" },
+                h("div", { class: "wphead" }, h("h3", null, A.TASKS[t].name), h("span", { class: "meta" }, c.checked + " of " + c.total + " checked")),
+                group("c-ok", "Correct response", by("correct"), i => r.results[i.id].corrected ? "corrected" : ""),
+                group("c-bad", "Wrong response", by("wrong"), i => "chose " + r.results[i.id].chosen + (r.results[i.id].corrected ? " · corrected" : "")),
+                group("c-no", "No response", by("noresp"), i => r.results[i.id].status === "unclear" ? "unclear" : "no answer"),
+                open && r.results[open.id] ? explain(open) : null);
+            })));
+      }
 
       /* 4. Progress over time */
       const prog = st.rounds.length > 1 ? h("section", { class: "panel" },
@@ -256,7 +278,8 @@
         st.sample ? h("p", { class: "samplenote" }, "Sample student. These results are invented.") : null,
         msg ? h("p", { class: "msg", role: "status" }, msg) : null,
         st.rounds.length > 1 ? h("div", { class: "optrow noprint" }, h("label", { for: "round-pick" }, "Showing"), pick) : null,
-        summary, workPanel, okPanel, prog, sits));
+        summary, h("section", { class: "panel" }, h("h2", null, "Details by task"), boxes), prog, sits, modal));
+      const x = root.querySelector(".rmodal .xbtn"); if (x && !detail) x.focus();
     }
     draw();
   };

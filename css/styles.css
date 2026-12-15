@@ -156,6 +156,25 @@ output { font-variant-numeric: tabular-nums; font-weight: 700; }
 .stable .of { color: var(--ink2); } .stable .muted, .muted { color: var(--ink2); }
 .stable.sit td { font-size: 1rem; } .stable.sit td.c-ok, .stable.sit td.c-no { color: var(--c); font-weight: 700; }
 .meta.block { display: block; font-weight: 400; text-transform: none; letter-spacing: 0; }
+.abox-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.abox { text-align: left; background: var(--card); border: 2px solid var(--line); border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 6px 0 var(--edge); transition: transform .1s, box-shadow .1s; }
+.abox:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 9px 0 var(--edge); border-color: var(--grape); }
+.abox:disabled { cursor: default; box-shadow: none; border-style: dashed; background: transparent; }
+.aicon { width: 64px; height: 64px; border-radius: 18px; background: var(--grape-soft); color: var(--grape-dark); display: grid; place-items: center; }
+.s-sound .aicon { background: #dcf3e8; } .aicon .letter { font-size: 34px; } .aicon .earic { width: 40px; height: 40px; }
+.atitle { font: 600 1.3rem var(--display); }
+.acounts { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 1rem; }
+.acounts > span { color: var(--c); font-weight: 700; } .acounts b { font: 600 1.6rem var(--display); }
+.amore { align-self: flex-start; background: var(--grape); color: #fff; font: 600 1rem var(--display); border-radius: 12px; padding: .35em 1.1em; }
+.rscrim { position: fixed; inset: 0; z-index: 20; background: rgba(15,20,40,.5); display: grid; place-items: center; padding: 16px; }
+.rmodal { background: var(--card); border-radius: 26px; width: min(760px, 100%); max-height: min(86vh, 760px); overflow: auto; padding: 22px 24px 26px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 20px 60px rgba(15,20,40,.35); }
+.rmhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; position: sticky; top: -22px; background: var(--card); padding: 22px 0 6px; margin-top: -22px; }
+.rmhead h2 { font-size: 1.5rem; }
+.xbtn { width: 46px; height: 46px; border-radius: 50%; border: 2px solid var(--line); background: var(--card); font-size: 1.2rem; font-weight: 700; flex: none; }
+.xbtn:hover { border-color: var(--grape); }
+.wphead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px; }
+.wlabel .n { color: var(--ink2); font-weight: 400; }
+.c-ok + .wtiles .wtile { border-color: var(--ok); }
 .wpart { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 2px solid var(--line); }
 .wpart:first-of-type { border-top: 0; padding-top: 0; }
 .wrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
