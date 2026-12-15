@@ -3,17 +3,10 @@
    {sound} by the sound in slashes, {keyword} by an example word and {word} by the spoken word. */
 window.AAC = window.AAC || {};
 
-/* The nine skill areas, in the developmental order agreed on 7 December. */
+/* The skill areas in this prototype. (The plan has nine areas; only these two are built.) */
 AAC.SECTIONS = [
-  { id: "print",    n: 1, title: "Print conventions",              status: "locked",  blurb: "Parts of a book, where reading starts, words and pictures." },
-  { id: "phono",    n: 2, title: "Phonological awareness",         status: "locked",  blurb: "Rhyme, first and last sounds, blending sounds." },
-  { id: "naming",   n: 3, title: "Letter identification and naming", status: "open",  blurb: "Hear a letter name, find the letter.", tasks: ["nameUpper", "nameLower"] },
-  { id: "sound",    n: 4, title: "Letter-sound knowledge",         status: "open",    blurb: "Hear a sound, find the letter.", tasks: ["sound", "digraph", "firstSound"] },
-  { id: "decoding", n: 5, title: "Word reading: decoding",         status: "locked",  blurb: "Real and nonsense words that can be sounded out." },
-  { id: "sight",    n: 6, title: "Word reading: sight words",      status: "locked",  blurb: "Words read by sight." },
-  { id: "spelling", n: 7, title: "Spelling",                       status: "locked",  blurb: "Spelling words by choosing letters." },
-  { id: "comp",     n: 8, title: "Reading comprehension",          status: "preview", blurb: "Read a word or sentence, find the picture.", tasks: ["wordPic"] },
-  { id: "lang",     n: 9, title: "Language comprehension screener", status: "locked", blurb: "A short check that points to a fuller language assessment." }
+  { id: "naming", n: 1, title: "Letter identification and naming", status: "open", blurb: "Hear a letter name, find the letter.", tasks: ["nameUpper", "nameLower"] },
+  { id: "sound",  n: 2, title: "Letter-sound knowledge",           status: "open", blurb: "Hear a sound, find the letter.",      tasks: ["sound", "digraph", "firstSound"] }
 ];
 
 AAC.TASKS = {
@@ -86,9 +79,9 @@ AAC.TASKS = {
 AAC.HELP = {
   setup: [
     "Add the student and choose how they answer: touch, switch, dwell, or you recording what they show you.",
-    "Pick a story topic the student likes, or turn the story off for a plain display.",
-    "Choose a skill area and press Start. Each sitting is about 12 scored items and can be paused at any time.",
-    "Every task starts with your turn, then one practice item, then the scored items.",
+    "Pick a story the student will like, or turn the story off.",
+    "On Assess, pick a part and press Start. A sitting is about 12 letters and can be paused at any time.",
+    "The label at the top of the screen says whose turn it is. Each part goes: you show one, the student tries one with help, then the student answers alone.",
     "At the end, open Results to see each letter as independent, with support, or not yet."
   ],
   modeling: [

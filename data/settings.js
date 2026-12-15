@@ -8,7 +8,6 @@ AAC.SETTINGS = {
   supportAfterMisses: 2,      // after this many wrong answers in a row, the missed item is shown again with support
   stopTaskAfterNotYet: 4,     // stop a task after this many "not yet" results in a row (0 = never stop)
   digraphCriterion: 0.6,      // share of single letter sounds answered independently before digraphs open
-  storyEvery: 3,              // in story mode, show a story page after this many items
   nextDelayMs: 900,           // pause between a selection and the next item
   dwellMs: 1200,              // default dwell time before a choice is selected
   scanMs: 1600,               // default time each choice stays highlighted in switch scanning

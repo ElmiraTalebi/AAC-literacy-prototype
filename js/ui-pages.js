@@ -88,7 +88,7 @@
             h("section", { class: "panel" }, h("h2", null, "Story, sound and reward"),
               sw("Story between items", "story"),
               h("div", { class: "optrow" }, h("span", null, "Story topic")),
-              h("div", { class: "topics" }, Object.keys(A.STORIES).map(k => h("button", { class: "topic" + (p.topic === k ? " on" : ""), "aria-pressed": p.topic === k ? "true" : "false", onclick: () => set("topic", k) }, A.pic(A.STORIES[k].icon), h("span", null, A.STORIES[k].title)))),
+              h("div", { class: "topics" }, Object.keys(A.STORIES).map(k => h("button", { class: "topic" + (p.topic === k ? " on" : ""), "aria-pressed": p.topic === k ? "true" : "false", onclick: () => set("topic", k) }, A.pic(A.STORIES[k].hero), h("span", null, A.STORIES[k].title)))),
               sw("Progress character", "progress"),
               sw("Selection sound", "sounds", "Never says right or wrong."),
               sw("Selection animation", "animations"),
@@ -107,13 +107,13 @@
     draw();
   };
 
-  /* ---------- Assess: the skill areas ---------- */
+  /* ---------- Assess: the two skill areas, each with its parts ---------- */
   A.views.menu = function (root) {
     const st = A.cur();
     if (!st) { A.go("home"); return; }
-    const pick = {};            // tasks ticked by hand, per section
+    const sel = {};             // the part the teacher picked, per skill area
     let format = "screen";
-    const ICONS = { naming: () => h("span", { class: "letter" }, "Aa"), sound: () => h("span", { class: "earic", html: A.ICON.ear }), comp: () => A.pic("cat") };
+    const ICONS = { naming: () => h("span", { class: "letter" }, "Aa"), sound: () => h("span", { class: "earic", html: A.ICON.ear }) };
     function draw() {
       const cur = st.current;
       const resume = cur ? (function () {
@@ -124,35 +124,31 @@
             h("button", { class: "btn primary big", onclick: () => A.go("session") }, "Resume"),
             h("button", { class: "btn", onclick: () => { st.current = null; A.save(); draw(); } }, "Drop the rest")));
       })() : null;
-      const ready = A.SECTIONS.filter(s => s.status !== "locked"), later = A.SECTIONS.filter(s => s.status === "locked");
       root.replaceChildren(page("Start a sitting", { tab: "menu", actions: [h("span", { class: "meta" }, "Use"), A.uiSeg([["screen", "Screen"], ["paper", "Printed cards"]], format, v => { format = v; draw(); })] },
         resume,
-        h("div", { class: "skills" }, ready.map(sec => {
-          const picked = pick[sec.id] || (pick[sec.id] = new Set());
-          let total = 0, done = 0;
-          const rows = sec.tasks.map(t => {
-            const all = A.itemsOf(t), left = S.remaining(st, t).length, open = S.gateOpen(st, t);
-            total += all.length; done += all.length - left;
-            const cb = h("input", { type: "checkbox", id: "pick-" + t });
-            cb.checked = picked.has(t);
-            cb.addEventListener("change", () => { cb.checked ? picked.add(t) : picked.delete(t); draw(); });
-            return { t: t, left: left, open: open, el: h("div", { class: "taskrow" }, cb, h("label", { for: "pick-" + t }, A.TASKS[t].title), h("span", { class: "meta" }, (all.length - left) + "/" + all.length + (open ? "" : " · opens later"))) };
-          });
-          const auto = rows.filter(x => x.left && x.open), chosen = rows.filter(x => picked.has(x.t) && x.left);
-          const can = picked.size ? chosen.length > 0 : auto.length > 0;
-          const start = () => { S.start(st, sec.id, { tasks: picked.size ? sec.tasks.filter(t => picked.has(t)) : null, format: format }); A.go("session"); };
+        h("div", { class: "skills" }, A.SECTIONS.map(sec => {
+          const parts = sec.tasks.map(t => ({ t: t, all: A.itemsOf(t).length, left: S.remaining(st, t).length, open: S.gateOpen(st, t) }));
+          const next = parts.find(x => x.left && x.open) || parts.find(x => x.left);
+          if (!sel[sec.id] || !parts.find(x => x.t === sel[sec.id] && x.left)) sel[sec.id] = next ? next.t : null;
+          const chosen = parts.find(x => x.t === sel[sec.id]);
+          const start = () => { S.start(st, sec.id, { from: sel[sec.id], format: format }); A.go("session"); };
           return h("div", { class: "skill s-" + sec.id },
-            h("div", { class: "skilltop" }, h("span", { class: "secn" }, sec.n), h("div", { class: "skillicon" }, ICONS[sec.id]()), sec.status === "preview" ? pill("Preview", "warn") : null),
+            h("div", { class: "skilltop" }, h("div", { class: "skillicon" }, ICONS[sec.id]())),
             h("h2", null, sec.title),
             h("p", { class: "meta" }, sec.blurb),
-            h("div", { class: "pbar", role: "img", "aria-label": done + " of " + total + " items done" }, h("span", { style: { width: (total ? done / total * 100 : 0) + "%" } })),
-            h("p", { class: "meta" }, done + " of " + total + " items done"),
-            h("button", { class: "btn primary big wide", disabled: !can || !!cur, onclick: start }, can ? "Start" : "All done"),
-            cur ? h("p", { class: "hint" }, "Resume or drop the paused sitting first.") : !can ? h("p", { class: "hint" }, "Start a new assessment from Results.") : h("p", { class: "hint" }, "About " + A.SETTINGS.itemsPerSitting + " items, 7 to 10 minutes"),
-            h("details", { open: picked.size ? true : null }, h("summary", null, "Choose tasks"), rows.map(x => x.el)));
-        })),
-        h("h2", { class: "laterh" }, "Coming later"),
-        h("div", { class: "later" }, later.map(sec => h("span", { class: "latechip", title: sec.blurb }, h("b", null, sec.n), sec.title)))));
+            h("div", { class: "parts", role: "radiogroup", "aria-label": "Which part to do" }, parts.map(x => {
+              const on = sel[sec.id] === x.t, done = !x.left;
+              return h("button", { class: "part" + (on ? " on" : "") + (done ? " done" : ""), role: "radio", "aria-checked": on ? "true" : "false", disabled: done,
+                onclick: () => { sel[sec.id] = x.t; draw(); } },
+                h("span", { class: "dot" }),
+                h("span", { class: "ptext" }, h("b", null, A.TASKS[x.t].title), h("span", { class: "meta" }, done ? "All " + x.all + " done" : (x.all - x.left) + " of " + x.all + " done" + (x.open ? "" : " \u00b7 usually later"))),
+                next && x.t === next.t ? pill("Next", "ok") : null);
+            })),
+            h("button", { class: "btn primary big wide", disabled: !chosen || !!cur, onclick: start }, chosen ? "Start" : "All done"),
+            cur ? h("p", { class: "hint" }, "Resume or drop the paused sitting first.") :
+            !chosen ? h("p", { class: "hint" }, "Start a new assessment from Results.") :
+            h("p", { class: "hint" }, "Up to " + Math.min(A.SETTINGS.itemsPerSitting, chosen.left) + " letters from the part you picked, about 7 to 10 minutes."));
+        }))));
     }
     draw();
   };
@@ -180,7 +176,7 @@
     }
     function draw() {
       const r = st.rounds[ri];
-      const scored = ["nameUpper", "nameLower", "sound", "digraph", "firstSound", "wordPic"];
+      const scored = ["nameUpper", "nameLower", "sound", "digraph", "firstSound"];
       const any = Object.keys(r.results).length > 0;
       const cell = (task, target) => {
         const item = A.ITEMS.find(i => i.task === task && i.target === target);
@@ -242,8 +238,7 @@
               h("tr", null, h("th", { scope: "row" }, "Sound"), letters.map(l => cell("sound", l)))))),
           h("div", { class: "others" },
             h("div", null, h("h3", null, "Digraphs"), chipList("digraph")),
-            h("div", null, h("h3", null, "First sound in a word"), chipList("firstSound")),
-            h("div", null, h("h3", null, "Word and sentence to picture (preview)"), chipList("wordPic"))),
+            h("div", null, h("h3", null, "First sound in a word"), chipList("firstSound"))),
           det),
 
         h("section", { class: "panel" }, h("h2", null, "What the wrong answers show"),
@@ -274,7 +269,7 @@
   A.views.print = function (root) {
     const st = A.cur();
     let task = "nameUpper", dark = false;
-    const tasks = ["match", "nameUpper", "nameLower", "sound", "digraph", "firstSound", "wordPic"];
+    const tasks = ["match", "nameUpper", "nameLower", "sound", "digraph", "firstSound"];
     function draw() {
       const t = A.TASKS[task];
       const items = task === "match" ? A.WARMUP_ITEMS : [A.EXAMPLES[task].model, A.EXAMPLES[task].practice].concat(A.itemsOf(task));

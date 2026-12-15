@@ -1,6 +1,6 @@
 # AAC literacy check: prototype
 
-A working prototype of a literacy assessment for students who use augmentative and alternative communication (AAC). This first version covers **letter identification and naming** and **letter-sound knowledge**, with three preview items for word and sentence to picture matching.
+A working prototype of a literacy assessment for students who use augmentative and alternative communication (AAC). This version covers **letter identification and naming** and **letter-sound knowledge**.
 
 It is for design walkthroughs with teachers and clinicians. It is **not validated and not ready for use with students**.
 
@@ -16,7 +16,7 @@ Results are saved in that browser only (local storage). Nothing is sent anywhere
 |---|---|
 | Letters, answer choices, look-alike and sound-alike foils, item order | `data/items.js` (or the tables in `tools/make_items.py`, then run it) |
 | What the teacher is told to say, task names, the nine skill areas, help text | `data/scripts.js` |
-| Story pages, topics, pictures | `data/stories.js` |
+| Stories (7 pages each), backgrounds, pictures | `data/stories.js` |
 | Number of choices, items per sitting, support and stop rules, dwell and scan times | `data/settings.js` |
 | Colours, sizes, high-contrast theme, print layout | `css/styles.css` |
 | Scoring and sequencing rules | `js/session.js` |
@@ -64,7 +64,7 @@ All of these numbers are in `data/settings.js`.
 | Progress across assessments | Real for new students; invented for the sample student "Sam" |
 | Eye-gaze hardware | Not integrated. A gaze device that moves the pointer works with dwell |
 | Head tracking, camera gesture recognition, device lock-down | Not included |
-| The other skill areas | Listed as "Planned" |
+| The other skill areas | Not built. Three word-to-picture items are parked in `data/items.js` but not shown |
 
 ## Open questions for the literacy team
 

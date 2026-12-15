@@ -17,34 +17,38 @@
     return ind / items.length >= A.SETTINGS.digraphCriterion;
   };
 
-  /* Build the list of steps for one sitting. opts.tasks = tasks the teacher ticked (or null for automatic). */
+  /* Build the list of steps for one sitting.
+     opts.from = the task to start at (the teacher's pick); otherwise the first task with items left.
+     Order: plan card, story page 1, warm-up, then for each task: teacher shows one, student practises one,
+     scored items. The middle story pages are spread evenly between the scored items; the last page closes the sitting. */
   S.start = function (st, sectionId, opts) {
     opts = opts || {};
     const sec = A.SECTIONS.find(s => s.id === sectionId);
-    const steps = [];
-    let budget = A.SETTINGS.itemsPerSitting, sinceStory = 0, page = 0;
-    const story = () => { steps.push({ kind: "story", page: page++ }); sinceStory = 0; };
-    story();
-    if (A.SETTINGS.warmupEachSitting) {
-      steps.push({ kind: "intro", task: "match" });
-      A.WARMUP_ITEMS.forEach(i => steps.push({ kind: "item", id: i.id, phase: "warmup" }));
-    }
-    const tasks = (opts.tasks && opts.tasks.length ? opts.tasks : sec.tasks);
+    const body = [];
+    let budget = A.SETTINGS.itemsPerSitting;
+    if (A.SETTINGS.warmupEachSitting) A.WARMUP_ITEMS.forEach(i => body.push({ kind: "item", id: i.id, phase: "warmup" }));
+    const tasks = opts.from ? sec.tasks.slice(sec.tasks.indexOf(opts.from)) : sec.tasks;
     const skipped = [];
     tasks.forEach(task => {
       if (budget <= 0) return;
-      if (!(opts.tasks && opts.tasks.length) && !S.gateOpen(st, task)) { skipped.push(task); return; }
+      if (task !== opts.from && !S.gateOpen(st, task)) { skipped.push(task); return; }
       const todo = S.remaining(st, task).slice(0, budget);
       if (!todo.length) return;
-      steps.push({ kind: "intro", task: task });
-      steps.push({ kind: "item", id: task + "-model", phase: "model" });
-      steps.push({ kind: "item", id: task + "-practice", phase: "practice" });
-      todo.forEach(i => {
-        if (sinceStory >= A.SETTINGS.storyEvery) story();
-        steps.push({ kind: "item", id: i.id, phase: "test" }); sinceStory++; budget--;
-      });
+      body.push({ kind: "item", id: task + "-model", phase: "model" });
+      body.push({ kind: "item", id: task + "-practice", phase: "practice" });
+      todo.forEach(i => { body.push({ kind: "item", id: i.id, phase: "test" }); budget--; });
     });
-    steps.push({ kind: "end" });
+    const P = A.STORIES[st.profile.topic].pages.length, T = body.filter(s => s.phase === "test").length;
+    const steps = [{ kind: "plan" }, { kind: "story", page: 0 }];
+    let seen = 0;
+    body.forEach(s => {
+      if (s.phase === "test") {
+        for (let k = 1; k <= P - 2; k++) if (Math.round(k * T / (P - 1)) === seen) steps.push({ kind: "story", page: k });
+        seen++;
+      }
+      steps.push(s);
+    });
+    steps.push({ kind: "story", page: P - 1 }, { kind: "end" });
     st.current = {
       section: sectionId, steps: steps, i: 0, startedAt: new Date().toISOString(),
       format: opts.format || "screen", choices: A.SETTINGS.choices, mode: null,
