@@ -258,7 +258,7 @@
     const tasks = ["match", "nameUpper", "nameLower", "sound", "digraph", "firstSound"];
     function draw() {
       const t = A.TASKS[task];
-      const items = task === "match" ? A.WARMUP_ITEMS : [A.EXAMPLES[task].model, A.EXAMPLES[task].practice].concat(A.itemsOf(task));
+      const items = task === "match" ? A.WARMUP_ITEMS : [A.EXAMPLES[task].practice].concat(A.itemsOf(task));
       const face = (item, ch) => item.choiceType === "pic" ? A.pic(ch) : h("span", { class: "letter" + (ch.length > 1 ? " two" : "") }, ch);
       root.replaceChildren(page("Printable cards", { tab: "print", actions: [h("button", { class: "btn primary", onclick: () => { try { window.print(); } catch (e) {} } }, "Print")] },
         h("div", { class: "noprint" },
