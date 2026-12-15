@@ -1,0 +1,181 @@
+/* CORE: small helpers, saving, sound, and the sample student. */
+(function () {
+  const A = window.AAC;
+  A.views = {};
+  A.hosted = !!(window.claude && window.claude.use);   // true inside the shared Claude link
+
+  /* ---------- DOM helper: h("div", {class:"x", onclick:fn}, child, ...) ---------- */
+  A.h = function (tag, attrs, ...kids) {
+    const el = document.createElement(tag);
+    if (attrs) for (const k in attrs) {
+      const v = attrs[k];
+      if (v == null || v === false) continue;
+      if (k === "class") el.className = v;
+      else if (k === "html") el.innerHTML = v;                    // only used with our own picture markup
+      else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else if (k === "style" && typeof v === "object") Object.assign(el.style, v);
+      else if (v === true) el.setAttribute(k, "");
+      else el.setAttribute(k, v);
+    }
+    for (const kid of kids.flat(Infinity)) {
+      if (kid == null || kid === false) continue;
+      el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+    }
+    return el;
+  };
+  const h = A.h;
+
+  /* A picture, or several side by side ("dog+hat"). */
+  A.pic = function (spec, cls) {
+    const wrap = h("span", { class: "pic " + (cls || "") });
+    String(spec).split("+").forEach(name => {
+      const s = h("span", { class: "pic1", html: '<svg viewBox="0 0 100 100" aria-hidden="true">' + (A.PICS[name] || "") + "</svg>" });
+      wrap.append(s);
+    });
+    wrap.setAttribute("role", "img");
+    wrap.setAttribute("aria-label", String(spec).replace("+", " and "));
+    return wrap;
+  };
+
+  /* ---------- Items ---------- */
+  A.itemsOf = task => A.ITEMS.filter(i => i.task === task);
+  A.itemById = id => A.ITEMS.find(i => i.id === id) || A.WARMUP_ITEMS.find(i => i.id === id);
+  const PREFIX = { match: "W", nameUpper: "A", nameLower: "B", sound: "C", digraph: "D", firstSound: "E", wordPic: "F" };
+  A.code = function (item) {                       // short code printed on the paper strips
+    if (/-(model|practice)$/.test(item.id)) return PREFIX[item.task] + (item.id.endsWith("model") ? "-T" : "-P");
+    const list = item.task === "match" ? A.WARMUP_ITEMS : A.itemsOf(item.task);
+    return PREFIX[item.task] + "-" + String(list.findIndex(i => i.id === item.id) + 1).padStart(2, "0");
+  };
+  const SOUND = { c: "k", a: "ă", e: "ĕ", i: "ĭ", o: "ŏ", u: "ŭ" };
+  A.soundOf = t => "/" + (SOUND[t] || t) + "/";
+  A.fill = function (tpl, item) {
+    return String(tpl || "")
+      .replaceAll("{target}", item.target).replaceAll("{say}", item.say || item.target)
+      .replaceAll("{sound}", A.soundOf(item.target)).replaceAll("{keyword}", item.keyword || item.word || "")
+      .replaceAll("{word}", item.word || "").replaceAll("{code}", A.code(item));
+  };
+  A.choicesFor = function (item, n) {              // 2, 3 or 4 choices, always in the same left-to-right order
+    if (n <= 2) return item.order.filter(c => c === item.target || c === item.similar);
+    if (n >= 4 && item.extra) return item.order.concat([item.extra]);
+    return item.order.slice();
+  };
+
+  A.STATUS = {
+    independent: { label: "Independent",  sym: "●" },
+    support:     { label: "With support", sym: "◐" },
+    notyet:      { label: "Not yet",      sym: "○" },
+    unclear:     { label: "Unclear",      sym: "?" },
+    noresponse:  { label: "No response",  sym: "–" }
+  };
+
+  /* ---------- Saving. Everything goes through load() and save(), so this is the one place
+     to change when results should go to a real database later. ---------- */
+  const KEY = "aac-literacy-prototype-v1";
+  A.store = {
+    mem: null,
+    load() { try { const s = localStorage.getItem(KEY); if (s) return JSON.parse(s); } catch (e) {} return this.mem; },
+    save(db) { this.mem = db; try { localStorage.setItem(KEY, JSON.stringify(db)); return true; } catch (e) { return false; } },
+    clear() { this.mem = null; try { localStorage.removeItem(KEY); } catch (e) {} }
+  };
+  A.save = () => A.store.save(A.db);
+  A.uid = () => Math.random().toString(36).slice(2, 9);
+  A.newRound = function (label, date) {
+    return { id: A.uid(), label: label, startedAt: date || new Date().toISOString(), results: {}, notes: [], sittings: [] };
+  };
+  A.newStudent = function (name) {
+    const s = { id: A.uid(), name: name, sample: false, profile: Object.assign({}, A.DEFAULT_PROFILE), rounds: [], current: null };
+    s.rounds.push(A.newRound("Assessment 1"));
+    return s;
+  };
+  A.round = st => st.rounds[st.rounds.length - 1];
+  A.fmtDate = iso => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+
+  /* ---------- The sample student (invented data, so the results pages are not empty) ---------- */
+  function seedSample() {
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const st = A.newStudent("Sam");
+    st.sample = true;
+    st.profile.topic = "animals";
+    st.rounds = [];
+    const plan = [
+      { label: "Assessment 1", date: "2026-09-15T14:00:00Z", known: 0.30, tasks: ["nameUpper", "nameLower", "sound"], take: 99 },
+      { label: "Assessment 2", date: "2026-11-10T14:00:00Z", known: 0.55, tasks: ["nameUpper", "nameLower", "sound"], take: 99 },
+      { label: "Assessment 3", date: "2026-12-08T14:00:00Z", known: 0.70, tasks: ["nameUpper"], take: 12 }
+    ];
+    plan.forEach((pl, ri) => {
+      const r = A.newRound(pl.label, pl.date);
+      pl.tasks.forEach((task, ti) => {
+        A.itemsOf(task).slice(0, pl.take).forEach((item, n, all) => {
+          const ease = pl.known + 0.35 * (1 - n / all.length) - 0.12 * ti;
+          const x = rnd();
+          let status, chosen;
+          if (x < ease) { status = "independent"; chosen = item.target; }
+          else if (x < ease + 0.18) { status = "support"; chosen = item.target; }
+          else if (x > 0.97) { status = "unclear"; chosen = null; }
+          else { status = "notyet"; chosen = rnd() < 0.65 ? item.similar : item.order.find(c => c !== item.target && c !== item.similar); }
+          const rt = Math.round(2200 + rnd() * 3800);
+          const first = { chosen: status === "independent" ? item.target : (status === "unclear" ? null : (chosen === item.target ? item.similar : chosen)),
+                          correct: status === "independent", rt: rt, n: 3, mode: "Touch", format: "screen", support: false, t: pl.date };
+          const rec = { status: status, chosen: chosen, attempts: [first], flags: [], date: pl.date, mode: "Touch", n: 3 };
+          if (status === "support") rec.attempts.push({ chosen: item.target, correct: true, rt: rt + 900, n: 2, mode: "Touch", format: "screen", support: true, t: pl.date });
+          if (rnd() > 0.95) rec.flags.push(rnd() > 0.5 ? "fast" : "slow");
+          r.results[item.id] = rec;
+        });
+      });
+      r.sittings.push({ startedAt: pl.date, endedAt: pl.date, section: "naming", reason: "completed", scored: 12, method: "touch", format: "screen" });
+      if (ri === 0) r.notes.push({ t: pl.date, text: "Tired after swimming. Stopped early and finished the next day." });
+      if (ri === 1) r.notes.push({ t: pl.date, text: "Great focus today. Used the animal story." });
+      if (ri === 2) r.notes.push({ t: pl.date, text: "Noisy room for the last few items." });
+      st.rounds.push(r);
+    });
+    return st;
+  }
+  A.resetDemo = function () { A.store.clear(); A.db = { version: 1, students: [seedSample()] }; A.save(); };
+  A.db = A.store.load();
+  if (!A.db || !A.db.students) { A.db = { version: 1, students: [seedSample()] }; A.save(); }
+  A.cur = () => A.db.students.find(s => s.id === A.route.student);
+
+  /* ---------- Sound: a neutral blip, and a voice for letter names and words ---------- */
+  A.audio = {
+    ctx: null, tts: null,
+    blip() {
+      try {
+        this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)();
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain(), t = this.ctx.currentTime;
+        o.type = "sine"; o.frequency.setValueAtTime(520, t);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+        o.connect(g).connect(this.ctx.destination); o.start(t); o.stop(t + 0.25);
+      } catch (e) {}
+    },
+    speak(text) {
+      if (!text) return;
+      if (this.tts) { this.tts.speak(text, { rate: 0.9, language: "en" }).catch(() => {}); return; }
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text); u.rate = 0.85; u.lang = "en-US";
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+  };
+  A.downloads = null;
+  if (A.hosted) {
+    try {
+      window.claude.use("tts").then(t => { A.audio.tts = t; }).catch(() => {});
+      window.claude.use("downloads").then(d => { A.downloads = d; }).catch(() => {});
+    } catch (e) {}
+  }
+
+  /* ---------- Results as CSV text ---------- */
+  A.csv = function (st) {
+    const rows = [["student", "assessment", "date", "item", "task", "target", "result", "chosen", "chose_look_or_sound_alike", "attempts", "response_ms", "answered_by", "format", "choices_shown", "flags", "corrected", "original_result"]];
+    st.rounds.forEach(r => Object.keys(r.results).forEach(id => {
+      const rec = r.results[id], item = A.itemById(id); if (!item) return;
+      const a0 = rec.attempts[0] || {};
+      rows.push([st.name, r.label, (rec.date || "").slice(0, 10), A.code(item), item.task, item.target, rec.status, rec.chosen || "",
+        a0.chosen === item.similar ? "yes" : "no", rec.attempts.length, a0.rt || "", rec.mode || "", a0.format || "", a0.n || "",
+        (rec.flags || []).join(" "), rec.corrected ? "yes" : "no", rec.original ? rec.original.status : ""]);
+    }));
+    return rows.map(r => r.map(c => /[",\n]/.test(String(c)) ? '"' + String(c).replace(/"/g, '""') + '"' : c).join(",")).join("\n");
+  };
+})();

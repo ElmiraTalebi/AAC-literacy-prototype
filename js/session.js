@@ -1,0 +1,160 @@
+/* SESSION ENGINE: which item comes next, how answers are scored, when support is offered.
+   No screen code here. The rules use the numbers in data/settings.js. */
+(function () {
+  const A = window.AAC;
+  const S = A.Session = {};
+
+  /* Which tasks of a section still have items to give in this assessment round. */
+  S.remaining = function (st, task) {
+    const r = A.round(st);
+    return A.itemsOf(task).filter(i => !r.results[i.id]);
+  };
+  S.gateOpen = function (st, task) {
+    const gate = A.TASKS[task].gate;
+    if (!gate) return true;
+    const r = A.round(st), items = A.itemsOf(gate);
+    const ind = items.filter(i => r.results[i.id] && r.results[i.id].status === "independent").length;
+    return ind / items.length >= A.SETTINGS.digraphCriterion;
+  };
+
+  /* Build the list of steps for one sitting. opts.tasks = tasks the teacher ticked (or null for automatic). */
+  S.start = function (st, sectionId, opts) {
+    opts = opts || {};
+    const sec = A.SECTIONS.find(s => s.id === sectionId);
+    const steps = [];
+    let budget = A.SETTINGS.itemsPerSitting, sinceStory = 0, page = 0;
+    const story = () => { steps.push({ kind: "story", page: page++ }); sinceStory = 0; };
+    story();
+    if (A.SETTINGS.warmupEachSitting) {
+      steps.push({ kind: "intro", task: "match" });
+      A.WARMUP_ITEMS.forEach(i => steps.push({ kind: "item", id: i.id, phase: "warmup" }));
+    }
+    const tasks = (opts.tasks && opts.tasks.length ? opts.tasks : sec.tasks);
+    const skipped = [];
+    tasks.forEach(task => {
+      if (budget <= 0) return;
+      if (!(opts.tasks && opts.tasks.length) && !S.gateOpen(st, task)) { skipped.push(task); return; }
+      const todo = S.remaining(st, task).slice(0, budget);
+      if (!todo.length) return;
+      steps.push({ kind: "intro", task: task });
+      steps.push({ kind: "item", id: task + "-model", phase: "model" });
+      steps.push({ kind: "item", id: task + "-practice", phase: "practice" });
+      todo.forEach(i => {
+        if (sinceStory >= A.SETTINGS.storyEvery) story();
+        steps.push({ kind: "item", id: i.id, phase: "test" }); sinceStory++; budget--;
+      });
+    });
+    steps.push({ kind: "end" });
+    st.current = {
+      section: sectionId, steps: steps, i: 0, startedAt: new Date().toISOString(),
+      format: opts.format || "screen", choices: A.SETTINGS.choices, mode: null,
+      miss: {}, notYet: {}, stopped: [], skipped: skipped, rts: [], warmup: [], lastItem: null, scored: 0
+    };
+    A.save();
+    return st.current;
+  };
+
+  S.item = function (step) {
+    const m = /^(.+)-(model|practice)$/.exec(step.id);
+    return m ? A.EXAMPLES[m[1]][m[2]] : A.itemById(step.id);
+  };
+  S.step = st => st.current.steps[st.current.i];
+  S.storyOn = st => st.profile.story && !st.profile.simple && st.current.format !== "paper";
+  S.next = function (st) {
+    const c = st.current;
+    do { c.i++; } while (c.steps[c.i] && c.steps[c.i].kind === "story" && !S.storyOn(st));
+    A.save();
+  };
+  S.skipInitialStory = function (st) {
+    const c = st.current;
+    while (c.steps[c.i] && c.steps[c.i].kind === "story" && !S.storyOn(st)) c.i++;
+  };
+  S.progress = function (st) {
+    const tests = st.current.steps.filter(s => s.kind === "item" && s.phase === "test" && !s.support);
+    const done = st.current.steps.slice(0, st.current.i).filter(s => s.kind === "item" && s.phase === "test" && !s.support).length;
+    return { done: done, total: tests.length };
+  };
+
+  function median(a) { const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
+
+  /* Record an answer. chosen is a choice, or "unclear" / "noresponse". Returns what happened. */
+  S.answer = function (st, chosen, meta) {
+    const c = st.current, step = S.step(st), item = S.item(step), r = A.round(st), now = new Date().toISOString();
+    const special = chosen === "unclear" || chosen === "noresponse";
+    const correct = !special && chosen === item.target;
+    if (step.phase === "warmup") { c.warmup.push({ id: item.id, correct: correct, special: special }); A.save(); return { correct: correct }; }
+    if (step.phase !== "test") return { correct: correct };
+
+    const task = item.task, set = A.SETTINGS;
+    const attempt = { chosen: special ? null : chosen, special: special ? chosen : null, correct: correct, rt: meta.rt, n: meta.n, mode: meta.mode, format: c.format, support: !!step.support, t: now };
+    const rec = r.results[item.id] || (r.results[item.id] = { attempts: [], flags: [] });
+    rec.attempts.push(attempt);
+    rec.date = now; rec.mode = meta.mode; rec.n = meta.n;
+    if (!step.support && meta.n !== set.choices && !rec.flags.includes("choices")) rec.flags.push("choices");
+    let insertSupport = false;
+
+    if (special) {
+      rec.status = step.support ? "notyet" : chosen; rec.chosen = null;
+    } else if (correct) {
+      rec.status = step.support ? "support" : "independent"; rec.chosen = chosen;
+      c.miss[task] = 0; c.notYet[task] = 0;
+    } else {
+      rec.status = "notyet"; if (!step.support) rec.chosen = chosen;
+      if (!step.support) {
+        c.miss[task] = (c.miss[task] || 0) + 1;
+        if (c.miss[task] >= set.supportAfterMisses) insertSupport = true;
+      }
+      if (!insertSupport) c.notYet[task] = (c.notYet[task] || 0) + 1;
+    }
+
+    /* response-time flags (first attempts only) */
+    if (!step.support && !special && meta.rt) {
+      if (c.rts.length >= set.rtFlag.minResponses) {
+        const med = median(c.rts);
+        if (meta.rt < med * set.rtFlag.fast) rec.flags.push("fast");
+        if (meta.rt > med * set.rtFlag.slow) rec.flags.push("slow");
+      }
+      c.rts.push(meta.rt);
+    }
+    if (!step.support) { c.scored++; c.lastItem = item.id; }
+
+    if (insertSupport) c.steps.splice(c.i + 1, 0, { kind: "item", id: item.id, phase: "test", support: true });
+
+    /* stop rule: several "not yet" in a row ends this task for today */
+    let stopped = false;
+    if (!insertSupport && set.stopTaskAfterNotYet && (c.notYet[task] || 0) >= set.stopTaskAfterNotYet) {
+      const before = c.steps.length;
+      c.steps = c.steps.filter((s, idx) => idx <= c.i || !(s.kind === "item" && s.phase === "test" && S.item(s).task === task));
+      if (c.steps.length < before) { c.stopped.push(task); stopped = true; }
+    }
+    A.save();
+    return { correct: correct, support: insertSupport, stopped: stopped };
+  };
+
+  /* The teacher corrects an answer that was recorded by accident. The first answer is kept. */
+  S.fix = function (st, itemId, chosen) {
+    const r = A.round(st), rec = r.results[itemId], item = A.itemById(itemId);
+    if (!rec) return;
+    if (!rec.original) rec.original = { status: rec.status, chosen: rec.chosen };
+    const hadSupport = rec.attempts.some(a => a.support);
+    if (chosen === "unclear" || chosen === "noresponse") { rec.status = chosen; rec.chosen = null; }
+    else { rec.chosen = chosen; rec.status = chosen === item.target ? (hadSupport ? "support" : "independent") : "notyet"; }
+    rec.corrected = true;
+    if (!rec.flags.includes("corrected")) rec.flags.push("corrected");
+    A.save();
+  };
+
+  S.note = function (st, text, itemId) {
+    A.round(st).notes.push({ t: new Date().toISOString(), text: text, item: itemId || null });
+    A.save();
+  };
+
+  /* Log the sitting. reason: completed | paused | not-a-good-time. Paused sittings can be resumed. */
+  S.close = function (st, reason) {
+    const c = st.current; if (!c) return;
+    A.round(st).sittings.push({ startedAt: c.startedAt, endedAt: new Date().toISOString(), section: c.section, reason: reason,
+      scored: c.scored, method: st.profile.method, format: c.format, warmup: c.warmup.filter(w => w.correct).length + "/" + c.warmup.length, stopped: c.stopped.slice() });
+    if (reason === "completed") st.current = null; else { c.startedAt = new Date().toISOString(); c.scored = 0; }
+    A.save();
+  };
+})();
