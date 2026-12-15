@@ -12,6 +12,7 @@ AAC.SETTINGS = {
   dwellMs: 1200,              // default dwell time before a choice is selected
   scanMs: 1600,               // default time each choice stays highlighted in switch scanning
   rtFlag: { fast: 0.4, slow: 2.5, minResponses: 5 },   // flag answers faster/slower than this multiple of the student's median
+  preferredVoices: ["Samantha", "Ava", "Allison", "Jenny", "Aria", "Google US English", "Zira"],   // American voices tried in this order outside Claude
   letterFont: "Andika"        // letter shapes used on choices (single-storey a and g)
 };
 
@@ -25,7 +26,8 @@ AAC.DEFAULT_PROFILE = {
   textSize: "m",              // s | m | l
   sounds: true,               // neutral sound when a choice is selected
   animations: true,           // neutral animation when a choice is selected
-  voice: true,                // computer voice reads letter names and words
+  voice: true,                // computer voice reads letter names, words and story pages
+  ttsVoice: "buttery",        // which Claude voice reads aloud in the shared link: buttery | airy | glassy | rounded
   story: true,                // story shell on/off
   topic: "animals",           // animals | beach | food
   progress: true,             // progress character along the top

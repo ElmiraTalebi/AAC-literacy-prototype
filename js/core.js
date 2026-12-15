@@ -148,16 +148,28 @@
         o.connect(g).connect(this.ctx.destination); o.start(t); o.stop(t + 0.25);
       } catch (e) {}
     },
+    /* Reads text aloud in an American English voice, a little slower than normal speech.
+       Inside the shared Claude link it uses a Claude voice (chosen on the Profile page).
+       Anywhere else it uses the device's own voices and prefers the warmer American ones. */
     speak(text) {
       if (!text) return;
-      if (this.tts) { this.tts.speak(text, { rate: 0.9, language: "en" }).catch(() => {}); return; }
+      const st = A.cur && A.route ? A.cur() : null, pr = st ? st.profile : {};
+      if (this.tts) { this.tts.speak(text, { voice: pr.ttsVoice || "buttery", rate: 0.85, language: "en-US" }).catch(() => {}); return; }
       try {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text); u.rate = 0.85; u.lang = "en-US";
-        window.speechSynthesis.speak(u);
+        const synth = window.speechSynthesis; synth.cancel();
+        const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; u.rate = 0.85; u.pitch = 1.1;
+        const v = this.pickVoice(); if (v) u.voice = v;
+        synth.speak(u);
       } catch (e) {}
+    },
+    pickVoice() {
+      let vs = []; try { vs = window.speechSynthesis.getVoices() || []; } catch (e) {}
+      const us = vs.filter(v => /^en[-_]US/i.test(v.lang));
+      for (const name of A.SETTINGS.preferredVoices) { const hit = us.find(v => v.name.indexOf(name) >= 0); if (hit) return hit; }
+      return us[0] || null;
     }
   };
+  try { window.speechSynthesis.getVoices(); window.speechSynthesis.onvoiceschanged = function () {}; } catch (e) {}
   A.downloads = null;
   if (A.hosted) {
     try {

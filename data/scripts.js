@@ -23,7 +23,7 @@ AAC.TASKS = {
     speak: "Find the letter {say}.",
     script: "\"Find the letter {target}.\" Say the name, not the sound.",
     model: "\"This is {target}. I choose {target}.\" Touch it, or show it on the student's AAC system.",
-    practice: "\"Now you try. Find the letter {target}.\"",
+    practice: "\"This is {target}. Now you find {target}.\" Point to it first if the student needs to see how.",
     support: "\"Find the letter {target}.\" First point to each choice and name it.",
     paper: "\"Find the letter {target}.\" Tap what the student chose."
   },
@@ -34,7 +34,7 @@ AAC.TASKS = {
     speak: "Find the letter {say}.",
     script: "\"Find the letter {target}.\" Say the name, not the sound.",
     model: "\"This is {target}. I choose {target}.\" Touch it, or show it on the student's AAC system.",
-    practice: "\"Now you try. Find the letter {target}.\"",
+    practice: "\"This is {target}. Now you find {target}.\" Point to it first if the student needs to see how.",
     support: "\"Find the letter {target}.\" First point to each choice and name it.",
     paper: "\"Find the letter {target}.\" Tap what the student chose."
   },
@@ -44,7 +44,7 @@ AAC.TASKS = {
     intro: "You say a sound and the student finds the letter. The computer voice is not used for sounds.",
     script: "\"Which letter makes {sound}?\" The sound in {keyword}. Do not say the letter name.",
     model: "\"{sound}. This letter makes {sound}.\" Touch it, or show it on the student's AAC system.",
-    practice: "\"Now you try. Which letter makes {sound}?\" The sound in {keyword}.",
+    practice: "\"This letter makes {sound}. Now you find it.\" Point to it first if the student needs to see how.",
     support: "\"Which letter makes {sound}?\" First point to each choice and say its sound.",
     paper: "\"Which letter makes {sound}?\" The sound in {keyword}. Tap what the student chose."
   },
@@ -54,7 +54,7 @@ AAC.TASKS = {
     intro: "Two letters that make one sound.",
     script: "\"Which letters make {sound}?\" The sound in {keyword}.",
     model: "\"{sound}. These two letters make {sound}.\" Touch them.",
-    practice: "\"Now you try. Which letters make {sound}?\"",
+    practice: "\"These two letters make {sound}. Now you find them.\" Point to them first if the student needs to see how.",
     support: "\"Which letters make {sound}?\" First point to each choice and say its sound.",
     paper: "\"Which letters make {sound}?\" The sound in {keyword}."
   },
@@ -65,7 +65,7 @@ AAC.TASKS = {
     speak: "{word}. What is the first sound in {word}?",
     script: "\"{word}. Which letter makes the first sound?\"",
     model: "\"{word} starts with {sound}. This letter makes {sound}.\" Touch it.",
-    practice: "\"Now you try. {word}. Which letter makes the first sound?\"",
+    practice: "\"{word} starts with {sound}. Find the letter for {sound}.\" Point to it first if the student needs to see how.",
     support: "\"{word}. Which letter makes the first sound?\" Stretch the first sound, then say each choice's sound.",
     paper: "\"{word}. Which letter makes the first sound?\" Show the picture card too."
   },
@@ -86,7 +86,7 @@ AAC.HELP = {
     "Add the student and choose how they answer: touch, switch, dwell, or you recording what they show you.",
     "Pick a story the student will like, or turn the story off.",
     "On Assess, press Start on one part. A sitting is about 12 letters. You can stop at any time and continue another day.",
-    "The label at the top of the screen says whose turn it is. Each part goes: you show one, the student tries one with help, then the student answers alone.",
+    "The student answers by choosing a big white tile. You read the dark bar at the bottom aloud. That is the whole routine.",
     "At the end, open Results to see each letter as independent, with support, or not yet."
   ],
   modeling: [

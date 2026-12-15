@@ -19,8 +19,7 @@
 
   /* Build the list of steps for one sitting.
      opts.from = the part the teacher pressed Start on.
-     Order: plan card, story page 1, warm-up, then for each task: teacher shows one, student practises one,
-     scored items. The middle story pages are spread evenly between the scored items; the last page closes the sitting. */
+     Order: plan card, story page 1, warm-up, one practice item (the teacher may help), then the scored items. The middle story pages are spread evenly between the scored items; the last page closes the sitting. */
   S.start = function (st, sectionId, opts) {
     opts = opts || {};
     const sec = A.SECTIONS.find(s => s.id === sectionId);
@@ -34,7 +33,6 @@
       if (task !== opts.from && !S.gateOpen(st, task)) { skipped.push(task); return; }
       const todo = S.remaining(st, task).slice(0, budget);
       if (!todo.length) return;
-      body.push({ kind: "item", id: task + "-model", phase: "model" });
       body.push({ kind: "item", id: task + "-practice", phase: "practice" });
       todo.forEach(i => { body.push({ kind: "item", id: i.id, phase: "test" }); budget--; });
     });

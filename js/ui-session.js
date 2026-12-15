@@ -81,25 +81,21 @@
 
     /* ----- one card for the teacher at the start: who does what, in order ----- */
     function planCard() {
-      const tests = c.steps.filter(s => s.kind === "item" && s.phase === "test" && !s.support).map(S.item);
-      const tasks = tests.map(i => i.task).filter((t, i, a) => a.indexOf(t) === i);
-      const row = (who, text) => h("li", { class: "planrow" }, h("span", { class: "whochip " + who }, who === "teacher" ? "You" : st.name), h("span", null, text));
-      const rows = [];
-      if (S.storyOn(st)) rows.push(row("teacher", "Read the story \u201c" + A.STORIES[p.topic].title + "\u201d together. A page comes up every few letters."));
-      if (c.steps.some(s => s.phase === "warmup")) rows.push(row("student", "Warm-up: finds 3 matching letters. Not scored."));
-      tasks.forEach(t => {
-        const n = tests.filter(i => i.task === t).length, title = A.TASKS[t].title;
-        rows.push(h("li", { class: "plantask" }, title));
-        rows.push(row("teacher", "You show one."));
-        rows.push(row("student", "Tries one with your help."));
-        rows.push(row("student", "Answers " + n + " alone. These are scored."));
-      });
+      const n = c.steps.filter(s => s.kind === "item" && s.phase === "test" && !s.support).length;
+      const task = A.TASKS[S.item(c.steps.find(s => s.kind === "item" && s.phase === "test") || c.steps.find(s => s.kind === "item")).task];
+      const steps = [];
+      if (S.storyOn(st)) steps.push(["Story", "\u201c" + A.STORIES[p.topic].title + "\u201d. A page comes up every few letters."]);
+      if (c.steps.some(s => s.phase === "warmup")) steps.push(["Warm-up", "3 letters to match. Not scored."]);
+      steps.push(["Practice", "1 letter. You can help."]);
+      steps.push([n + " letters", "No help. These are scored."]);
       return h("div", { class: "intro plan" },
-        h("span", { class: "eyebrow" }, "For the teacher"),
-        h("h2", null, "Today\u2019s sitting"),
-        h("ol", { class: "planlist" }, rows),
-        h("p", { class: "hint" }, "The coloured label at the top of each screen always says whose turn it is." + (c.format === "paper" ? " Printed cards: have the strips ready." : "")),
-        c.skipped.length ? h("p", { class: "hint" }, A.TASKS[c.skipped[0]].title + " opens once more single sounds are known.") : null,
+        h("span", { class: "eyebrow" }, task.name || task.title),
+        h("h2", null, "How it works"),
+        h("div", { class: "rules" },
+          h("div", { class: "rule" }, h("span", { class: "ruleic tile" }, h("span", { class: "letter" }, "B")), h("p", null, h("b", null, st.name + " answers"), " by choosing a big white tile.")),
+          h("div", { class: "rule" }, h("span", { class: "ruleic bar" }, "You say"), h("p", null, h("b", null, "You read aloud"), " what the dark bar at the bottom says."))),
+        h("ol", { class: "planlist" }, steps.map((x, i) => h("li", { class: "planrow" }, h("span", { class: "plann" }, i + 1), h("b", null, x[0]), h("span", { class: "meta" }, x[1])))),
+        c.format === "paper" ? h("p", { class: "hint" }, "Printed cards: " + st.name + " answers on the strips and you tap what they chose.") : null,
         h("button", { class: "btn primary big", onclick: advance }, "Begin"));
     }
 
@@ -110,12 +106,8 @@
       const choices = A.choicesFor(item, n);
       ui.n = choices.length;
       const card = h("div", { class: "card phase-" + step.phase + (step.support ? " support" : "") + (p.aacGrid ? " grid" : "") });
-      const teacherTurn = step.phase === "model";
-      const what = step.phase === "model" ? "show how" : step.phase === "practice" ? "practice" : step.support ? "second try, with your help" : step.phase === "warmup" ? "warm-up" : "";
-      card.classList.add(teacherTurn ? "who-teacher" : "who-student");
-      card.append(h("div", { class: "turn " + (teacherTurn ? "teacher" : "student") },
-        h("b", null, teacherTurn ? "Teacher\u2019s turn" : st.name + "\u2019s turn"), what ? h("span", null, what) : null,
-        step.phase === "model" || step.phase === "practice" ? h("span", { class: "turntask" }, task.title) : null));
+      const tag = step.phase === "practice" ? ["Practice", "you can help"] : step.support ? ["Second try", "you can help"] : step.phase === "warmup" ? ["Warm-up", "not scored"] : null;
+      if (tag) card.append(h("div", { class: "turn" }, h("b", null, tag[0]), h("span", null, tag[1])));
       if (c.format === "paper") card.append(h("div", { class: "paperbanner" }, "Printed cards: strip ", h("b", null, A.code(item)), ". The student answers on the cards. Tap what they chose."));
       card.append(prompt(item, task, step));
       const row = h("div", { class: "choices n" + choices.length });
@@ -230,7 +222,7 @@
     }
     function scriptNodes(text) {
       const m = /^"([^"]+)"\s*(.*)$/.exec(text);
-      return m ? [h("span", { class: "say" }, h("span", { class: "saytag" }, "Say"), "\u201c" + m[1] + "\u201d"), m[2] ? h("span", { class: "tip" }, m[2]) : null] : [h("span", { class: "tip solo" }, text)];
+      return m ? [h("span", { class: "say" }, h("span", { class: "saytag" }, "You say"), "\u201c" + m[1] + "\u201d"), m[2] ? h("span", { class: "tip" }, m[2]) : null] : [h("span", { class: "tip solo" }, text)];
     }
     function tbar(step) {
       const item = step.kind === "item" ? S.item(step) : null;
