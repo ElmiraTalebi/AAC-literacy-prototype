@@ -4,6 +4,8 @@ window.AAC = window.AAC || {};
 AAC.SETTINGS = {
   choices: 3,                 // answer choices per item (teacher can change to 2 or 4 during a sitting)
   nextDelayMs: 1700,          // pause between an answer and the next page (long enough for "Great try!")
+  readMs: 2600,               // how long a sentence stays before the story moves on or the question pops up...
+  readMsPerWord: 450,         // ...plus this much for every word in it
   holdMs: 500,                // with the child lock on, teacher buttons must be held this long
   showAfterNoResponse: true,  // after "No response", show the answer before the story goes on (it is still saved as no response)
   praise: ["Great try!", "Thank you!"],   // said after every answer, right or wrong

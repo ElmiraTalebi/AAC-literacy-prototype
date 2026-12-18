@@ -12,20 +12,20 @@ Results are saved in that browser only (local storage). Nothing is sent anywhere
 
 ## How a sitting works
 
-There is **one story book** (`data/books.js`). Every story page can ask a question for each of seven skills, and the teacher picks the skill.
+There is **one story on one screen** (`data/books.js`). It plays by itself, one sentence after another, and the picture changes as it goes. There are no pages to turn.
 
 | Group | Skills | Choices |
 |---|---|---|
 | Letters and words | Letter names, letter sounds, word reading | Letters (pictures for word reading) |
 | Sounds in words (phonological awareness) | Rhyming, first sounds, last sounds, blending sounds | Pictures only, so reading is not needed |
 
-1. The teacher sits next to the student, holds the tablet and turns the pages. The student only touches the answer tiles.
-2. The teacher starts one skill. The first 3 pages are **practice pages**: the question pops up and a hand shows the answer. They can be repeated. The teacher then chooses: start the questions, practise again, or stop for today.
-3. On each story page the teacher reads the sentence, and the student can touch the pictures to make them move.
-4. **Ask** makes three choices pop up on the story page. The picture stays; the sentence is covered.
-5. Every answer gets a sticker and "Great try!", right or wrong. Then the story goes on.
-6. Teacher controls: **With help**, **Unclear**, **No response** (shows the answer, saved as no response), **Skip**, **Fix** (the first answer is kept), **Pause**.
-7. One skill per sitting is the default. **Flexible mode** (under More) lets the teacher ask about several skills on the same page.
+1. The teacher ticks the skills to ask about: **one skill, or several mixed**. With several, they take turns from sentence to sentence. The skills can be changed during the story.
+2. The teacher sits next to the student and presses **Start the story**.
+3. After a sentence, a question pops up under the picture with three choices. The story waits for the answer.
+4. The first 3 questions are **practice**: a hand shows the answer. The teacher then chooses: start the questions, practise again, or stop for today.
+5. Every answer gets a sticker and "Great try!", right or wrong. Then the story goes on by itself.
+6. **Pause** holds the story at any moment (the student can still touch the pictures). **Stop** ends for today and keeps every answer.
+7. Other teacher controls: **With help**, **Unclear**, **No response** (shows the answer, saved as no response), **Skip**, **Fix** (the first answer is kept).
 8. With the **child lock** on, teacher buttons must be held for half a second.
 
 These choices come from the 15 December meeting with Andrea Barton-Hulsey and Slobodan Vucetic. The story, the questions and the wrong-answer choices are first drafts and need review.
@@ -37,7 +37,7 @@ These choices come from the 15 December meeting with Andrea Barton-Hulsey and Sl
 | The story, and the question for each skill on each page | `data/books.js` (then run `node tools/check_books.js`) |
 | What the teacher is told to say, skill names, help text | `data/scripts.js` |
 | Backgrounds and pictures | `data/stories.js` |
-| Number of choices, praise words, stickers, hold time, dwell and scan times | `data/settings.js` |
+| Number of choices, how long a sentence stays up, praise words, stickers, hold time, dwell and scan times | `data/settings.js` |
 | Colours, sizes, high-contrast theme, print layout | `css/styles.css` |
 | How a sitting is built and how answers are saved | `js/session.js` |
 | The book screen and teacher controls | `js/ui-session.js` |
@@ -56,11 +56,11 @@ Practice pages are never scored. Results are descriptive counts, not validated s
 
 | Feature | State |
 |---|---|
-| One story book with 8 question pages and 3 practice pages, seven skills | Working. Content is a first draft |
-| Questions popping up on the story page; pictures that move when touched; stickers | Working |
+| One continuous story with 8 scored questions and 3 practice questions, seven skills | Working. Content is a first draft |
+| The story plays by itself; questions pop up under the picture; pictures move when touched; stickers | Working |
 | Touch, switch scanning (Space or Enter), dwell, teacher-recorded answers | Working |
 | With help, unclear, no response, skip, fix, notes, pause with a reason | Working |
-| Flexible mode (several skills on one page) | Working |
+| One skill or several mixed, changeable during the story; pause and stop at any moment | Working |
 | Child lock | Working. It does not stop the student leaving the browser; use Guided Access on an iPad for that |
 | Results by skill, progress over time, CSV | Working, on one device |
 | Printed book: teacher script with record form, answer strips, pages | Working (use the browser's Print) |

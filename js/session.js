@@ -17,9 +17,20 @@
     return A.round(st);
   };
 
-  /* Build the steps of one sitting: the cover, the practice pages, a check with the teacher, the story pages, the end.
-     The steps are only the pages. Which question a page asks depends on the skill the teacher has chosen (c.skill),
-     and the teacher can change the skill at any time. */
+  /* Build the steps of one sitting: the title, the practice sentences, a check with the teacher, the story, the end.
+     opts.skills = the skills the teacher chose. With more than one, they take turns from sentence to sentence. */
+  S.plan = function (st) {
+    const c = st.current; let k = 0, t = 0;
+    c.steps.forEach((s, idx) => {
+      if (s.kind !== "page" || !s.phase || idx < c.i) return;
+      if (s.phase === "practice") { s.skill = c.skills[t++ % c.skills.length]; return; }
+      for (let n = 0; n < c.skills.length; n++) {                 // the next chosen skill that this sentence has not been asked yet
+        const sk = c.skills[(k + n) % c.skills.length], item = A.itemFor(sk, s.page);
+        if (item && !c.done[item.id] && (c.redo || !A.round(st).results[item.id])) { s.skill = sk; k += n + 1; return; }
+      }
+      s.skill = null;
+    });
+  };
   S.start = function (st, bookId, opts) {
     opts = opts || {};
     const book = S.book(bookId);
@@ -29,23 +40,27 @@
       if (pg.practice && !(book.pages[n + 1] || {}).practice) steps.push({ kind: "check" });
     });
     steps.push({ kind: "end" });
+    const skills = (opts.skills && opts.skills.length ? opts.skills : ["naming"]).slice();
     st.current = {
-      book: bookId, skill: opts.skill || "naming", flex: false, redo: !!opts.fresh, done: {}, steps: steps, i: 0, startedAt: new Date().toISOString(),
+      book: bookId, skills: skills, used: [], redo: !!opts.fresh, done: {}, steps: steps, i: 0, startedAt: new Date().toISOString(),
       format: opts.format || "screen", choices: A.SETTINGS.choices, mode: null, fresh: !!opts.fresh,
-      warmup: [], lastItem: null, scored: 0, stickers: 0, skills: [opts.skill || "naming"]
+      warmup: [], lastItem: null, scored: 0, stickers: 0
     };
+    S.plan(st);
     A.save();
     return st.current;
   };
+  /* The teacher changes the skills in the middle of the story: the sentences still to come are planned again. */
+  S.setSkills = function (st, skills) { const c = st.current; if (!skills.length) return; c.skills = skills.slice(); const i = c.i; c.i = i + 1; S.plan(st); c.i = i; A.save(); };
 
-  /* The question this page asks for the chosen skill, or null if the page has none or it is already answered. */
+  /* The question after this sentence, or null if there is none. */
   S.item = function (step, st) {
     st = st || A.cur();
     const c = st.current;
-    if (!c || !step || step.kind !== "page" || !step.phase) return null;
-    const item = A.itemFor(c.skill, step.page);
+    if (!c || !step || step.kind !== "page" || !step.phase || !step.skill) return null;
+    const item = A.itemFor(step.skill, step.page);
     if (!item) return null;
-    if (step.phase === "test" && (c.done[item.id] || (!c.redo && A.round(st).results[item.id]))) return null;
+    if (step.phase === "test" && c.done[item.id]) return null;
     return item;
   };
   S.step = st => st.current.steps[st.current.i];
@@ -59,7 +74,7 @@
   };
   S.skipInitial = function (st) { const c = st.current; while (skip(st, c.steps[c.i])) c.i++; };
   S.teachAgain = function (st) { const c = st.current; c.i = c.steps.findIndex(s => s.phase === "practice"); A.save(); };
-  S.setSkill = function (st, skill) { const c = st.current; c.skill = skill; if (c.skills.indexOf(skill) < 0) c.skills.push(skill); A.save(); };
+  S.skipTest = function (st) { const c = st.current; S.step(st).skill = null; A.save(); };
   S.progress = function (st) {
     const c = st.current;
     const leftNow = c.steps.slice(c.i).filter(s => s.phase === "test" && S.item(s, st)).length;
@@ -81,6 +96,7 @@
     if (special) { rec.status = chosen; rec.chosen = null; }
     else { rec.status = correct ? (meta.assist ? "support" : "independent") : "notyet"; rec.chosen = chosen; }
     c.done[item.id] = true; c.scored++; c.stickers++; c.lastItem = item.id;
+    if (c.used.indexOf(item.task) < 0) c.used.push(item.task);
     A.save();
     return { correct: correct };
   };
@@ -106,7 +122,7 @@
   S.close = function (st, reason, why) {
     const c = st.current; if (!c) return;
     if (c.fresh) { st.current = null; A.save(); return; }   // a new assessment that recorded nothing is not created
-    A.round(st).sittings.push({ startedAt: c.startedAt, endedAt: new Date().toISOString(), part: c.skills.join(", "), book: c.book,
+    A.round(st).sittings.push({ startedAt: c.startedAt, endedAt: new Date().toISOString(), part: (c.used.length ? c.used : c.skills).join(", "), book: c.book,
       reason: reason, why: why || null, scored: c.scored, method: st.profile.method, format: c.format,
       practice: c.warmup.filter(w => w.correct).length + "/" + c.warmup.length });
     st.current = null;   // answers are saved letter by letter, so the next sitting asks only the letters not yet checked

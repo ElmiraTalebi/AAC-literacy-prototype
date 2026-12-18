@@ -43,20 +43,24 @@ AAC.PICS = {
 AAC.PICSIZE = { dog: 50, cat: 50, pig: 50, tent: 62, barn: 70, castle: 60, tree: 76, rock: 58, wave: 74, fish: 34, crab: 34, hat: 36, box: 40, sun: 34, kite: 40 };
 AAC.SKY = { sun: 1, kite: 1 };
 
-/* Builds the picture for a book page. page.pics is a list of picture names, left to right ("dog ball").
-   Every picture stands on the ground line; the sun and the kite go in the sky. Each picture can be touched. */
-AAC.scene = function (page) {
-  const ext = { park: ["#cfe8fb", "#8fcb72", 84], farm: ["#cfe8fb", "#c9dd9a", 78], pond: ["#cfe8fb", "#9fd486", 66], beach: ["#cfe8fb", "#f5e0a8", 74], kitchen: ["#fdebc8", "#c98f5a", 88] }[page.bg];
-  let s = (ext ? '<rect x="-300" width="800" height="120" fill="' + ext[0] + '"/><rect x="-300" y="' + ext[2] + '" width="800" height="' + (120 - ext[2]) + '" fill="' + ext[1] + '"/>' : "") + (AAC.BGS[page.bg] || "");   // sky and ground carry on past the edges when the picture is shown smaller
-  const names = String(page.pics || "").split(/\s+/).filter(Boolean);
+/* Builds the picture. page.pics is a list of picture names. With a stage (a place for every picture), each picture
+   keeps its place through the story, and a picture that was not there a moment ago (not in "before") pops in.
+   Without a stage, the pictures stand in a row. Each picture can be touched. */
+AAC.scene = function (page, stage, before) {
+  const bg = page.bg || "farm";
+  const ext = { park: ["#cfe8fb", "#8fcb72", 84], farm: ["#cfe8fb", "#c9dd9a", 78], pond: ["#cfe8fb", "#9fd486", 66], beach: ["#cfe8fb", "#f5e0a8", 74], kitchen: ["#fdebc8", "#c98f5a", 88] }[bg];
+  let s = (ext ? '<rect x="-300" width="800" height="120" fill="' + ext[0] + '"/><rect x="-300" y="' + ext[2] + '" width="800" height="' + (120 - ext[2]) + '" fill="' + ext[1] + '"/>' : "") + (AAC.BGS[bg] || "");   // sky and ground carry on past the edges
+  let names = String(page.pics || "").split(/\s+/).filter(Boolean);
+  if (stage) names = Object.keys(stage).filter(function (n) { return names.indexOf(n) >= 0; });   // drawn back to front, in the order of the stage list
   const ground = names.filter(function (n) { return !AAC.SKY[n]; });
   let g = 0, sky = 0;
   names.forEach(function (n) {
-    const size = AAC.PICSIZE[n] || 28;
-    let x, y;
-    if (AAC.SKY[n]) { x = 150 - sky * 60; y = 6; sky++; }
+    let size = AAC.PICSIZE[n] || 28, x, y;
+    if (stage) { x = stage[n][0]; y = stage[n][1]; size = stage[n][2]; }
+    else if (AAC.SKY[n]) { x = 150 - sky * 60; y = 6; sky++; }
     else { x = (g + 0.5) * 200 / ground.length - size / 2; y = 106 - size; g++; }
-    s += '<g transform="translate(' + x.toFixed(1) + " " + y + ") scale(" + (size / 100) + ')"><g class="tp" data-pic="' + n + '">' + (AAC.PICS[n] || "") + "</g></g>";
+    const fresh = before && before.indexOf(n) < 0;
+    s += '<g transform="translate(' + x.toFixed(1) + " " + y + ") scale(" + (size / 100) + ')"><g class="tp' + (fresh ? " enter" : "") + '" data-pic="' + n + '">' + (AAC.PICS[n] || "") + "</g></g>";
   });
   return '<svg viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + s + "</svg>";
 };

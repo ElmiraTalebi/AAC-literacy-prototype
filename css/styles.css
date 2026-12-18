@@ -312,7 +312,7 @@ mark.hl { background: var(--sun); color: var(--ink); border-radius: .18em; paddi
 .lettercard { position: absolute; top: 14px; left: 14px; width: calc(min(20vh, 17vw) * var(--scale)); aspect-ratio: 1; background: #fff; border: 5px solid var(--sun); border-radius: 24px; box-shadow: 0 8px 0 #d99a00; display: grid; place-items: center; animation: cardin .5s cubic-bezier(.3,1.6,.6,1); }
 .lettercard .letter { font-size: calc(min(14vh, 12vw) * var(--scale)); line-height: 1; padding-bottom: .1em; }
 @keyframes cardin { from { transform: scale(.4) rotate(-12deg); opacity: 0; } }
-.askpanel { flex: none; height: 42%; min-height: 170px; display: flex; align-items: stretch; gap: 18px; padding: 16px 18px 22px; background: var(--sky); border-top: 6px solid #fff; position: relative; animation: slideup .35s ease-out; }
+.askpanel { flex: none; height: 38%; min-height: 170px; display: flex; align-items: stretch; gap: 18px; padding: 16px 18px 22px; background: var(--sky); border-top: 6px solid #fff; position: relative; animation: slideup .35s ease-out; }
 @keyframes slideup { from { transform: translateY(40%); opacity: 0; } }
 .book.nostory .askpanel { flex: 1; height: auto; border-top: 0; }
 .askpanel .prompt { flex: none; min-height: 0; padding: 0; align-self: center; }
@@ -459,3 +459,16 @@ mark.hl { background: var(--sun); color: var(--ink); border-radius: .18em; paddi
 @media (max-width: 760px) { .bookhero { flex-direction: column; } .bookhero .scene { flex: none; } .askpanel .prompt .readword { font-size: 30px; } .askpanel { flex-wrap: wrap; height: auto; } .askpanel .choices { flex: 1 1 100%; min-height: 110px; } }
 .wtile .lt .pic { font-size: 40px; } .ltw { display: block; font: 700 .8rem var(--ui); }
 .drawer .chip { background: var(--navy2); color: #fff; border-color: var(--navy3); }
+/* one continuous story: the picture keeps its size; the sentence and the question share the space under it */
+.book .booktext { height: 38%; min-height: 160px; justify-content: center; background: #fff; border-top: 6px solid #fff; }
+.book.nostory .booktext { flex: 1; }
+.storytext.fadein { animation: fadein .6s ease-out; } @keyframes fadein { from { opacity: 0; transform: translateY(12px); } }
+.tp.enter { animation: enter .7s cubic-bezier(.3,1.6,.6,1); } @keyframes enter { from { transform: scale(0); opacity: 0; } }
+.app.noanim .tp.enter, .app.noanim .storytext.fadein { animation: none; }
+.checkdlg { text-align: center; display: flex; flex-direction: column; gap: 12px; align-items: center; max-width: 520px; }
+.checkdlg .stack { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.part.pick { width: 100%; text-align: left; border: 3px solid transparent; cursor: pointer; font: inherit; color: inherit; }
+.part.pick.on { border-color: var(--grape); background: var(--grape-soft); }
+.tick { flex: none; width: 34px; height: 34px; border-radius: 10px; background: #fff; border: 3px solid var(--edge); display: grid; place-items: center; font-weight: 700; color: #fff; }
+.part.pick.on .tick { background: var(--grape); border-color: var(--grape); }
+.pickh { margin: 6px 0 10px; } .bhtext .btn.big { align-self: flex-start; }

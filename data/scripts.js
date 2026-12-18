@@ -34,13 +34,14 @@ AAC.TASKS = {
 /* Short teacher help. */
 AAC.HELP = {
   setup: [
-    "Sit next to the student. You hold or steady the tablet and you turn the pages. The student only touches the answer tiles.",
-    "On Assess, pick one skill and press Start. The same story book is used for every skill; only the questions change.",
-    "The first 3 pages are practice pages: the question pops up and a hand shows the answer. Repeat them as often as needed. Then you decide: start the questions, practise again, or stop for today.",
-    "On each story page, read the sentence. Let the student touch the pictures. Then press Ask: three choices pop up on the page.",
-    "Give as much wait time as the student needs. Every answer gets a sticker and \u201cGreat try!\u201d, right or wrong. Then the story goes on.",
-    "If you helped, press With help before the answer. If there is no answer, press No response: the app shows the answer and moves on.",
-    "To ask about more than one skill on the same page, open More and turn on Flexible mode. Switching between kinds of question can confuse some students, so one skill per sitting is the default.",
+    "Sit next to the student. You hold or steady the tablet. The student only touches the pictures and the answer tiles.",
+    "On Assess, tick the skills you want to ask about: one skill, or several mixed. Then press Start the story.",
+    "The story plays by itself on one screen. A sentence appears, the picture changes, and then a question pops up with three choices. There are no pages to turn.",
+    "The first 3 questions are practice: a hand shows the answer. Then you decide: start the questions, practise again, or stop for today.",
+    "The story waits for the answer, so give as much time as the student needs. Every answer gets a sticker and \u201cGreat try!\u201d, right or wrong. Then the story goes on.",
+    "Press Pause at any moment to talk about the picture or let the student touch things. Press Stop to end for today: every answer so far is kept.",
+    "If you helped, press With help before the answer. If there is no answer, press No response: the app shows the answer and the story goes on.",
+    "You can change the skills during the story, under More.",
     "If the student answers out loud, by pointing, by looking or on their AAC device, tap the tile they meant. Fix puts right a tile touched by accident."
   ],
   modeling: [

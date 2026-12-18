@@ -107,7 +107,8 @@
     draw();
   };
 
-  /* ---------- Assess: one story book, and the skills it can check. The teacher starts one skill at a time. ---------- */
+  /* ---------- Assess: one story. The teacher ticks the skills to ask about (one or several) and starts it. ---------- */
+  let picked = ["naming"];
   A.views.menu = function (root) {
     const st = A.cur();
     if (!st) { A.go("home"); return; }
@@ -115,14 +116,19 @@
     let format = "screen", fresh = false;
     const book = A.BOOKS[0];
     function draw() {
-      root.replaceChildren(page("Pick a skill", { tab: "menu", actions: [h("span", { class: "meta" }, "Use"), A.uiSeg([["screen", "Screen"], ["paper", "Printed book"]], format, v => { format = v; draw(); })] },
+      const leftAll = picked.reduce((n, t) => n + S.left(st, t, fresh).length, 0);
+      const toggle = t => { picked = picked.indexOf(t) >= 0 ? picked.filter(x => x !== t) : A.SKILLS.filter(x => x === t || picked.indexOf(x) >= 0); draw(); };
+      root.replaceChildren(page("Start the story", { tab: "menu", actions: [h("span", { class: "meta" }, "Use"), A.uiSeg([["screen", "Screen"], ["paper", "Printed book"]], format, v => { format = v; draw(); })] },
         h("div", { class: "bookhero" },
-          h("div", { class: "scene", html: A.scene({ bg: "farm", pics: "dog barn pig" }) }),
+          h("div", { class: "scene", html: A.scene({ bg: book.bg, pics: "barn sun dog hat cat pig" }, book.stage) }),
           h("div", { class: "bhtext" },
-            h("span", { class: "eyebrow" }, "The story book"),
+            h("span", { class: "eyebrow" }, "The story"),
             h("h2", null, book.title),
-            h("p", null, "You read the story together. On each page, a question pops up with three choices. The same " + A.itemsOf("naming").length + " pages can ask about any of the skills below: you choose one skill for the sitting."),
-            h("p", { class: "meta" }, "The first " + book.pages.filter(x => x.practice).length + " pages are practice pages, where the answer is shown."))),
+            h("p", null, "One story on one screen. It plays by itself, and a question pops up after a sentence, with three choices. You can pause or stop at any moment."),
+            h("button", { class: "btn primary big", disabled: !picked.length || !leftAll,
+              onclick: () => { S.start(st, book.id, { skills: picked, format: format, fresh: fresh }); A.go("session"); } },
+              !picked.length ? "Tick at least one skill" : !leftAll ? "Everything ticked is answered" : "Start the story"),
+            h("p", { class: "meta" }, picked.length > 1 ? picked.length + " skills ticked: they take turns from sentence to sentence." : "One skill for the whole story. Tick more to mix skills."))),
         (function () {
           const r = A.round(st);
           if (!Object.keys(r.results).length) return null;
@@ -130,22 +136,22 @@
             A.uiSeg([[false, r.label + " (started " + A.fmtDate(r.startedAt) + ")"], [true, "A new assessment"]], fresh, v => { fresh = v; draw(); }),
             fresh ? h("span", { class: "hint" }, "Every question is asked again. The new assessment is created when the first answer is saved.") : null);
         })(),
+        h("h2", { class: "pickh" }, "Skills to ask about"),
         h("div", { class: "skills" }, A.SECTIONS.map(sec =>
           h("div", { class: "skill s-" + sec.id },
             h("h2", null, sec.title),
             h("div", { class: "parts" }, sec.tasks.map(t => {
-              const T = A.TASKS[t], all = A.itemsOf(t).length, left = S.left(st, t, fresh).length, done = all - left;
-              const status = !done ? "Not started" : left ? done + " of " + all + " pages answered" : "All " + all + " pages answered";
-              return h("div", { class: "part" + (left ? "" : " done") },
+              const T = A.TASKS[t], all = A.itemsOf(t).length, left = S.left(st, t, fresh).length, done = all - left, on = picked.indexOf(t) >= 0;
+              const status = !done ? "Not asked yet" : left ? done + " of " + all + " answered" : "All " + all + " answered";
+              return h("button", { class: "part pick" + (on ? " on" : ""), role: "checkbox", "aria-checked": on ? "true" : "false", onclick: () => toggle(t) },
+                h("span", { class: "tick", "aria-hidden": "true" }, on ? "\u2713" : ""),
                 h("div", { class: "ptext" },
                   h("b", null, T.name),
                   h("span", { class: "meta" }, T.ex),
                   h("div", { class: "pbar", role: "img", "aria-label": status }, h("span", { style: { width: (done / all * 100) + "%" } })),
-                  h("span", { class: "meta" }, status)),
-                h("button", { class: "btn primary", disabled: !left, "aria-label": (done ? "Continue " : "Start ") + T.name,
-                  onclick: () => { S.start(st, book.id, { skill: t, format: format, fresh: fresh }); A.go("session"); } }, !left ? "Done" : done ? "Continue" : "Start"));
+                  h("span", { class: "meta" }, status)));
             }))))),
-        h("p", { class: "hint" }, "During a sitting you can change the skill under More. Continue reads the book again and asks only the pages not yet answered. The story and questions are first drafts: edit data/books.js.")));
+        h("p", { class: "hint" }, "You can change the skills during the story, under More. The story starts with " + book.pages.filter(x => x.practice).length + " practice questions, where the answer is shown. The story and questions are first drafts: edit data/books.js.")));
     }
     draw();
   };
@@ -321,7 +327,7 @@
       const say = item => (/^"([^"]+)"/.exec(A.fill(T.script, item)) || ["", ""])[1];
       root.replaceChildren(page("Printed book", { tab: "print", actions: [h("button", { class: "btn primary", onclick: () => { try { window.print(); } catch (e) {} } }, "Print")] },
         h("div", { class: "noprint" },
-          h("p", { class: "lede" }, "The same book on paper, for one skill: your script with a record form, the answer strips, and the pages. Read the page together and lay down the strip when you ask. Afterwards, enter the answers with Printed book selected on Assess."),
+          h("p", { class: "lede" }, "The same story on paper, for one skill: your script with a record form, the answer strips, and the pictures. Read each sentence together and lay down the strip when you ask. Afterwards, enter the answers with Printed book selected on Assess."),
           A.hosted ? h("p", { class: "samplenote" }, "Printing is blocked inside this shared link. Open the website version to print.") : null,
           h("div", { class: "optrow" }, h("span", null, "Skill"), A.uiSeg(A.SKILLS.map(k => [k, A.TASKS[k].short]), skill, v => { skill = v; draw(); })),
           h("div", { class: "optrow" }, h("button", { class: "sw" + (dark ? " on" : ""), role: "switch", "aria-checked": dark ? "true" : "false", onclick: () => { dark = !dark; draw(); } }, h("span", { class: "knob" }), "High-contrast strips (dark background)"))),
@@ -329,7 +335,7 @@
           h("h2", { class: "sheeth" }, b.title + " \u00b7 " + T.name + ": teacher script and record form"),
           h("p", { class: "meta" }, "Student: ____________   Date: ____________   Answered by: ____________"),
           h("table", { class: "keytable" },
-            h("thead", null, h("tr", null, ["Page", "Read", "Ask", "Left", "Middle", "Right", "With help", "Unclear", "No response"].map(x => h("th", null, x)))),
+            h("thead", null, h("tr", null, ["Part", "Read", "Ask", "Left", "Middle", "Right", "With help", "Unclear", "No response"].map(x => h("th", null, x)))),
             h("tbody", null, rows.map(x => h("tr", { class: x.pg.practice ? "teachrow" : "" },
               h("td", null, h("b", null, x.n + 1), x.pg.practice ? h("span", { class: "meta block" }, "practice") : null),
               h("td", null, x.pg.t),
@@ -344,9 +350,9 @@
             x.item.text ? h("div", { class: "striptext" }, x.item.text) : null,
             h("div", { class: "stripchoices" }, x.item.order.map(ch => h("div", { class: "stripcell" }, face(x.item, ch))))))),
         h("div", { class: "sheet pagesheet" },
-          h("h2", { class: "sheeth" }, b.title + ": the pages"),
+          h("h2", { class: "sheeth" }, b.title + ": the pictures"),
           h("div", { class: "ppages" }, b.pages.map((pg, n) => h("div", { class: "ppage" },
-            h("div", { class: "scene", html: A.scene(pg) }), h("p", { class: "ptext2" }, pg.t), h("span", { class: "pageno" }, n + 1)))))));
+            h("div", { class: "scene", html: A.scene({ bg: b.bg, pics: pg.pics }, b.stage) }), h("p", { class: "ptext2" }, pg.t), h("span", { class: "pageno" }, n + 1)))))));
     }
     draw();
   };
