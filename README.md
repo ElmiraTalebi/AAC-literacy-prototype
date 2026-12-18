@@ -26,7 +26,7 @@ There is **one story on one screen** (`data/books.js`). It plays by itself, one 
 5. Every answer gets a sticker and "Great try!", right or wrong. Then the story goes on by itself.
 6. **Pause** holds the story at any moment (the student can still touch the pictures). **Stop** ends for today and keeps every answer.
 7. Other teacher controls: **With help**, **Unclear**, **No response** (shows the answer, saved as no response), **Skip**, **Fix** (the first answer is kept).
-8. With the **child lock** on, teacher buttons must be held for half a second.
+8. Buttons work with one quick tap. An optional **child lock** (off by default) makes teacher buttons need a half-second hold.
 
 These choices come from the 15 December meeting with Andrea Barton-Hulsey and Slobodan Vucetic. The story, the questions and the wrong-answer choices are first drafts and need review.
 
@@ -61,7 +61,7 @@ Practice pages are never scored. Results are descriptive counts, not validated s
 | Touch, switch scanning (Space or Enter), dwell, teacher-recorded answers | Working |
 | With help, unclear, no response, skip, fix, notes, pause with a reason | Working |
 | One skill or several mixed, changeable during the story; pause and stop at any moment | Working |
-| Child lock | Working. It does not stop the student leaving the browser; use Guided Access on an iPad for that |
+| Child lock (optional, off by default) | Working. It does not stop the student leaving the browser; use Guided Access on an iPad for that |
 | Results by skill, progress over time, CSV | Working, on one device |
 | Printed book: teacher script with record form, answer strips, pages | Working (use the browser's Print) |
 | Letter names, rhyme and word-reading questions read aloud | Browser's built-in voice |

@@ -33,7 +33,7 @@ AAC.DEFAULT_PROFILE = {
   story: true,                // story pages on/off. Off = only the questions are shown
   progress: true,             // sticker row along the top: one sticker for every answer
   reward: "confetti",         // confetti | dance | none
-  lock: true,                 // child lock: teacher buttons must be held, so a stray touch does nothing
+  lock: false,                // child lock, off unless the teacher turns it on: teacher buttons must then be held, so a stray touch does nothing
   aacGrid: false              // lay choices out as a grid like an AAC page (placeholder)
 };
 

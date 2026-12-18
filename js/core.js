@@ -168,13 +168,14 @@
     });
     return st;
   }
-  A.resetDemo = function () { A.store.clear(); A.db = { version: 1, seed: 4, students: [seedSample()] }; A.save(); };
+  A.resetDemo = function () { A.store.clear(); A.db = { version: 1, seed: 4, lockOff: true, students: [seedSample()] }; A.save(); };
   A.db = A.store.load();
   if (!A.db || !A.db.students) { A.db = { version: 1, seed: 4, students: [seedSample()] }; A.save(); }
   if (A.db.seed !== 4) {      // refresh only the sample student when the rules change; real students are untouched
     A.db.students = A.db.students.filter(s => !s.sample); A.db.students.unshift(seedSample()); A.db.seed = 4; A.save();
   }
   A.db.students.forEach(s => { if (s.sample && s.name === "Sam") s.name = "Elmira"; });   // the sample student was renamed
+  if (!A.db.lockOff) { A.db.students.forEach(s => { s.profile.lock = false; }); A.db.lockOff = true; }   // the child lock is now off unless the teacher turns it on
   A.db.students.forEach(s => { s.profile = Object.assign({}, A.DEFAULT_PROFILE, s.profile); s.current = null; });   // settings added later get their default; sittings from older versions are dropped
   A.save();
   A.cur = () => A.db.students.find(s => s.id === A.route.student);
