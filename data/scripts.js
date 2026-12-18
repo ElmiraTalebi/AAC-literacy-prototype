@@ -4,6 +4,8 @@
      speak  what the computer voice asks. {spoken} is a single sound as the voice says it (see AAC.SOUNDSAY in data/books.js).
             A computer voice is not exact for single sounds, so the teacher can always say the line in the dark bar instead.
      script what the teacher says when the question pops up, then a short tip
+     named  true = after the question, each choice is named aloud while its tile lights up (as ATLAS-PA does)
+     prompt "target" = the thing the question is about is shown as a picture next to the choices (as PALS and ATLAS-PA do)
      ex     the example shown on the Assess page */
 window.AAC = window.AAC || {};
 
@@ -23,18 +25,18 @@ AAC.TASKS = {
   word: { name: "Word reading", short: "Words", prompt: "text", ex: "A written word. \u201cWhich one is it?\u201d",
     speak: "Read the word. Which one is it?",
     script: "\"Read the word. Which one is it?\" Do not read the word aloud and do not name the three choices." },
-  rhyme: { name: "Rhyming", short: "Rhyme", prompt: "teacher", ex: "\u201cWhich one rhymes with sat?\u201d",
-    speak: "{names}. Which one rhymes with, {word}?",
-    script: "\"Which one rhymes with {word}?\" First name the three things: {names}." },
-  first: { name: "First sounds", short: "First", prompt: "teacher", ex: "\u201cWhich one starts with /k/?\u201d",
-    speak: "{names}. Which one starts with, {spoken}?",
-    script: "\"Which one starts with {sound}?\" First name the three things: {names}." },
-  final: { name: "Last sounds", short: "Last", prompt: "teacher", ex: "\u201cWhich one ends with /t/?\u201d",
-    speak: "{names}. Which one ends with, {spoken}?",
-    script: "\"Which one ends with {sound}?\" First name the three things: {names}." },
-  blend: { name: "Blending sounds", short: "Blend", prompt: "teacher", ex: "\u201c/k/ /a/ /t/. What word did you hear?\u201d",
-    speak: "{names}. Listen. {spoken}. What word did you hear?",
-    script: "\"Listen: {sounds}. What word did you hear?\" First name the three things: {names}. Leave a short gap between the sounds." }
+  rhyme: { name: "Rhyming", short: "Rhyme", prompt: "teacher", named: true, ex: "\u201cWhich one rhymes with sat?\u201d",
+    speak: "Which one rhymes with, {word}?",
+    script: "\"Which one rhymes with {word}?\" Then name the three things: {names}." },
+  first: { name: "First sounds", short: "First", prompt: "target", named: true, ex: "\u201cWhich one starts with the same sound as cat?\u201d",
+    speak: "Which one starts with the same sound as, {key}?",
+    script: "\"Which one starts with the same sound as {key}?\" Then name the three things: {names}." },
+  final: { name: "Last sounds", short: "Last", prompt: "target", named: true, ex: "\u201cWhich one ends with the same sound as cat?\u201d",
+    speak: "Which one ends with the same sound as, {key}?",
+    script: "\"Which one ends with the same sound as {key}?\" Then name the three things: {names}." },
+  blend: { name: "Blending sounds", short: "Blend", prompt: "teacher", named: true, ex: "\u201c/k/ /a/ /t/. What word did you hear?\u201d",
+    speak: "Listen. {spoken}. What word did you hear?",
+    script: "\"Listen: {sounds}. What word did you hear?\" Then name the three things: {names}. Say the sounds slowly, one after the other." }
 };
 
 /* Short teacher help. */

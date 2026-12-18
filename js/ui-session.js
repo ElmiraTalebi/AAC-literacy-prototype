@@ -91,7 +91,7 @@
     /* how much of the picture the story has shown so far: the beginning builds it up bit by bit */
     const levelNow = () => { const st2 = S.step(st); if (!st2 || st2.kind === "cover") return 0; const pg = st2.kind === "page" ? book.pages[st2.page] : null; return pg && pg.show != null ? pg.show : 4; };
     const stageSvg = (walk, newBalloon) => { const st2 = S.step(st), lv = levelNow(), grew = ui.level != null && lv > ui.level && p.animations; ui.level = lv;
-      return h("div", { class: "scene", html: A.journey(book, posNow(), !!walk && p.animations, { level: lv, newLevel: grew ? lv : null, balloons: c.extras, newBalloon: !!newBalloon, spot: st2 && hasQ(st2) && ui.answeredAt !== c.i }), role: "img", "aria-label": "Story picture" }); };
+      return h("div", { class: "scene", html: A.journey(book, posNow(), !!walk && p.animations, { level: lv, newLevel: grew ? lv : null, balloons: c.extras, newBalloon: !!newBalloon, thing: !!(st2 && hasQ(st2) && ui.answeredAt !== c.i), newThing: !!(st2 && hasQ(st2) && ui.thingAt !== c.i && p.animations && !ui.asking) }), role: "img", "aria-label": "Story picture" }); };
     /* what the voice says when Pip picks something up, so the child hears what he is doing */
     const told = thing => { const T = J.said || {}; return (T[thing] || T.any || "").replace("{thing}", thing); };
     function cover() {
@@ -109,7 +109,7 @@
       if (storyOn()) {
         /* one continuous scene: only Pip's place on the path changes */
         const pos = posNow(), walk = ui.lastPos != null && pos > ui.lastPos && !still; ui.lastPos = Math.max(ui.lastPos || 0, pos);
-        const scene = stageSvg(walk);
+        const scene = stageSvg(walk); ui.thingAt = c.i;
         if (!asking) {
           scene.addEventListener("click", e => {                 // touching a picture makes it jump
             const g = e.target.closest ? e.target.closest(".tp") : null; if (!g || !p.animations) return;
@@ -143,7 +143,8 @@
       if (!ui.t0) ui.t0 = performance.now();
       const T = A.TASKS[item.task], echo = item.page !== step.page, lead = echo ? "Remember the " + item.key + "? " : "";
       const say = () => { A.audio.speak(lead + A.fill(T.speak, item)); };
-      if (T.speak && !ui.reveal) speakOnce("q" + c.i + item.id, lead + A.fill(T.speak, item));
+      const firstAsk = !ui.said["q" + c.i + item.id];
+      const asked = T.speak && !ui.reveal ? speakOnce("q" + c.i + item.id, lead + A.fill(T.speak, item)) : null;
       const row = h("div", { class: "choices n" + choices.length });
       const pos = choices.length === 3 ? ["Left", "Middle", "Right"] : choices.length === 2 ? ["Left", "Right"] : choices.map((_, i) => "Choice " + (i + 1));
       choices.forEach((ch, idx) => {
@@ -157,11 +158,17 @@
       });
       const letters = item.task === "naming" || item.task === "sound";
       const prompt = letters ? h("button", { class: "keycard", "aria-label": "The word " + item.key + ". Hear the question again", onclick: say }, A.pic(item.key), h("span", { class: "keyword" }, item.key), p.voice ? h("span", { class: "keyspk", html: ICON.speaker }) : null)
+        : T.prompt === "target" ? h("button", { class: "keycard nolabel", "aria-label": item.key + ". Hear the question again", onclick: say }, A.pic(item.key), p.voice ? h("span", { class: "keyspk", html: ICON.speaker }) : null)
         : T.prompt === "text" ? h("div", { class: "readword" }, item.text)
         : T.speak && p.voice ? h("button", { class: "speakbtn", "aria-label": "Hear the question again", html: ICON.speaker, onclick: say })
         : h("div", { class: "listen", html: ICON.ear, role: "img", "aria-label": "Listen to your teacher" });
       const panel = h("div", { class: "askpanel" }, h("div", { class: "prompt" }, prompt), row);
       if (step.phase === "practice") panel.append(h("span", { class: "turn" }, h("b", null, "Practice page"), h("span", null, "not scored")));
+      if (asked && firstAsk && T.named && p.voice) {            // then each choice is named while its tile lights up
+        const flow = ui.flow, cells = Array.from(row.children);
+        const live = () => flow === ui.flow && !ui.locked && ui.asking;
+        asked.then(async () => { for (const cell of cells) { if (!live()) break; cell.classList.add("naming"); await A.audio.speak(cell.getAttribute("data-v")); cell.classList.remove("naming"); await wait(250); } });
+      }
       const sw = wire(step, item, row);
       if (sw) panel.addEventListener("pointerdown", e => { if (!e.target.closest(".speakbtn,.keycard")) sw(); });
       el.append(panel);
@@ -195,7 +202,7 @@
       /* the reward moves the story on: a star flies to Pip, and he walks one stone closer to the party, picking up what waits there */
       const target = root.querySelector('.scene [data-pic="dog"]');
       if (withSticker === "balloon") {
-        const barn = root.querySelector('.scene [data-pic="barn"]'); if (!barn) return said;
+        const barn = root.querySelector('.scene [data-pic="wagon"]'); if (!barn) return said;
         const fl = h("span", { class: "flysticker flyballoon", "aria-hidden": "true" });
         fl.style.left = (r.left + r.width / 2 - 30) + "px"; fl.style.top = (r.top + r.height / 2 - 40) + "px"; document.body.append(fl);
         const b2 = barn.getBoundingClientRect();

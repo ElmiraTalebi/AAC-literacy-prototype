@@ -3,8 +3,9 @@
    After a sentence, a question pops up. The teacher chooses which skills are asked.
 
    THE STORY HAS A GOAL, AND THE ANSWERS MOVE IT FORWARD. Pip is on his way to Pig's birthday party at the barn.
-   A path of stepping stones leads there. Every answer (right or wrong) gives Pip a star, and he walks to the next stone.
-   On the way he picks up what lies on the stones: a friend, and presents for Pig. The child can always see how far it still is.
+   The picture stays calm: Pip and his wagon, and ONE thing ahead of him on the road, the thing the sentence is about.
+   Every answer (right or wrong) gives Pip a star: the road rolls by, he reaches the thing and it goes into the wagon.
+   The row at the top shows how far it still is to the party.
      journey.said   what the voice says when Pip picks up a thing. {thing} is its name. Things with their own line are listed by name.
      journey.gifts  what waits on each stone, in order (null = nothing). "cat" joins the walk, "hat" goes on Pip's head,
                     everything else goes into the wagon.
@@ -18,8 +19,8 @@
                  naming  letters. "Can you find the letter c?"
                  sound   letters. "Which letter says /k/?"
                  rhyme   pictures; extra = the word the teacher says. "Which one rhymes with see?"
-                 first   pictures; extra = the sound. "Which one starts with /k/?"
-                 final   pictures; extra = the sound. "Which one ends with /t/?"
+                 first   pictures. "Which one starts with the same sound as cat?" The answer is another thing with that first sound (cup).
+                 final   pictures. "Which one ends with the same sound as cat?" The answer is another thing with that last sound (tent).
                  blend   pictures; extra = the sounds. "Listen: /k/ /a/ /t/. What word did you hear?"
                  word    pictures; the correct answer is also the written word shown.
    For the sound skills the choices are pictures, never written words, so reading is not needed.
@@ -29,49 +30,49 @@ window.AAC = window.AAC || {};
 AAC.BOOKS = [
   { id: "farm", title: "Pip and the birthday party", hero: "dog", bg: "farm",
     journey: { gifts: ["cat", "map", "ball", "cup", "hat", "pan", "jam", "star"], goal: "Happy birthday, Pig!",
-      said: { any: "Pip gets the {thing} for Pig!", cat: "The cat hops in the wagon!", hat: "Pip puts on the hat!", star: "Pip gets the star. He is at the party!", balloon: "A balloon for the party!" } },
+      said: { any: "Pip gets the {thing} for Pig!", cat: "The cat hops in the wagon!", hat: "Pip puts on the hat!", star: "Pip gets the star. He is at the party!", balloon: "A balloon for the wagon!" } },
     pages: [
     /* The beginning: who Pip is, what he wants, and how he will get there. No questions yet. The picture is built up bit by bit:
-       show 0 = only Pip, 1 = the barn and Pig, 2 = the party flags and balloons, 3 = the wagon, 4 = the path with the presents. */
+       show 0 = only Pip, 1 = Pig, 2 = the party at the barn, 3 = the wagon, 4 = Pip is on the road (the party is out of sight until he arrives). */
     { t: "This is Pip.", show: 0 },
-    { t: "Pig is his best friend.", show: 1 },
+    { t: "This is his friend, Pig.", show: 1 },
     { t: "Today is Pig's birthday party!", show: 2 },
     { t: "Pip has a wagon for presents.", show: 3 },
-    { t: "The presents are on the path.", show: 4 },
-    { t: "Let's help Pip get to the party!", show: 4 },
+    { t: "The party is far away.", show: 4 },
+    { t: "Let's help Pip find presents!", show: 4 },
     { t: "Pip is a happy dog.", key: "dog", practice: true, q: {
-        naming: ["d", "b", "q"], sound: ["d", "t", "g"], rhyme: ["dog", "pig", "sun", "log"], first: ["dog", "sun", "hat", "d"],
-        final: ["dog", "sun", "hat", "g"], blend: ["dog", "pig", "sun", "d o g"], word: ["dog", "pig", "sun"] } },
+        naming: ["d", "b", "q"], sound: ["d", "t", "g"], rhyme: ["dog", "pig", "sun", "log"], first: ["drum", "cat", "sun"],
+        final: ["pig", "drum", "sun"], blend: ["dog", "pig", "sun", "d o g"], word: ["dog", "pig", "sun"] } },
     { t: "Pig waits at the barn.", key: "pig", practice: true, q: {
-        naming: ["p", "q", "b"], sound: ["p", "b", "t"], rhyme: ["pig", "dog", "hat", "big"], first: ["pig", "cat", "sun", "p"],
-        final: ["pig", "cat", "sun", "g"], blend: ["pig", "pan", "dog", "p i g"], word: ["pig", "pan", "dog"] } },
+        naming: ["p", "q", "b"], sound: ["p", "b", "t"], rhyme: ["pig", "dog", "hat", "big"], first: ["pan", "dog", "hat"],
+        final: ["dog", "pan", "hat"], blend: ["pig", "pan", "dog", "p i g"], word: ["pig", "pan", "dog"] } },
     { t: "The sun is up. Let's go!", key: "sun", practice: true, q: {
-        naming: ["s", "z", "a"], sound: ["s", "z", "f"], rhyme: ["sun", "cat", "map", "run"], first: ["sun", "dog", "map", "s"],
-        final: ["sun", "dog", "map", "n"], blend: ["sun", "cup", "fish", "s u n"], word: ["sun", "cup", "fish"] } },
+        naming: ["s", "z", "a"], sound: ["s", "z", "f"], rhyme: ["sun", "cat", "map", "run"], first: ["star", "cat", "map"],
+        final: ["pan", "star", "cat"], blend: ["sun", "cup", "fish", "s u n"], word: ["sun", "cup", "fish"] } },
     { t: "A cat sat on the path.", key: "cat", q: {
-        naming: ["c", "e", "o"], sound: ["c", "g", "t"], rhyme: ["cat", "dog", "sun", "sat"], first: ["cat", "sun", "map", "k"],
-        final: ["cat", "dog", "sun", "t"], blend: ["cat", "cup", "hat", "k a t"], word: ["cat", "cup", "hat"] } },
+        naming: ["c", "e", "o"], sound: ["c", "g", "t"], rhyme: ["cat", "dog", "sun", "sat"], first: ["cup", "tent", "map"],
+        final: ["tent", "cup", "dog"], blend: ["cat", "cup", "hat", "k a t"], word: ["cat", "cup", "hat"] } },
     { t: "The cat can tap the map.", key: "map", q: {
-        naming: ["m", "n", "w"], sound: ["m", "n", "s"], rhyme: ["map", "pan", "ball", "tap"], first: ["map", "pig", "hat", "m"],
-        final: ["map", "pan", "pig", "p"], blend: ["map", "pan", "cat", "m a p"], word: ["map", "pan", "cat"] } },
+        naming: ["m", "n", "w"], sound: ["m", "n", "s"], rhyme: ["map", "pan", "ball", "tap"], first: ["moon", "pig", "hat"],
+        final: ["cup", "moon", "hat"], blend: ["map", "pan", "cat", "m a p"], word: ["map", "pan", "cat"] } },
     { t: "They find a small ball.", key: "ball", q: {
-        naming: ["b", "d", "p"], sound: ["b", "p", "d"], rhyme: ["ball", "map", "cup", "small"], first: ["ball", "dog", "cup", "b"],
-        final: ["ball", "pan", "fish", "l"], blend: ["ball", "pan", "pig", "b a l"], word: ["ball", "pan", "pig"] } },
+        naming: ["b", "d", "p"], sound: ["b", "p", "d"], rhyme: ["ball", "map", "cup", "small"], first: ["box", "dog", "hat"],
+        final: ["bell", "box", "sun"], blend: ["ball", "pan", "pig", "b a l"], word: ["ball", "pan", "pig"] } },
     { t: "Pip fills a cup up.", key: "cup", q: {
-        naming: ["u", "n", "v"], sound: ["u", "o", "a"], rhyme: ["cup", "cat", "pan", "up"], first: ["cup", "pan", "hat", "k"],
-        final: ["cup", "cat", "sun", "p"], blend: ["cup", "cat", "pan", "k u p"], word: ["cup", "cat", "pan"] } },
+        naming: ["u", "n", "v"], sound: ["u", "o", "a"], rhyme: ["cup", "cat", "pan", "up"], first: ["cat", "pan", "sun"],
+        final: ["map", "cat", "sun"], blend: ["cup", "cat", "pan", "k u p"], word: ["cup", "cat", "pan"] } },
     { t: "Pip has a hat. Thanks, cat!", key: "hat", q: {
-        naming: ["h", "n", "k"], sound: ["h", "w", "f"], rhyme: ["hat", "ball", "jam", "cat"], first: ["hat", "jam", "sun", "h"],
-        final: ["hat", "dog", "jam", "t"], blend: ["hat", "cat", "jam", "h a t"], word: ["hat", "cat", "jam"] } },
+        naming: ["h", "n", "k"], sound: ["h", "w", "f"], rhyme: ["hat", "ball", "jam", "cat"], first: ["heart", "tent", "pig"],
+        final: ["jet", "heart", "pig"], blend: ["hat", "cat", "jam", "h a t"], word: ["hat", "cat", "jam"] } },
     { t: "They can take a pan.", key: "pan", q: {
-        naming: ["n", "h", "m"], sound: ["n", "m", "d"], rhyme: ["pan", "pig", "cup", "can"], first: ["pan", "cat", "ball", "p"],
-        final: ["pan", "map", "pig", "n"], blend: ["pan", "pig", "map", "p a n"], word: ["pan", "pig", "map"] } },
+        naming: ["n", "h", "m"], sound: ["n", "m", "d"], rhyme: ["pan", "pig", "cup", "can"], first: ["pig", "hat", "ball"],
+        final: ["sun", "pig", "ball"], blend: ["pan", "pig", "map", "p a n"], word: ["pan", "pig", "map"] } },
     { t: "Ham and jam for Pig!", key: "jam", q: {
-        naming: ["j", "i", "g"], sound: ["j", "z", "d"], rhyme: ["jam", "map", "star", "ham"], first: ["jam", "map", "dog", "j"],
-        final: ["jam", "cat", "ball", "m"], blend: ["jam", "map", "cup", "j a m"], word: ["jam", "map", "cup"] } },
+        naming: ["j", "i", "g"], sound: ["j", "z", "d"], rhyme: ["jam", "map", "star", "ham"], first: ["jet", "map", "dog"],
+        final: ["drum", "jet", "cat"], blend: ["jam", "map", "cup", "j a m"], word: ["jam", "map", "cup"] } },
     { t: "Not far now! A star!", key: "star", q: {
-        naming: ["s", "z", "c"], sound: ["s", "z", "f"], rhyme: ["star", "sun", "hat", "far"], first: ["star", "hat", "pig", "s"],
-        final: ["star", "sun", "hat", "r"], blend: ["star", "sun", "hat", "s t ar"], word: ["star", "sun", "hat"] } },
+        naming: ["s", "z", "c"], sound: ["s", "z", "f"], rhyme: ["star", "sun", "hat", "far"], first: ["sun", "rock", "hat"],
+        final: ["car", "sun", "pig"], blend: ["star", "sun", "hat", "s t ar"], word: ["star", "sun", "hat"] } },
     { t: "Happy birthday, Pig!" }
   ]}
 ];

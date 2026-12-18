@@ -55,10 +55,8 @@
         if (PICQ[task]) item.choiceType = "pic";
         if (task === "naming") item.say = A.LETTERNAME[q[0]];
         if (task === "sound") item.spoken = A.SOUNDSAY[q[0]] || q[0];
-        if (task === "first" || task === "final") item.spoken = A.SOUNDSAY[q[3]] || q[3];
         if (task === "blend") item.spoken = q[3].split(" ").map(function (x) { return A.SOUNDSAY[x] || x; }).join(". ");
         if (task === "rhyme") item.word = q[3];
-        if (task === "first" || task === "final") item.snd = q[3];
         if (task === "blend") item.sounds = q[3].split(" ").map(function (x) { return "/" + x + "/"; }).join(" ");
         if (task === "word") item.text = q[0];
         (pg.practice ? A.PRACTICE : A.ITEMS).push(item);

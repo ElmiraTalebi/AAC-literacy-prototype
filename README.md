@@ -21,9 +21,9 @@ There is **one story on one screen** (`data/books.js`). It plays by itself, one 
 
 1. The teacher ticks the skills to ask about: **one skill, or several mixed**. With several, they take turns from sentence to sentence. The default is letter names and letter sounds going back and forth: each letter is asked one way in its own sentence and the other way two sentences later ("Remember the cat?"). The skills can be changed during the story.
 2. The teacher sits next to the student and presses **Start the story**. The story begins without questions: it shows who Pip is, that it is Pig's birthday, the wagon, and the path with the presents, one thing at a time.
-3. Every sentence is about one thing Pip meets on the path (a cat, a map, a ball). That word is marked in the sentence and the thing lights up. Then a question about that same word pops up under the picture, with three choices; for letter questions the word and its picture are shown next to them. The story waits for the answer.
+3. The picture stays calm: Pip and his wagon, and **one thing ahead on the road**, the thing the sentence is about (a cat, a map, a ball). A question about that same thing pops up under the picture, with three choices. While a question is up, nothing in the picture moves.
 4. The first 3 questions are **practice**: a hand shows the answer. The teacher then chooses: start the questions, practise again, or stop for today.
-5. Every answer, right or wrong, takes Pip one stone closer to the party, and he picks up the very thing the question was about. A "Remember the ...?" answer adds a balloon to the party. Then the story goes on by itself.
+5. Every answer, right or wrong, makes the road roll by: Pip reaches the thing and it goes into the wagon. A "Remember the ...?" answer ties a balloon to the wagon. Then the story goes on by itself. The party appears when Pip arrives.
 6. **Pause** holds the story at any moment (the student can still touch the pictures). **Stop** ends for today and keeps every answer.
 7. Other teacher controls: **With help**, **Unclear**, **No response** (shows the answer, saved as no response), **Skip**, **Fix** (the first answer is kept).
 8. Buttons work with one quick tap. An optional **child lock** (off by default) makes teacher buttons need a half-second hold.
@@ -70,6 +70,20 @@ Practice pages are never scored. Results are descriptive counts, not validated s
 | Single sounds (letter sounds, first and last sounds, blending) | Asked by the computer voice with stand-in spellings ("buh", "sss"), or said by the teacher from the script. Recorded audio is not included |
 | Segmenting sounds, moving on to harder skills automatically | Not built |
 | Eye-gaze hardware | Not integrated. A gaze device that moves the pointer works with dwell |
+
+## How each question is asked, and which existing tools it follows
+
+| Skill | How it is asked here | Follows |
+|---|---|---|
+| Letter names | The name is said; choose 1 of 3 letters | Andrea (7 and 15 Dec) |
+| Letter sounds | The sound is said; choose 1 of 3 letters | Light and McNaughton's letter-sound task (theirs has 4 choices) |
+| Rhyming | "Which one rhymes with sat?" 3 pictures, each named aloud | PALS-K, ATLAS-PA |
+| First sounds | "Which one starts with the same sound as cat?" The cat is shown; 3 pictures, each named | CTOPP-2 Sound Matching, PALS-K, ROAR |
+| Last sounds | "Which one ends with the same sound as cat?" Same layout | CTOPP-2 Sound Matching, ROAR |
+| Blending | The sounds are said one by one; choose the picture | CTOPP-2 Blending Words (spoken answer there), Light and McNaughton (picture answer) |
+| Word reading | A written word; choose its picture, not named aloud | Light and McNaughton's single-word decoding task |
+
+From ATLAS-PA: the choices are named one at a time while each lights up, nothing else moves while a question is up, practice comes with corrective feedback, and no speech is needed.
 
 ## Moving to a real backend later
 
