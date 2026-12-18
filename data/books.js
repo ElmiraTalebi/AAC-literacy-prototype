@@ -60,7 +60,7 @@ AAC.BOOKS = [
         naming: ["j", "i", "g"], sound: ["j", "z", "d"], rhyme: ["jam", "map", "star", "ham"], first: ["jam", "map", "dog", "j"],
         final: ["jam", "cat", "ball", "m"], blend: ["jam", "map", "cup", "j a m"], word: ["jam", "map", "cup"] } },
     { t: "Not far now! A star!", key: "star", q: {
-        naming: ["r", "n", "v"], sound: ["r", "l", "w"], rhyme: ["star", "sun", "hat", "far"], first: ["star", "hat", "pig", "s"],
+        naming: ["s", "z", "c"], sound: ["s", "z", "f"], rhyme: ["star", "sun", "hat", "far"], first: ["star", "hat", "pig", "s"],
         final: ["star", "sun", "hat", "r"], blend: ["star", "sun", "hat", "s t ar"], word: ["star", "sun", "hat"] } },
     { t: "Happy birthday, Pig!" }
   ]}

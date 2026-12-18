@@ -89,7 +89,8 @@ AAC.scene = function (page, stage, before, apples) {
 /* THE JOURNEY PICTURE for a story with a goal (see data/books.js).
    pos   how many stones Pip has reached (0 = at the start, gifts.length = at the party)
    walk  true when Pip has just moved one stone: he hops over from the stone before, and what he picked up pops in. */
-AAC.journey = function (book, pos, walk) {
+AAC.journey = function (book, pos, walk, opts) {
+  opts = opts || {};
   const J = book.journey, n = J.gifts.length, P = AAC.PICS, B = AAC.BODY;
   pos = Math.max(0, Math.min(n, pos));
   const sx = i => 40 + i * 14.5, GY = 104, X0 = 24;                    // where the stones are
@@ -103,13 +104,17 @@ AAC.journey = function (book, pos, walk) {
   s += put("barn", 152, 26, 58)
     + '<path d="M150 44q30 10 62 0" fill="none" stroke="#5a3d25" stroke-width=".8"/>' + [0, 1, 2, 3, 4, 5].map(k => '<path d="M' + (156 + k * 9) + " " + (46.5 + Math.sin((k + 0.5) / 6 * Math.PI) * 3.6) + 'l6 0l-3 7z" fill="' + ["#ffc233", "#ff7a59", "#5b4bdb", "#2f9e6e", "#2b8fc4", "#c2579b"][k] + '"/>').join("")
     + '<g class="balloon2"><path d="M204 60v22" stroke="#5a3d25" stroke-width=".7"/><ellipse cx="204" cy="52" rx="6" ry="8" fill="#ff7a59"/></g><g class="balloon2 b2"><path d="M212 64v18" stroke="#5a3d25" stroke-width=".7"/><ellipse cx="212" cy="57" rx="5.5" ry="7.5" fill="#5b4bdb"/></g>'
+    + Array.from({ length: Math.min(opts.balloons || 0, 10) }, (_, k) => { const x = 150 + (k % 5) * 7.5 + (k > 4 ? 3 : 0), y = k > 4 ? 30 : 37, col = ["#ffc233", "#2f9e6e", "#2b8fc4", "#c2579b", "#ff7a59"][k % 5];
+        return '<g class="balloon2 ' + (k % 2 ? "b2" : "") + (opts.newBalloon && k === opts.balloons - 1 ? " newballoon" : "") + '"><path d="M' + x + " " + (y + 7) + "V" + (y + 20) + '" stroke="#5a3d25" stroke-width=".6"/><ellipse cx="' + x + '" cy="' + y + '" rx="4.6" ry="6.4" fill="' + col + '"/></g>'; }).join("")
     + put("pig", 176, 64, 28, pos >= n ? "boing" : "", true);
   /* the path: a stone for every answer. Stones already reached are gold; the next one glows */
   s += '<path d="M' + X0 + " " + (GY + 1) + "H" + (sx(n - 1) + 14) + '" stroke="#e7d9a8" stroke-width="9" stroke-linecap="round" opacity=".9"/>';
   for (let i = 0; i < n; i++)
     s += '<ellipse class="stone' + (i < pos ? " done" : i === pos ? " next" : "") + '" cx="' + sx(i) + '" cy="' + (GY + 1) + '" rx="6" ry="2.6"/>';
   /* what still waits on the stones ahead */
-  J.gifts.forEach((g, i) => { if (!g || i < pos) return; s += g === "cat" ? put("cat", sx(i) - 9, GY - 26, 18, "", true) : put(g, sx(i) - 7, GY - 16, 14, "waiting"); });
+  J.gifts.forEach((g, i) => { if (!g || i < pos) return;
+    if (opts.spot && i === pos) s += '<circle class="spot" cx="' + sx(i) + '" cy="' + (GY - 9) + '" r="12"/>';      // the thing this sentence is about
+    s += g === "cat" ? put("cat", sx(i) - 9, GY - 26, 18, "", true) : put(g, sx(i) - 7, GY - 16, 14, "waiting"); });
   /* Pip, the friends who walk with him, and the wagon with the presents */
   const got = J.gifts.slice(0, pos), X = pos === 0 ? X0 : sx(pos - 1), newest = walk ? J.gifts[pos - 1] : null;
   const fresh = g => (g === newest ? "newgift" : "");

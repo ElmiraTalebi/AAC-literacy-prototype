@@ -108,7 +108,7 @@
   };
 
   /* ---------- Assess: one story. The teacher ticks the skills to ask about (one or several) and starts it. ---------- */
-  let picked = ["naming"];
+  let picked = ["naming", "sound"];
   A.views.menu = function (root) {
     const st = A.cur();
     if (!st) { A.go("home"); return; }
@@ -128,7 +128,7 @@
             h("button", { class: "btn primary big", disabled: !picked.length || !leftAll,
               onclick: () => { S.start(st, book.id, { skills: picked, format: format, fresh: fresh }); A.go("session"); } },
               !picked.length ? "Tick at least one skill" : !leftAll ? "Everything ticked is answered" : "Start the story"),
-            h("p", { class: "meta" }, picked.length > 1 ? picked.length + " skills ticked: they take turns from sentence to sentence." : "One skill for the whole story. Tick more to mix skills."))),
+            h("p", { class: "meta" }, picked.indexOf("naming") >= 0 && picked.indexOf("sound") >= 0 ? "Letter names and letter sounds go back and forth: each letter is asked one way, and the other way two sentences later." + (picked.length > 2 ? " The other ticked skills take turns with them." : "") : picked.length > 1 ? picked.length + " skills ticked: they take turns from sentence to sentence." : "One skill for the whole story. Tick more to mix skills."))),
         (function () {
           const r = A.round(st);
           if (!Object.keys(r.results).length) return null;

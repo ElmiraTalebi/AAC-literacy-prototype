@@ -18,31 +18,48 @@
   };
 
   /* Build the steps of one sitting: the title, the practice sentences, a check with the teacher, the story, the end.
-     opts.skills = the skills the teacher chose. With more than one, they take turns from sentence to sentence. */
+     opts.skills = the skills the teacher chose. With more than one, they take turns from sentence to sentence.
+
+     Each step has a queue of questions (step.queue). Usually one: the chosen skill, about the word in that sentence.
+     When both letter names and letter sounds are chosen, every letter is asked both ways, as Andrea described:
+     first one way in its own sentence, then the other way two sentences later ("Remember the cat? ..."). */
   S.plan = function (st) {
-    const c = st.current; let k = 0, t = 0;
-    c.steps.forEach((s, idx) => {
-      if (s.kind !== "page" || !s.phase || idx < c.i) return;
-      if (s.phase === "practice") { s.skill = c.skills[t++ % c.skills.length]; return; }
-      for (let n = 0; n < c.skills.length; n++) {                 // the next chosen skill that this sentence has not been asked yet
-        const sk = c.skills[(k + n) % c.skills.length], item = A.itemFor(sk, s.page);
-        if (item && !c.done[item.id] && (c.redo || !A.round(st).results[item.id])) { s.skill = sk; k += n + 1; return; }
+    const c = st.current, r = A.round(st); let k = 0, t = 0;
+    const open = item => item && !c.done[item.id] && (c.redo || !r.results[item.id]);
+    const both = c.skills.indexOf("naming") >= 0 && c.skills.indexOf("sound") >= 0;
+    const story = c.steps.filter(s => s.kind === "page" && s.phase === "test");
+    story.forEach((s, n) => {
+      if (c.steps.indexOf(s) < c.from) return;
+      s.queue = [];
+      if (!s.last) {
+        for (let m = 0; m < c.skills.length; m++) {               // the next chosen skill that this sentence has not been asked yet
+          const sk = c.skills[(k + m) % c.skills.length], item = A.itemFor(sk, s.page);
+          if (open(item)) { s.queue.push(item.id); s.first = sk; k += m + 1; break; }
+        }
+        if (!s.queue.length) s.first = null;
       }
-      s.skill = null;
+      if (both) (s.last ? [n - 2, n - 1] : [n - 2]).forEach(b => {      // the same letter the other way, a little later
+        const prev = story[b]; if (!prev || prev.last) return;
+        const other = prev.first === "naming" ? "sound" : prev.first === "sound" ? "naming" : null;
+        const item = other && A.itemFor(other, prev.page);
+        if (open(item)) { s.queue.push(item.id); c.echo[item.id] = true; }
+      });
     });
+    c.steps.forEach((s, idx) => { if (s.phase === "practice" && idx >= c.from) s.queue = [A.itemFor(c.skills[t++ % c.skills.length], s.page).id]; });
   };
   S.start = function (st, bookId, opts) {
     opts = opts || {};
     const book = S.book(bookId);
     const steps = [{ kind: "cover" }];
     book.pages.forEach((pg, n) => {
-      steps.push({ kind: "page", page: n, phase: pg.practice ? "practice" : pg.q ? "test" : "" });
+      const last = n === book.pages.length - 1;
+      steps.push({ kind: "page", page: n, phase: pg.practice ? "practice" : "test", last: last && !pg.q });
       if (pg.practice && !(book.pages[n + 1] || {}).practice) steps.push({ kind: "check" });
     });
     steps.push({ kind: "end" });
     const skills = (opts.skills && opts.skills.length ? opts.skills : ["naming"]).slice();
     st.current = {
-      book: bookId, skills: skills, used: [], redo: !!opts.fresh, done: {}, steps: steps, i: 0, startedAt: new Date().toISOString(),
+      book: bookId, skills: skills, used: [], redo: !!opts.fresh, done: {}, echo: {}, extras: 0, from: 0, steps: steps, i: 0, startedAt: new Date().toISOString(),
       format: opts.format || "screen", choices: A.SETTINGS.choices, mode: null, fresh: !!opts.fresh,
       warmup: [], lastItem: null, scored: 0, stickers: 0
     };
@@ -51,17 +68,15 @@
     return st.current;
   };
   /* The teacher changes the skills in the middle of the story: the sentences still to come are planned again. */
-  S.setSkills = function (st, skills) { const c = st.current; if (!skills.length) return; c.skills = skills.slice(); const i = c.i; c.i = i + 1; S.plan(st); c.i = i; A.save(); };
+  S.setSkills = function (st, skills) { const c = st.current; if (!skills.length) return; c.skills = skills.slice(); c.from = c.i + 1; S.plan(st); A.save(); };
 
-  /* The question after this sentence, or null if there is none. */
+  /* The next question of this step, or null if there is none (left). */
   S.item = function (step, st) {
     st = st || A.cur();
     const c = st.current;
-    if (!c || !step || step.kind !== "page" || !step.phase || !step.skill) return null;
-    const item = A.itemFor(step.skill, step.page);
-    if (!item) return null;
-    if (step.phase === "test" && c.done[item.id]) return null;
-    return item;
+    if (!c || !step || step.kind !== "page" || !step.queue) return null;
+    const id = step.queue.find(x => step.phase === "practice" || !c.done[x]);
+    return id ? A.itemById(id) : null;
   };
   S.step = st => st.current.steps[st.current.i];
   /* With the story switched off (or the plain display on), only the pages with a question are shown. */
@@ -74,7 +89,7 @@
   };
   S.skipInitial = function (st) { const c = st.current; while (skip(st, c.steps[c.i])) c.i++; };
   S.teachAgain = function (st) { const c = st.current; c.i = c.steps.findIndex(s => s.phase === "practice"); A.save(); };
-  S.skipTest = function (st) { const c = st.current; S.step(st).skill = null; A.save(); };
+  S.skipTest = function (st) { const c = st.current, it = S.item(S.step(st), st); if (it) c.done[it.id] = true; A.save(); };
   S.progress = function (st) {
     const c = st.current;
     const leftNow = c.steps.slice(c.i).filter(s => s.phase === "test" && S.item(s, st)).length;
@@ -96,6 +111,7 @@
     if (special) { rec.status = chosen; rec.chosen = null; }
     else { rec.status = correct ? (meta.assist ? "support" : "independent") : "notyet"; rec.chosen = chosen; }
     c.done[item.id] = true; c.scored++; c.stickers++; c.lastItem = item.id;
+    if (item.page !== step.page) c.extras++;                     // a "remember the ...?" question: it earns a balloon for the party
     if (c.used.indexOf(item.task) < 0) c.used.push(item.task);
     A.save();
     return { correct: correct };
