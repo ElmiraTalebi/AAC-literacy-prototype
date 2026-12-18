@@ -7,6 +7,7 @@ AAC.BOOKS.forEach(b => b.pages.forEach((p, n) => {
   const fail = m => { bad++; console.log(b.id + " page " + (n + 1) + ": " + m); };
   if (p.t.split(/\s+/).length > 7) fail("more than 7 words");
   if (!p.q) return;
+  if (!p.key) fail('no key word');
   SKILLS.forEach(s => {
     const q = p.q[s]; if (!q) return fail("no question for " + s);
     if (new Set(q.slice(0, 3)).size < 3) fail(s + ": the three choices must differ");

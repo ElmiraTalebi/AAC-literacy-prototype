@@ -53,7 +53,7 @@
     const steps = [{ kind: "cover" }];
     book.pages.forEach((pg, n) => {
       const last = n === book.pages.length - 1;
-      steps.push({ kind: "page", page: n, phase: pg.practice ? "practice" : "test", last: last && !pg.q });
+      steps.push({ kind: "page", page: n, phase: pg.practice ? "practice" : (pg.q || last) ? "test" : "intro", last: last && !pg.q });
       if (pg.practice && !(book.pages[n + 1] || {}).practice) steps.push({ kind: "check" });
     });
     steps.push({ kind: "end" });

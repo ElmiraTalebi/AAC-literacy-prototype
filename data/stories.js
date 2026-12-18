@@ -91,9 +91,10 @@ AAC.scene = function (page, stage, before, apples) {
    walk  true when Pip has just moved one stone: he hops over from the stone before, and what he picked up pops in. */
 AAC.journey = function (book, pos, walk, opts) {
   opts = opts || {};
+  const level = opts.level == null ? 4 : opts.level, isNew = l => (opts.newLevel === l ? " arrive" : "");   // how much of the picture the story has shown so far
   const J = book.journey, n = J.gifts.length, P = AAC.PICS, B = AAC.BODY;
   pos = Math.max(0, Math.min(n, pos));
-  const sx = i => 40 + i * 14.5, GY = 104, X0 = 24;                    // where the stones are
+  const sx = i => 58 + i * 12.6, GY = 104, X0 = 44;                    // where the stones are
   const put = (name, x, y, size, cls, body) => '<g transform="translate(' + x.toFixed(1) + " " + y.toFixed(1) + ") scale(" + (size / 100) + ')"><g class="tp ' + (cls || "") + '" data-pic="' + name + '"><g class="idle">' + (body && B[name] ? B[name] : "") + P[name] + "</g></g></g>";
   let s = '<rect x="-300" width="800" height="120" fill="#cfe8fb"/><rect x="-300" y="78" width="800" height="42" fill="#c9dd9a"/>'
     + '<ellipse cx="40" cy="80" rx="70" ry="10" fill="#b9d489"/><ellipse cx="150" cy="80" rx="60" ry="8" fill="#b9d489"/>'
@@ -101,12 +102,15 @@ AAC.journey = function (book, pos, walk, opts) {
     + '<g class="flowers"><circle cx="-40" cy="96" r="3" fill="#ff7a59"/><circle cx="-18" cy="112" r="3" fill="#ffc233"/><circle cx="-70" cy="110" r="3" fill="#c2579b"/><circle cx="232" cy="98" r="3" fill="#ffc233"/><circle cx="250" cy="112" r="3" fill="#ff7a59"/><circle cx="276" cy="100" r="3" fill="#c2579b"/><circle cx="70" cy="90" r="2" fill="#fff"/><circle cx="118" cy="88" r="2" fill="#ffc233"/></g>';
   s += put("sun", 62, 34, 20);
   /* the party at the end of the path: the barn with flags and balloons, and Pig waiting */
-  s += put("barn", 152, 26, 58)
+  if (level >= 1) s += '<g class="' + isNew(1) + '">' + put("barn", 152, 26, 58) + "</g>";
+  if (level >= 2) s += '<g class="' + isNew(2) + '">'
     + '<path d="M150 44q30 10 62 0" fill="none" stroke="#5a3d25" stroke-width=".8"/>' + [0, 1, 2, 3, 4, 5].map(k => '<path d="M' + (156 + k * 9) + " " + (46.5 + Math.sin((k + 0.5) / 6 * Math.PI) * 3.6) + 'l6 0l-3 7z" fill="' + ["#ffc233", "#ff7a59", "#5b4bdb", "#2f9e6e", "#2b8fc4", "#c2579b"][k] + '"/>').join("")
     + '<g class="balloon2"><path d="M204 60v22" stroke="#5a3d25" stroke-width=".7"/><ellipse cx="204" cy="52" rx="6" ry="8" fill="#ff7a59"/></g><g class="balloon2 b2"><path d="M212 64v18" stroke="#5a3d25" stroke-width=".7"/><ellipse cx="212" cy="57" rx="5.5" ry="7.5" fill="#5b4bdb"/></g>'
     + Array.from({ length: Math.min(opts.balloons || 0, 10) }, (_, k) => { const x = 150 + (k % 5) * 7.5 + (k > 4 ? 3 : 0), y = k > 4 ? 30 : 37, col = ["#ffc233", "#2f9e6e", "#2b8fc4", "#c2579b", "#ff7a59"][k % 5];
         return '<g class="balloon2 ' + (k % 2 ? "b2" : "") + (opts.newBalloon && k === opts.balloons - 1 ? " newballoon" : "") + '"><path d="M' + x + " " + (y + 7) + "V" + (y + 20) + '" stroke="#5a3d25" stroke-width=".6"/><ellipse cx="' + x + '" cy="' + y + '" rx="4.6" ry="6.4" fill="' + col + '"/></g>'; }).join("")
-    + put("pig", 176, 64, 28, pos >= n ? "boing" : "", true);
+    + "</g>";
+  if (level >= 1) s += '<g class="' + isNew(1) + '">' + put("pig", 176, 64, 28, pos >= n ? "boing" : "", true) + "</g>";
+  if (level >= 4) { s += '<g class="' + isNew(4) + '">';
   /* the path: a stone for every answer. Stones already reached are gold; the next one glows */
   s += '<path d="M' + X0 + " " + (GY + 1) + "H" + (sx(n - 1) + 14) + '" stroke="#e7d9a8" stroke-width="9" stroke-linecap="round" opacity=".9"/>';
   for (let i = 0; i < n; i++)
@@ -115,6 +119,7 @@ AAC.journey = function (book, pos, walk, opts) {
   J.gifts.forEach((g, i) => { if (!g || i < pos) return;
     if (opts.spot && i === pos) s += '<circle class="spot" cx="' + sx(i) + '" cy="' + (GY - 9) + '" r="12"/>';      // the thing this sentence is about
     s += g === "cat" ? put("cat", sx(i) - 9, GY - 26, 18, "", true) : put(g, sx(i) - 7, GY - 16, 14, "waiting"); });
+  s += "</g>"; }
   /* Pip, the friends who walk with him, and the wagon with the presents */
   const got = J.gifts.slice(0, pos), X = pos === 0 ? X0 : sx(pos - 1), newest = walk ? J.gifts[pos - 1] : null;
   const fresh = g => (g === newest ? "newgift" : "");
@@ -123,7 +128,7 @@ AAC.journey = function (book, pos, walk, opts) {
   if (got.indexOf("cat") >= 0) w += put("cat", -34, GY - 24, 15, fresh("cat"));
   const inWagon = got.filter(g => g && g !== "cat" && g !== "hat");
   inWagon.forEach((g, k) => { w += put(g, -37 + k * 4.4, GY - 20 - (k % 2) * 2, 9, fresh(g)); });
-  w += put("wagon", -39, GY - 16.5, 21);
+  if (level >= 3) w += '<g class="' + isNew(3) + '">' + put("wagon", -39, GY - 16.5, 21) + "</g>";
   w += put("dog", -15, GY - 38, 28, "", true);
   if (got.indexOf("hat") >= 0) w += put("hat", -11, GY - 49, 20, fresh("hat"));
   const dx = pos === 0 ? 0 : (pos === 1 ? X0 : sx(pos - 2)) - X;

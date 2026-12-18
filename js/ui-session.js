@@ -73,7 +73,7 @@
     const stickerName = n => giftName(n);
     function topbar() {                       // the way to the party: one place for every stone, filled with what Pip picked up there
       const bar = h("div", { class: "topbar" });
-      if (p.progress && !p.simple && !ui.ended) {
+      if (p.progress && !p.simple && !ui.ended && levelNow() >= 4 && (S.step(st) || {}).phase !== "intro") {      // the row appears once the story has shown the path
         const pos = posNow(), n = J.gifts.length;
         bar.append(h("div", { class: "stickrow", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": n, "aria-valuenow": pos, "aria-label": "Steps to the party" },
           Array.from({ length: n }, (_, i) => h("span", { class: "slot" + (i < pos ? " got" : i === pos ? " now" : "") }, i < pos ? A.pic(giftName(i)) : null)),
@@ -88,7 +88,12 @@
     const hasQ = x => x.kind === "page" && x.phase === "test" && !x.last;
     const posNow = () => { const st2 = S.step(st); return c.steps.slice(0, c.i).filter(hasQ).length + (st2 && hasQ(st2) && ui.answeredAt === c.i ? 1 : 0); };
     const giftName = i => (J.gifts[i] && J.gifts[i] !== "cat" ? J.gifts[i] : J.gifts[i] === "cat" ? "cat" : "star");
-    const stageSvg = (walk, newBalloon) => { const st2 = S.step(st); return h("div", { class: "scene", html: A.journey(book, posNow(), !!walk && p.animations, { balloons: c.extras, newBalloon: !!newBalloon, spot: st2 && hasQ(st2) && ui.answeredAt !== c.i }), role: "img", "aria-label": "Story picture" }); };
+    /* how much of the picture the story has shown so far: the beginning builds it up bit by bit */
+    const levelNow = () => { const st2 = S.step(st); if (!st2 || st2.kind === "cover") return 0; const pg = st2.kind === "page" ? book.pages[st2.page] : null; return pg && pg.show != null ? pg.show : 4; };
+    const stageSvg = (walk, newBalloon) => { const st2 = S.step(st), lv = levelNow(), grew = ui.level != null && lv > ui.level && p.animations; ui.level = lv;
+      return h("div", { class: "scene", html: A.journey(book, posNow(), !!walk && p.animations, { level: lv, newLevel: grew ? lv : null, balloons: c.extras, newBalloon: !!newBalloon, spot: st2 && hasQ(st2) && ui.answeredAt !== c.i }), role: "img", "aria-label": "Story picture" }); };
+    /* what the voice says when Pip picks something up, so the child hears what he is doing */
+    const told = thing => { const T = J.said || {}; return (T[thing] || T.any || "").replace("{thing}", thing); };
     function cover() {
       speakOnce("cover", book.title);
       return h("div", { class: "book cover" }, stageSvg(false),
@@ -231,7 +236,7 @@
         cell.classList.add(p.animations ? "picked" : "pickedstill");
         S.answer(st, v, { rt: Math.round(performance.now() - ui.t0), n: cells.length, mode: modeNow(), assist: ui.assist });
         ui.t0 = 0;
-        goOn(celebrate(cell, A.SETTINGS.praise[c.scored % A.SETTINGS.praise.length], item.page === step.page ? true : "balloon"), after);
+        goOn(celebrate(cell, A.SETTINGS.praise[c.scored % A.SETTINGS.praise.length] + " " + (item.page === step.page ? told(item.key) : told("balloon")), item.page === step.page ? true : "balloon"), after);
       }
       if (ui.reveal) return null;
       if (method === "scan") {
@@ -290,6 +295,7 @@
         const m = /^"([^"]+)"\s*(.*)$/.exec(A.fill(A.TASKS[item.task].script, item));
         return [["You say", (item.page !== step.page ? "Remember the " + item.key + "? " : "") + m[1] + (step.phase === "practice" ? " Here it is." : ""), step.phase === "practice" ? "The hand shows the answer. Let " + st.name + " touch it. " + m[2] : m[2] + " Give plenty of wait time: the story waits."]];
       }
+      if (ui.answeredAt === c.i && !item) return [["The story says", told(pg.key), ""]];
       return [["The story says", plain(pg.t), ui.paused ? "Paused. Talk about the picture, let " + st.name + " touch things, then press Continue." : item ? "A question comes next." : ""]];
     }
     function modeSelect() {

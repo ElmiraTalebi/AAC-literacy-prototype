@@ -5,6 +5,7 @@
    THE STORY HAS A GOAL, AND THE ANSWERS MOVE IT FORWARD. Pip is on his way to Pig's birthday party at the barn.
    A path of stepping stones leads there. Every answer (right or wrong) gives Pip a star, and he walks to the next stone.
    On the way he picks up what lies on the stones: a friend, and presents for Pig. The child can always see how far it still is.
+     journey.said   what the voice says when Pip picks up a thing. {thing} is its name. Things with their own line are listed by name.
      journey.gifts  what waits on each stone, in order (null = nothing). "cat" joins the walk, "hat" goes on Pip's head,
                     everything else goes into the wagon.
 
@@ -27,15 +28,24 @@ window.AAC = window.AAC || {};
 
 AAC.BOOKS = [
   { id: "farm", title: "Pip and the birthday party", hero: "dog", bg: "farm",
-    journey: { gifts: ["cat", "map", "ball", "cup", "hat", "pan", "jam", "star"], goal: "Happy birthday, Pig!" },
+    journey: { gifts: ["cat", "map", "ball", "cup", "hat", "pan", "jam", "star"], goal: "Happy birthday, Pig!",
+      said: { any: "Pip gets the {thing} for Pig!", cat: "The cat hops in the wagon!", hat: "Pip puts on the hat!", star: "Pip gets the star. He is at the party!", balloon: "A balloon for the party!" } },
     pages: [
-    { t: "Pip the dog hops a log.", key: "dog", practice: true, q: {
+    /* The beginning: who Pip is, what he wants, and how he will get there. No questions yet. The picture is built up bit by bit:
+       show 0 = only Pip, 1 = the barn and Pig, 2 = the party flags and balloons, 3 = the wagon, 4 = the path with the presents. */
+    { t: "This is Pip.", show: 0 },
+    { t: "Pig is his best friend.", show: 1 },
+    { t: "Today is Pig's birthday party!", show: 2 },
+    { t: "Pip has a wagon for presents.", show: 3 },
+    { t: "The presents are on the path.", show: 4 },
+    { t: "Let's help Pip get to the party!", show: 4 },
+    { t: "Pip is a happy dog.", key: "dog", practice: true, q: {
         naming: ["d", "b", "q"], sound: ["d", "t", "g"], rhyme: ["dog", "pig", "sun", "log"], first: ["dog", "sun", "hat", "d"],
         final: ["dog", "sun", "hat", "g"], blend: ["dog", "pig", "sun", "d o g"], word: ["dog", "pig", "sun"] } },
-    { t: "Pig has a big day!", key: "pig", practice: true, q: {
+    { t: "Pig waits at the barn.", key: "pig", practice: true, q: {
         naming: ["p", "q", "b"], sound: ["p", "b", "t"], rhyme: ["pig", "dog", "hat", "big"], first: ["pig", "cat", "sun", "p"],
         final: ["pig", "cat", "sun", "g"], blend: ["pig", "pan", "dog", "p i g"], word: ["pig", "pan", "dog"] } },
-    { t: "Run, Pip! The sun is up.", key: "sun", practice: true, q: {
+    { t: "The sun is up. Let's go!", key: "sun", practice: true, q: {
         naming: ["s", "z", "a"], sound: ["s", "z", "f"], rhyme: ["sun", "cat", "map", "run"], first: ["sun", "dog", "map", "s"],
         final: ["sun", "dog", "map", "n"], blend: ["sun", "cup", "fish", "s u n"], word: ["sun", "cup", "fish"] } },
     { t: "A cat sat on the path.", key: "cat", q: {

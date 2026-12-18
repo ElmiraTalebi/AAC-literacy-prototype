@@ -20,7 +20,7 @@ There is **one story on one screen** (`data/books.js`). It plays by itself, one 
 | Sounds in words (phonological awareness) | Rhyming, first sounds, last sounds, blending sounds | Pictures only, so reading is not needed |
 
 1. The teacher ticks the skills to ask about: **one skill, or several mixed**. With several, they take turns from sentence to sentence. The default is letter names and letter sounds going back and forth: each letter is asked one way in its own sentence and the other way two sentences later ("Remember the cat?"). The skills can be changed during the story.
-2. The teacher sits next to the student and presses **Start the story**.
+2. The teacher sits next to the student and presses **Start the story**. The story begins without questions: it shows who Pip is, that it is Pig's birthday, the wagon, and the path with the presents, one thing at a time.
 3. Every sentence is about one thing Pip meets on the path (a cat, a map, a ball). That word is marked in the sentence and the thing lights up. Then a question about that same word pops up under the picture, with three choices; for letter questions the word and its picture are shown next to them. The story waits for the answer.
 4. The first 3 questions are **practice**: a hand shows the answer. The teacher then chooses: start the questions, practise again, or stop for today.
 5. Every answer, right or wrong, takes Pip one stone closer to the party, and he picks up the very thing the question was about. A "Remember the ...?" answer adds a balloon to the party. Then the story goes on by itself.

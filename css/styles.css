@@ -558,3 +558,6 @@ mark.hl { background: var(--sun); color: var(--ink); border-radius: .18em; paddi
 .hc .keycard { background: #000; color: #ffe94a; border-color: #00e5ff; box-shadow: none; }
 .app.noanim .scene .spot { animation: none; }
 @media (max-width: 760px) { .keycard { width: 84px; border-radius: 16px; align-self: center; } .keyspk { width: 28px; height: 28px; } }
+/* the beginning of the story builds the picture up bit by bit */
+.scene .arrive { animation: arrive .9s cubic-bezier(.3,1.5,.6,1) both; transform-box: fill-box; transform-origin: 50% 100%; } @keyframes arrive { from { transform: translateY(30px) scale(.5); opacity: 0; } }
+.app.noanim .scene .arrive { animation: none; }
