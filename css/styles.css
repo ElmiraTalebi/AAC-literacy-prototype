@@ -573,3 +573,6 @@ mark.hl { background: var(--sun); color: var(--ink); border-radius: .18em; paddi
 .askpanel .choice.naming { border-color: var(--grape); box-shadow: 0 0 0 8px rgba(91,75,219,.35), 0 9px 0 rgba(90,120,40,.45); transform: translateY(-6px); }
 .keycard.nolabel .pic { font-size: calc(min(15vh, 12vw) * var(--scale)); }
 .app.noanim .scene .roll, .app.noanim .scene .collect, .app.noanim .scene .tp.hopping, .app.noanim .scene .spotbase { animation: none; }
+/* a thing that has come down next to the question leaves its place in the picture for that moment */
+.scene .tp.away { visibility: hidden; }
+.keycard .pic { will-change: transform; position: relative; z-index: 3; }

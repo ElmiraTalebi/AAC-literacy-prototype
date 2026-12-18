@@ -25,9 +25,28 @@
     function clear() { ui.flow++; timers.forEach(f => f()); timers = []; offs.forEach(f => f()); offs = []; }
     A.onLeave = clear;
     function draw() { clear(); ui.locked = false; A.applyProfile(st); root.replaceChildren(build()); }
-    function advance() { ui.asking = false; ui.reveal = false; ui.missed = false; ui.assist = false; S.next(st); draw(); }
+    /* When a question is about something in the picture (the sun, the cat, Pip himself), that very thing comes down
+       next to the choices, and goes back to its place after the answer. There is never a second copy of it. */
+    function borrow() {
+      const it = S.item(S.step(st), st), T = it && A.TASKS[it.task];
+      ui.hideKey = null; ui.fromRect = null; ui.flown = false; ui.borrowed = null;
+      if (!it || !storyOn() || !(it.task === "naming" || it.task === "sound" || T.prompt === "target")) return;
+      const el = root.querySelector('.scene [data-pic="' + it.key + '"]'); if (!el) return;
+      ui.fromRect = el.getBoundingClientRect(); ui.hideKey = it.key; ui.borrowed = it.key;
+    }
+    function giveBack() {                     // returns a promise that settles when the thing is back in the picture
+      const key = ui.hideKey, from = ui.fromRect, pic = root.querySelector(".keycard .pic");
+      ui.hideKey = null;
+      const show = () => { const el = root.querySelector('.scene [data-pic="' + key + '"]'); if (el) el.classList.remove("away"); };
+      if (!key) return Promise.resolve();
+      if (!pic || !from || !p.animations || !pic.animate) { show(); if (pic) pic.style.visibility = "hidden"; return Promise.resolve(); }
+      const r = pic.getBoundingClientRect(), k = Math.max(0.2, from.height / r.height);
+      const a = pic.animate([{ transform: "none" }, { transform: "translate(" + (from.left + from.width / 2 - r.left - r.width / 2) + "px," + (from.top + from.height / 2 - r.top - r.height / 2) + "px) scale(" + k + ")" }], { duration: 520, easing: "cubic-bezier(.4,0,.3,1)", fill: "forwards" });
+      return new Promise(res => { const done = () => { show(); pic.style.visibility = "hidden"; res(); }; a.onfinish = done; setTimeout(done, 700); });
+    }
+    function advance() { ui.hideKey = null; ui.borrowed = null; ui.asking = false; ui.reveal = false; ui.missed = false; ui.assist = false; S.next(st); draw(); }
     /* after an answer the story goes on; if this sentence has one more question ("Remember the cat?"), that comes first */
-    const after = () => { if (S.item(S.step(st), st) && S.step(st).phase === "test") { ui.reveal = false; ui.assist = false; ui.t0 = 0; ui.asking = true; draw(); } else advance(); };
+    const after = () => { if (S.item(S.step(st), st) && S.step(st).phase === "test") { ui.reveal = false; ui.assist = false; ui.t0 = 0; borrow(); ui.asking = true; draw(); } else advance(); };
     function onKey(fn) { const f = e => fn(e); document.addEventListener("keydown", f); offs.push(() => document.removeEventListener("keydown", f)); }
     const isSwitchKey = e => e.key === " " || e.key === "Enter";
     const typing = e => /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName) && !e.target.classList.contains("choice");
@@ -91,7 +110,7 @@
     /* how much of the picture the story has shown so far: the beginning builds it up bit by bit */
     const levelNow = () => { const st2 = S.step(st); if (!st2 || st2.kind === "cover") return 0; const pg = st2.kind === "page" ? book.pages[st2.page] : null; return pg && pg.show != null ? pg.show : 4; };
     const stageSvg = (walk, newBalloon) => { const st2 = S.step(st), lv = levelNow(), grew = ui.level != null && lv > ui.level && p.animations; ui.level = lv;
-      return h("div", { class: "scene", html: A.journey(book, posNow(), !!walk && p.animations, { level: lv, newLevel: grew ? lv : null, balloons: c.extras, newBalloon: !!newBalloon, thing: !!(st2 && hasQ(st2) && ui.answeredAt !== c.i), newThing: !!(st2 && hasQ(st2) && ui.thingAt !== c.i && p.animations && !ui.asking) }), role: "img", "aria-label": "Story picture" }); };
+      return h("div", { class: "scene", html: A.journey(book, posNow(), !!walk && p.animations, { level: lv, newLevel: grew ? lv : null, hide: ui.hideKey, balloons: c.extras, newBalloon: !!newBalloon, thing: !!(st2 && hasQ(st2) && ui.answeredAt !== c.i), newThing: !!(st2 && hasQ(st2) && ui.thingAt !== c.i && p.animations && !ui.asking) }), role: "img", "aria-label": "Story picture" }); };
     /* what the voice says when Pip picks something up, so the child hears what he is doing */
     const told = thing => { const T = J.said || {}; return (T[thing] || T.any || "").replace("{thing}", thing); };
     function cover() {
@@ -132,7 +151,7 @@
           ui.shownAt = [c.i, shown];
           spoken.then(() => wait(Math.max(900, shown + (p.voice && !A.audio.fail ? 2200 : readTime(pg)) - Date.now()))).then(() => {
             if (flow !== ui.flow) return;                       // the screen changed meanwhile (pause, a dialog, a new sentence)
-            if (item) { ui.asking = true; ui.t0 = 0; draw(); } else advance();
+            if (item) { borrow(); ui.asking = true; ui.t0 = 0; draw(); } else advance();
           });
         }
         return el;
@@ -162,12 +181,19 @@
         : T.prompt === "text" ? h("div", { class: "readword" }, item.text)
         : T.speak && p.voice ? h("button", { class: "speakbtn", "aria-label": "Hear the question again", html: ICON.speaker, onclick: say })
         : h("div", { class: "listen", html: ICON.ear, role: "img", "aria-label": "Listen to your teacher" });
+      if (ui.borrowed === item.key && !ui.hideKey) { const kp = prompt.querySelector && prompt.querySelector(".pic"); if (kp) kp.style.visibility = "hidden"; }   // it has gone back to its place in the picture
       const panel = h("div", { class: "askpanel" }, h("div", { class: "prompt" }, prompt), row);
       if (step.phase === "practice") panel.append(h("span", { class: "turn" }, h("b", null, "Practice page"), h("span", null, "not scored")));
       if (asked && firstAsk && T.named && p.voice) {            // then each choice is named while its tile lights up
         const flow = ui.flow, cells = Array.from(row.children);
         const live = () => flow === ui.flow && !ui.locked && ui.asking;
         asked.then(async () => { for (const cell of cells) { if (!live()) break; cell.classList.add("naming"); await A.audio.speak(cell.getAttribute("data-v")); cell.classList.remove("naming"); await wait(250); } });
+      }
+      if (ui.hideKey && ui.fromRect && !ui.flown && p.animations) {
+        ui.flown = true; const from = ui.fromRect;
+        requestAnimationFrame(() => { const pic = panel.querySelector(".keycard .pic"); if (!pic || !pic.animate) return;
+          const r = pic.getBoundingClientRect(), k = Math.max(0.2, from.height / r.height);
+          pic.animate([{ transform: "translate(" + (from.left + from.width / 2 - r.left - r.width / 2) + "px," + (from.top + from.height / 2 - r.top - r.height / 2) + "px) scale(" + k + ")" }, { transform: "none" }], { duration: 750, easing: "cubic-bezier(.3,1.2,.5,1)" }); });
       }
       const sw = wire(step, item, row);
       if (sw) panel.addEventListener("pointerdown", e => { if (!e.target.closest(".speakbtn,.keycard")) sw(); });
@@ -193,6 +219,10 @@
     /* The celebration after every answer. It is the same whether the answer was right or wrong:
        a cheer, stars, the friends in the picture jump, a banner, and a sticker flies up to the row. */
     function celebrate(cell, words, withSticker) {
+      const back = giveBack();
+      return celebrate2(cell, words, withSticker, back);
+    }
+    function celebrate2(cell, words, withSticker, back) {
       if (p.sounds) A.audio.tune(A.SETTINGS.cheer, "triangle", 0.11);
       const said = praise(words);
       if (p.simple) return said;
@@ -273,6 +303,7 @@
       if (ui.locked || step.phase !== "test" || !ui.asking) return;
       ui.drawer = false;
       const own = S.item(step, st).page === step.page;
+      giveBack();
       S.answer(st, kind, { rt: null, n: ui.n, mode: modeNow() });
       ui.t0 = 0; if (own) ui.answeredAt = c.i;
       if (kind === "noresponse" && A.SETTINGS.showAfterNoResponse) { ui.revealItem = S.step(st) && A.itemById(c.lastItem); ui.reveal = true; draw(); ui.locked = true; later(after, 2400); return; }

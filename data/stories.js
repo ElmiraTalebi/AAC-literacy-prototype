@@ -98,14 +98,15 @@ AAC.scene = function (page, stage, before, apples) {
    pos   how many things Pip has reached (0 = at the start, gifts.length = at the party)
    walk  true when Pip has just reached a thing: the road rolls by and the thing pops into the wagon
    opts  level: how much the beginning of the story has shown (0 Pip, 1 Pig, 2 the party, 3 the wagon, 4 on the road)
-         thing: show the next thing ahead (false in the beginning and in practice)   balloons: balloons tied to the wagon */
+         thing: show the next thing ahead (false in the beginning and in practice)   balloons: balloons tied to the wagon
+         hide: a picture that has left its place for a moment, because it came down next to the question */
 AAC.journey = function (book, pos, walk, opts) {
   opts = opts || {};
   const J = book.journey, n = J.gifts.length, P = AAC.PICS, B = AAC.BODY;
   pos = Math.max(0, Math.min(n, pos));
   const level = opts.level == null ? 4 : opts.level, isNew = l => (opts.newLevel === l ? " arrive" : "");
   const arrived = level >= 4 && pos >= n, G = 96;                 // G = where feet and wheels touch the road
-  const put = (name, x, y, size, cls, body) => '<g transform="translate(' + x.toFixed(1) + " " + y.toFixed(1) + ") scale(" + (size / 100) + ')"><g class="tp ' + (cls || "") + '" data-pic="' + name + '"><g class="idle">' + (body && B[name] ? B[name] : "") + P[name] + "</g></g></g>";
+  const put = (name, x, y, size, cls, body) => '<g transform="translate(' + x.toFixed(1) + " " + y.toFixed(1) + ") scale(" + (size / 100) + ')"><g class="tp ' + (cls || "") + (name === opts.hide ? " away" : "") + '" data-pic="' + name + '"><g class="idle">' + (body && B[name] ? B[name] : "") + P[name] + "</g></g></g>";
   let s = '<rect x="-300" width="800" height="140" fill="#cfe8fb"/><rect x="-300" y="74" width="800" height="66" fill="#c9dd9a"/>'
     + '<ellipse cx="50" cy="76" rx="90" ry="10" fill="#b9d489"/><ellipse cx="190" cy="76" rx="70" ry="8" fill="#b9d489"/>'
     + '<g class="cloud c1"><ellipse cx="30" cy="34" rx="17" ry="6" fill="#fff"/><ellipse cx="42" cy="30" rx="11" ry="6" fill="#fff"/></g>'
