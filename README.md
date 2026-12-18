@@ -77,11 +77,13 @@ Practice pages are never scored. Results are descriptive counts, not validated s
 |---|---|---|
 | Letter names | The name is said; choose 1 of 3 letters | Andrea (7 and 15 Dec) |
 | Letter sounds | The sound is said; choose 1 of 3 letters | Light and McNaughton's letter-sound task (theirs has 4 choices) |
-| Rhyming | "Which one rhymes with sat?" 3 pictures, each named aloud | PALS-K, ATLAS-PA |
+| Rhyming | "Which one rhymes with cat?" The cat is shown; 3 pictures, each named aloud | PALS-K, ATLAS-PA |
 | First sounds | "Which one starts with the same sound as cat?" The cat is shown; 3 pictures, each named | CTOPP-2 Sound Matching, PALS-K, ROAR |
 | Last sounds | "Which one ends with the same sound as cat?" Same layout | CTOPP-2 Sound Matching, ROAR |
 | Blending | The sounds are said one by one; choose the picture | CTOPP-2 Blending Words (spoken answer there), Light and McNaughton (picture answer) |
-| Word reading | A written word; choose its picture, not named aloud | Light and McNaughton's single-word decoding task |
+| Word reading | A written word on a signpost; choose its picture, not named aloud. Wrong answers share a sound with it | Light and McNaughton's single-word decoding task |
+
+**The right answer is never the thing the story has just shown.** For rhyming, first and last sounds, blending and word reading, the answer is a different thing, so a child cannot answer by picking what the sentence was about.
 
 From ATLAS-PA: the choices are named one at a time while each lights up, nothing else moves while a question is up, practice comes with corrective feedback, and no speech is needed.
 

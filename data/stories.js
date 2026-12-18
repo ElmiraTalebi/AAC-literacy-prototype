@@ -43,6 +43,10 @@ AAC.PICS = {
   bell: '<path d="M50 12q-24 4-26 38l-8 22h68l-8-22q-2-34-26-38z" fill="#f7c331" stroke="#e8a51c" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="80" r="8" fill="#e8a51c"/><circle cx="50" cy="10" r="5" fill="#e8a51c"/>',
   drum: '<ellipse cx="50" cy="72" rx="34" ry="12" fill="#b5382c"/><rect x="16" y="38" width="68" height="34" fill="#d9483b"/><ellipse cx="50" cy="38" rx="34" ry="12" fill="#fdfbf3" stroke="#cfc8b6" stroke-width="2"/><path d="M16 44l17 24 17-18 17 18 17-24" fill="none" stroke="#f7c331" stroke-width="3"/><path d="M30 8l16 26M70 8L54 34" stroke="#8a5a36" stroke-width="5" stroke-linecap="round"/>',
   car: '<path d="M8 62q0-12 12-14l10-18q4-6 12-6h22q8 0 12 6l8 16q10 2 10 14v10H8z" fill="#2f9e6e"/><path d="M36 30h12v16H28zM54 30h10l8 16H54z" fill="#cfe8fb"/><circle cx="28" cy="74" r="10" fill="#3b3a36"/><circle cx="28" cy="74" r="4" fill="#cfc8b6"/><circle cx="72" cy="74" r="10" fill="#3b3a36"/><circle cx="72" cy="74" r="4" fill="#cfc8b6"/>',
+  cap: '<path d="M14 62q0-40 36-40t36 40z" fill="#2f7fb8"/><path d="M50 22v40" stroke="#2b6a9a" stroke-width="3"/><path d="M10 62h64q22 2 22 12H10z" fill="#2b6a9a"/><circle cx="50" cy="22" r="5" fill="#ffc233"/>',
+  can: '<rect x="24" y="18" width="52" height="68" rx="6" fill="#b8c2d6"/><rect x="24" y="34" width="52" height="34" fill="#d9483b"/><ellipse cx="50" cy="18" rx="26" ry="7" fill="#d8dfec" stroke="#8f9cb8" stroke-width="2"/><circle cx="50" cy="51" r="9" fill="#fdfbf3"/>',
+  wall: '<rect x="8" y="26" width="84" height="56" fill="#c9643a"/><g stroke="#f3dfb5" stroke-width="3"><path d="M8 40h84M8 54h84M8 68h84M36 26v14M64 26v14M22 40v14M50 40v14M78 40v14M36 54v14M64 54v14M22 68v14M50 68v14M78 68v14"/></g>',
+  spoon: '<ellipse cx="50" cy="28" rx="18" ry="24" fill="#b8c2d6" stroke="#8f9cb8" stroke-width="3"/><rect x="45" y="48" width="10" height="44" rx="5" fill="#b8c2d6" stroke="#8f9cb8" stroke-width="3"/>',
   wagon: '<path d="M6 40h76l-8 30H14z" fill="#d9483b"/><path d="M6 40h76" stroke="#a8322a" stroke-width="6" stroke-linecap="round"/><path d="M82 44l14-14" stroke="#5a3d25" stroke-width="5" stroke-linecap="round"/><circle cx="26" cy="78" r="12" fill="#3b3a36"/><circle cx="26" cy="78" r="5" fill="#cfc8b6"/><circle cx="64" cy="78" r="12" fill="#3b3a36"/><circle cx="64" cy="78" r="5" fill="#cfc8b6"/>',
   splat:'<path d="M50 12q10 12 22 6t8 12q14 2 8 14t4 20q-12 4-14 16t-18 4q-10 12-20 2t-20-8q4-12-6-20t6-18q-2-14 10-14t20-14z" fill="#9a4f93"/><circle cx="42" cy="40" r="5" fill="#b872b1"/>'
 };
@@ -107,15 +111,29 @@ AAC.journey = function (book, pos, walk, opts) {
   const level = opts.level == null ? 4 : opts.level, isNew = l => (opts.newLevel === l ? " arrive" : "");
   const arrived = level >= 4 && pos >= n, G = 96;                 // G = where feet and wheels touch the road
   const put = (name, x, y, size, cls, body) => '<g transform="translate(' + x.toFixed(1) + " " + y.toFixed(1) + ") scale(" + (size / 100) + ')"><g class="tp ' + (cls || "") + (name === opts.hide ? " away" : "") + '" data-pic="' + name + '"><g class="idle">' + (body && B[name] ? B[name] : "") + P[name] + "</g></g></g>";
-  let s = '<rect x="-300" width="800" height="140" fill="#cfe8fb"/><rect x="-300" y="74" width="800" height="66" fill="#c9dd9a"/>'
+  /* the day goes by as Pip walks: the sky warms from morning blue to late-afternoon gold, and the sun crosses it */
+  const t = level >= 4 ? pos / n : 0, mix = (a, b) => "rgb(" + a.map((v, k) => Math.round(v + (b[k] - v) * t)).join(",") + ")";
+  const sunX = 60 + t * 80, sunY = 30 - Math.sin(t * Math.PI) * 8 + t * 6;
+  let s = '<rect x="-300" width="800" height="140" fill="' + mix([207, 232, 251], [255, 226, 190]) + '"/>'
+    + '<rect x="-300" y="74" width="800" height="66" fill="' + mix([201, 221, 154], [190, 208, 132]) + '"/>'
     + '<ellipse cx="50" cy="76" rx="90" ry="10" fill="#b9d489"/><ellipse cx="190" cy="76" rx="70" ry="8" fill="#b9d489"/>'
     + '<g class="cloud c1"><ellipse cx="30" cy="34" rx="17" ry="6" fill="#fff"/><ellipse cx="42" cy="30" rx="11" ry="6" fill="#fff"/></g>'
-    + put("sun", 84, 24, 20);
+    + put("sun", sunX, sunY, 20);
   /* the road, and what passes by: it all slides along when Pip walks */
   const shift = (pos * 46) % 120;
   let world = '<rect x="-300" y="' + (G - 3) + '" width="800" height="13" fill="#ead9a4"/>';
   for (let k = -3; k < 9; k++) world += '<rect x="' + (k * 40 - (pos * 46) % 40) + '" y="' + (G + 2.6) + '" width="16" height="1.8" rx=".9" fill="#fff" opacity=".8"/>';
-  [10, 130, 250].forEach(x0 => { const x = ((x0 - shift) % 360 + 360) % 360 - 60; world += put("tree", x, 44, 30); });
+  /* the place Pip has come to. It rolls in with the road, so every thing is met somewhere new */
+  const place = (AAC.PLACES || [])[pos] || "meadow", H = 76;         // H = the horizon, where far things stand
+  const far = (name, x, size) => put(name, x, H - size * 0.92, size);
+  if (place === "meadow") world += far("tree", 96, 30) + far("tree", 176, 26);
+  if (place === "pond") world += '<ellipse cx="112" cy="' + (H + 5) + '" rx="30" ry="6" fill="#7cc2ee"/><ellipse cx="112" cy="' + (H + 4.4) + '" rx="24" ry="4" fill="#a9daf7"/>' + put("fish", 104, H - 8, 13) + far("tree", 180, 24);
+  if (place === "woods") world += far("tree", 78, 34) + far("tree", 100, 26) + far("tree", 168, 36) + far("tree", 190, 28);
+  if (place === "hill") world += '<ellipse cx="128" cy="' + (H + 2) + '" rx="46" ry="22" fill="#a9cf78"/>' + put("castle", 112, H - 44, 30);
+  if (place === "camp") world += far("tent", 92, 34) + far("tree", 184, 26);
+  if (place === "rocks") world += far("rock", 88, 30) + far("rock", 174, 22) + put("crab", 112, H - 6, 11);
+  if (place === "orchard") world += [84, 112, 176].map((x, k) => far("tree", x, 30) + put("apple", x + 6 + k, H - 22, 6) + put("apple", x + 15, H - 17, 6)).join("");
+  if (place === "fence") world += '<g stroke="#b48a5a" stroke-width="2"><path d="M70 ' + (H + 2) + "h130M70 " + (H + 8) + 'h130"/>' + [76, 100, 124, 148, 172, 196].map(x => '<path d="M' + x + " " + (H - 2) + "v14" + '"/>').join("") + "</g>" + far("tree", 84, 24);
   [70, 190].forEach((x0, k) => { const x = ((x0 - shift) % 360 + 360) % 360 - 60; world += '<circle cx="' + x + '" cy="' + (G + 14) + '" r="2.6" fill="' + ["#ff7a59", "#c2579b"][k] + '"/><circle cx="' + (x + 9) + '" cy="' + (G + 17) + '" r="2.2" fill="#ffc233"/>'; });
   if (level >= 4) s += '<g class="' + (walk ? "roll" : "") + isNew(4) + '">' + world + "</g>";
   /* Pig and the party: shown at the beginning of the story, and again when Pip arrives */

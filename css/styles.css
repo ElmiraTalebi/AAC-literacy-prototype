@@ -568,11 +568,15 @@ mark.hl { background: var(--sun); color: var(--ink); border-radius: .18em; paddi
 .scene .tp.hopping { animation: hopping .3s ease-in-out 4 alternate; } @keyframes hopping { to { transform: translateY(-9%); } }
 .scene .newgift { animation: applein .6s cubic-bezier(.3,1.7,.6,1) 1.1s both; }
 /* while a question is up, nothing in the picture moves, so the eye stays on the choices */
-.book.asking .scene * { animation-play-state: paused !important; }
-.book.asking .scene .spotbase { animation-play-state: running !important; }
+.book.asking:not(.moving) .scene * { animation-play-state: paused !important; }
+.book.asking:not(.moving) .scene .spotbase { animation-play-state: running !important; }
 .askpanel .choice.naming { border-color: var(--grape); box-shadow: 0 0 0 8px rgba(91,75,219,.35), 0 9px 0 rgba(90,120,40,.45); transform: translateY(-6px); }
 .keycard.nolabel .pic { font-size: calc(min(15vh, 12vw) * var(--scale)); }
 .app.noanim .scene .roll, .app.noanim .scene .collect, .app.noanim .scene .tp.hopping, .app.noanim .scene .spotbase { animation: none; }
 /* a thing that has come down next to the question leaves its place in the picture for that moment */
 .scene .tp.away { visibility: hidden; }
 .keycard .pic { will-change: transform; position: relative; z-index: 3; }
+/* word reading: the word is on a signpost by the road */
+.signpost { display: flex; flex-direction: column; align-items: center; align-self: center; }
+.signpost .readword { background: #f3dfb5; border: 5px solid #a9773a; border-radius: 14px; box-shadow: 0 6px 0 #8a5a36; padding: .1em .55em .18em; }
+.signpost .post { width: 14px; height: 3.2vh; background: #8a5a36; border-radius: 0 0 4px 4px; }

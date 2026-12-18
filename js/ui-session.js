@@ -31,8 +31,8 @@
       const it = S.item(S.step(st), st), T = it && A.TASKS[it.task];
       ui.hideKey = null; ui.fromRect = null; ui.flown = false; ui.borrowed = null;
       if (!it || !storyOn() || !(it.task === "naming" || it.task === "sound" || T.prompt === "target")) return;
-      const el = root.querySelector('.scene [data-pic="' + it.key + '"]'); if (!el) return;
-      ui.fromRect = el.getBoundingClientRect(); ui.hideKey = it.key; ui.borrowed = it.key;
+      const name = it.tpic || it.key, el = root.querySelector('.scene [data-pic="' + name + '"]'); if (!el) return;
+      ui.fromRect = el.getBoundingClientRect(); ui.hideKey = name; ui.borrowed = name;
     }
     function giveBack() {                     // returns a promise that settles when the thing is back in the picture
       const key = ui.hideKey, from = ui.fromRect, pic = root.querySelector(".keycard .pic");
@@ -177,11 +177,11 @@
       });
       const letters = item.task === "naming" || item.task === "sound";
       const prompt = letters ? h("button", { class: "keycard", "aria-label": "The word " + item.key + ". Hear the question again", onclick: say }, A.pic(item.key), h("span", { class: "keyword" }, item.key), p.voice ? h("span", { class: "keyspk", html: ICON.speaker }) : null)
-        : T.prompt === "target" ? h("button", { class: "keycard nolabel", "aria-label": item.key + ". Hear the question again", onclick: say }, A.pic(item.key), p.voice ? h("span", { class: "keyspk", html: ICON.speaker }) : null)
-        : T.prompt === "text" ? h("div", { class: "readword" }, item.text)
+        : T.prompt === "target" ? h("button", { class: "keycard nolabel", "aria-label": (item.tpic || item.key) + ". Hear the question again", onclick: say }, A.pic(item.tpic || item.key), p.voice ? h("span", { class: "keyspk", html: ICON.speaker }) : null)
+        : T.prompt === "text" ? h("div", { class: "signpost" }, h("div", { class: "readword" }, item.text), h("span", { class: "post" }))
         : T.speak && p.voice ? h("button", { class: "speakbtn", "aria-label": "Hear the question again", html: ICON.speaker, onclick: say })
         : h("div", { class: "listen", html: ICON.ear, role: "img", "aria-label": "Listen to your teacher" });
-      if (ui.borrowed === item.key && !ui.hideKey) { const kp = prompt.querySelector && prompt.querySelector(".pic"); if (kp) kp.style.visibility = "hidden"; }   // it has gone back to its place in the picture
+      if (ui.borrowed === (item.tpic || item.key) && !ui.hideKey) { const kp = prompt.querySelector && prompt.querySelector(".pic"); if (kp) kp.style.visibility = "hidden"; }   // it has gone back to its place in the picture
       const panel = h("div", { class: "askpanel" }, h("div", { class: "prompt" }, prompt), row);
       if (step.phase === "practice") panel.append(h("span", { class: "turn" }, h("b", null, "Practice page"), h("span", null, "not scored")));
       if (asked && firstAsk && T.named && p.voice) {            // then each choice is named while its tile lights up
@@ -219,6 +219,7 @@
     /* The celebration after every answer. It is the same whether the answer was right or wrong:
        a cheer, stars, the friends in the picture jump, a banner, and a sticker flies up to the row. */
     function celebrate(cell, words, withSticker) {
+      const bk = root.querySelector(".book"); if (bk) bk.classList.add("moving");        // the picture may move again: the answer is in
       const back = giveBack();
       return celebrate2(cell, words, withSticker, back);
     }
@@ -303,6 +304,7 @@
       if (ui.locked || step.phase !== "test" || !ui.asking) return;
       ui.drawer = false;
       const own = S.item(step, st).page === step.page;
+      const bk = root.querySelector(".book"); if (bk) bk.classList.add("moving");
       giveBack();
       S.answer(st, kind, { rt: null, n: ui.n, mode: modeNow() });
       ui.t0 = 0; if (own) ui.answeredAt = c.i;

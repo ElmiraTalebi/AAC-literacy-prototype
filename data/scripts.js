@@ -23,9 +23,9 @@ AAC.TASKS = {
     speak: "Which letter says, {spoken}, like in {key}?",
     script: "\"Which letter says {sound}, like in {key}?\" Say the sound, not the letter name." },
   word: { name: "Word reading", short: "Words", prompt: "text", ex: "A written word. \u201cWhich one is it?\u201d",
-    speak: "Read the word. Which one is it?",
-    script: "\"Read the word. Which one is it?\" Do not read the word aloud and do not name the three choices." },
-  rhyme: { name: "Rhyming", short: "Rhyme", prompt: "teacher", named: true, ex: "\u201cWhich one rhymes with sat?\u201d",
+    speak: "Pip sees a sign. Read the word. Which one is it?",
+    script: "\"Pip sees a sign. Read the word. Which one is it?\" Do not read the word aloud and do not name the three choices." },
+  rhyme: { name: "Rhyming", short: "Rhyme", prompt: "target", named: true, ex: "\u201cWhich one rhymes with cat?\u201d",
     speak: "Which one rhymes with, {word}?",
     script: "\"Which one rhymes with {word}?\" Then name the three things: {names}." },
   first: { name: "First sounds", short: "First", prompt: "target", named: true, ex: "\u201cWhich one starts with the same sound as cat?\u201d",
@@ -34,7 +34,7 @@ AAC.TASKS = {
   final: { name: "Last sounds", short: "Last", prompt: "target", named: true, ex: "\u201cWhich one ends with the same sound as cat?\u201d",
     speak: "Which one ends with the same sound as, {key}?",
     script: "\"Which one ends with the same sound as {key}?\" Then name the three things: {names}." },
-  blend: { name: "Blending sounds", short: "Blend", prompt: "teacher", named: true, ex: "\u201c/k/ /a/ /t/. What word did you hear?\u201d",
+  blend: { name: "Blending sounds", short: "Blend", prompt: "teacher", named: true, ex: "\u201c/d/ /o/ /g/. What word did you hear?\u201d",
     speak: "Listen. {spoken}. What word did you hear?",
     script: "\"Listen: {sounds}. What word did you hear?\" Then name the three things: {names}. Say the sounds slowly, one after the other." }
 };
