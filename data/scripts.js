@@ -20,21 +20,21 @@ AAC.TASKS = {
   sound: { name: "Letter sounds", short: "Sounds", prompt: "teacher", ex: "\u201cWhich letter says /k/, like in cat?\u201d",
     speak: "Which letter says, {spoken}, like in {key}?",
     script: "\"Which letter says {sound}, like in {key}?\" Say the sound, not the letter name." },
-  word: { name: "Word reading", short: "Words", prompt: "text", ex: "A written word. \u201cFind its picture.\u201d",
-    speak: "Look at the word. Can you find its picture?",
-    script: "\"Look at the word. Can you find its picture?\" Do not read the word aloud and do not name the pictures." },
+  word: { name: "Word reading", short: "Words", prompt: "text", ex: "A written word. \u201cWhich one is it?\u201d",
+    speak: "Read the word. Which one is it?",
+    script: "\"Read the word. Which one is it?\" Do not read the word aloud and do not name the three choices." },
   rhyme: { name: "Rhyming", short: "Rhyme", prompt: "teacher", ex: "\u201cWhich one rhymes with sat?\u201d",
     speak: "{names}. Which one rhymes with, {word}?",
-    script: "\"Which one rhymes with {word}?\" First name the pictures: {names}." },
+    script: "\"Which one rhymes with {word}?\" First name the three things: {names}." },
   first: { name: "First sounds", short: "First", prompt: "teacher", ex: "\u201cWhich one starts with /k/?\u201d",
     speak: "{names}. Which one starts with, {spoken}?",
-    script: "\"Which one starts with {sound}?\" First name the pictures: {names}." },
+    script: "\"Which one starts with {sound}?\" First name the three things: {names}." },
   final: { name: "Last sounds", short: "Last", prompt: "teacher", ex: "\u201cWhich one ends with /t/?\u201d",
     speak: "{names}. Which one ends with, {spoken}?",
-    script: "\"Which one ends with {sound}?\" First name the pictures: {names}." },
+    script: "\"Which one ends with {sound}?\" First name the three things: {names}." },
   blend: { name: "Blending sounds", short: "Blend", prompt: "teacher", ex: "\u201c/k/ /a/ /t/. What word did you hear?\u201d",
     speak: "{names}. Listen. {spoken}. What word did you hear?",
-    script: "\"Listen: {sounds}. What word did you hear?\" First name the pictures: {names}. Leave a short gap between the sounds." }
+    script: "\"Listen: {sounds}. What word did you hear?\" First name the three things: {names}. Leave a short gap between the sounds." }
 };
 
 /* Short teacher help. */
