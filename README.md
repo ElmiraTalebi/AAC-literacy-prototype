@@ -12,70 +12,62 @@ Results are saved in that browser only (local storage). Nothing is sent anywhere
 
 ## How a sitting works
 
-Each skill has its own short story books (`data/books.js`). One book checks about 9 letters.
+There is **one story book** (`data/books.js`). Every story page can ask a question for each of seven skills, and the teacher picks the skill.
+
+| Group | Skills | Choices |
+|---|---|---|
+| Letters and words | Letter names, letter sounds, word reading | Letters (pictures for word reading) |
+| Sounds in words (phonological awareness) | Rhyming, first sounds, last sounds, blending sounds | Pictures only, so reading is not needed |
 
 1. The teacher sits next to the student, holds the tablet and turns the pages. The student only touches the answer tiles.
-2. The first 3 pages are **teaching pages**: the question pops up and a hand shows the answer. The teacher then chooses: start the questions, teach again, or stop for today.
-3. On each story page the teacher reads the sentence. If a letter is marked, the teacher points to it and names it (or says its sound). Every letter is shown on two pages before it is asked.
-4. **Ask** makes three letter tiles pop up on the story page, over the sentence, so the answer cannot be copied from the text.
+2. The teacher starts one skill. The first 3 pages are **practice pages**: the question pops up and a hand shows the answer. They can be repeated. The teacher then chooses: start the questions, practise again, or stop for today.
+3. On each story page the teacher reads the sentence, and the student can touch the pictures to make them move.
+4. **Ask** makes three choices pop up on the story page. The picture stays; the sentence is covered.
 5. Every answer gets a sticker and "Great try!", right or wrong. Then the story goes on.
-6. **No response** shows the answer and moves on (saved as no response). **Fix** puts right a tile touched by accident; the first answer is kept.
-7. With the **child lock** on, teacher buttons must be held for half a second.
+6. Teacher controls: **With help**, **Unclear**, **No response** (shows the answer, saved as no response), **Skip**, **Fix** (the first answer is kept), **Pause**.
+7. One skill per sitting is the default. **Flexible mode** (under More) lets the teacher ask about several skills on the same page.
+8. With the **child lock** on, teacher buttons must be held for half a second.
 
-These choices come from the 15 December meeting with Andrea Barton-Hulsey and Slobodan Vucetic. The stories are first drafts.
+These choices come from the 15 December meeting with Andrea Barton-Hulsey and Slobodan Vucetic. The story, the questions and the wrong-answer choices are first drafts and need review.
 
 ## Where to change things
 
 | To change | Edit |
 |---|---|
-| The story books: sentences, pictures, which letter is shown or asked on each page | `data/books.js` (then run `node tools/check_books.js`) |
-| Answer choices and look-alike or sound-alike foils for each letter | `data/items.js` (or the tables in `tools/make_items.py`, then run it) |
-| What the teacher is told to say, help text | `data/scripts.js` |
+| The story, and the question for each skill on each page | `data/books.js` (then run `node tools/check_books.js`) |
+| What the teacher is told to say, skill names, help text | `data/scripts.js` |
 | Backgrounds and pictures | `data/stories.js` |
 | Number of choices, praise words, stickers, hold time, dwell and scan times | `data/settings.js` |
 | Colours, sizes, high-contrast theme, print layout | `css/styles.css` |
 | How a sitting is built and how answers are saved | `js/session.js` |
 | The book screen and teacher controls | `js/ui-session.js` |
-| Students, profile, books list, results, printed book, help | `js/ui-pages.js` |
+| Students, profile, skills list, results, printed book, help | `js/ui-pages.js` |
 | Saving, sound, the sample student, CSV export | `js/core.js` |
 
 ### How scoring works
 
-- **Correct response**: the student chose the right tile.
+- **Correct response**: the student chose the right tile. If the teacher pressed With help first, it is marked "with help".
 - **Wrong response**: the student chose a wrong tile.
 - **No clear response**: the teacher pressed Unclear or No response. Never counted as wrong.
 
-Teaching pages are never scored.
+Practice pages are never scored. Results are descriptive counts, not validated scores.
 
 ## What is real and what is a stand-in
 
 | Feature | State |
 |---|---|
-| Touch, switch scanning (Space or Enter as the switch), dwell selection with a pointer | Working |
-| Teacher-recorded answers, unclear, no response, notes, fixing an answer | Working |
-| Six story books; questions pop up on the story page | Working. Stories are first drafts |
-| Three teaching pages (answer shown), then a teacher check, then scored questions | Working |
-| Stickers and neutral praise for every answer; pictures that move when touched | Working |
-| Child lock (hold to press teacher buttons) | Working. It does not stop the student leaving the browser; use Guided Access on an iPad for that |
-| Story off, plain display, high contrast, text size | Working |
-| Save, pause, resume, "not a good time" | Working, on one device |
-| Results by letter, error patterns, flags, CSV | Working |
-| Printed book: pages, teacher script with record form, answer strips | Working (use the browser's Print) |
-| Letter names and words read aloud | Browser's built-in voice |
-| Letter sounds | Said by the teacher from the script. Recorded audio is not included yet |
-| Progress across assessments | Real for new students; invented for the sample student "Elmira" |
+| One story book with 8 question pages and 3 practice pages, seven skills | Working. Content is a first draft |
+| Questions popping up on the story page; pictures that move when touched; stickers | Working |
+| Touch, switch scanning (Space or Enter), dwell, teacher-recorded answers | Working |
+| With help, unclear, no response, skip, fix, notes, pause with a reason | Working |
+| Flexible mode (several skills on one page) | Working |
+| Child lock | Working. It does not stop the student leaving the browser; use Guided Access on an iPad for that |
+| Results by skill, progress over time, CSV | Working, on one device |
+| Printed book: teacher script with record form, answer strips, pages | Working (use the browser's Print) |
+| Letter names, rhyme and word-reading questions read aloud | Browser's built-in voice |
+| Single sounds (letter sounds, first and last sounds, blending) | Said by the teacher from the script. Recorded audio is not included |
+| Segmenting sounds, moving on to harder skills automatically | Not built |
 | Eye-gaze hardware | Not integrated. A gaze device that moves the pointer works with dwell |
-| Head tracking, camera gesture recognition, device lock-down | Not included |
-| Digraphs and first sounds | Items are still in `data/items.js`, but no book asks them yet |
-| Phonological awareness, word decoding, other skill areas | Not built |
-
-## Where each choice comes from
-
-- **Letter order**: the UFLI Foundations scope and sequence (lowercase and sounds, Lessons 1-34; uppercase, Getting Ready Lessons C-J).
-- **Three choices**: Andrea, 7 December meeting.
-- **Story books, about 10 letters each, teaching pages, each letter shown twice before it is asked, choices popping up on the page, no answer copied from the text, show the answer after no response, child lock, teacher override**: 15 December meeting.
-- **Sticker for every answer, hand that shows how, never showing right or wrong**: Slobodan's prototype.
-- **Not from any source, kept because the tool cannot run without a value**: which letter is each target's look-alike or sound-alike, the rule for the unrelated third tile, the position of the correct tile, the teaching letters, the story texts, the praise words, the hold time, and the default scan speed. All need review.
 
 ## Moving to a real backend later
 

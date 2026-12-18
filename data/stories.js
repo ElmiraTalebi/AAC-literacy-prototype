@@ -46,7 +46,8 @@ AAC.SKY = { sun: 1, kite: 1 };
 /* Builds the picture for a book page. page.pics is a list of picture names, left to right ("dog ball").
    Every picture stands on the ground line; the sun and the kite go in the sky. Each picture can be touched. */
 AAC.scene = function (page) {
-  let s = AAC.BGS[page.bg] || "";
+  const ext = { park: ["#cfe8fb", "#8fcb72", 84], farm: ["#cfe8fb", "#c9dd9a", 78], pond: ["#cfe8fb", "#9fd486", 66], beach: ["#cfe8fb", "#f5e0a8", 74], kitchen: ["#fdebc8", "#c98f5a", 88] }[page.bg];
+  let s = (ext ? '<rect x="-300" width="800" height="120" fill="' + ext[0] + '"/><rect x="-300" y="' + ext[2] + '" width="800" height="' + (120 - ext[2]) + '" fill="' + ext[1] + '"/>' : "") + (AAC.BGS[page.bg] || "");   // sky and ground carry on past the edges when the picture is shown smaller
   const names = String(page.pics || "").split(/\s+/).filter(Boolean);
   const ground = names.filter(function (n) { return !AAC.SKY[n]; });
   let g = 0, sky = 0;

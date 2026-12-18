@@ -37,22 +37,44 @@
     return wrap;
   };
 
-  /* ---------- Items ---------- */
+  /* ---------- Items: one per skill and page, built from the book in data/books.js ---------- */
+  A.SKILLS = ["naming", "sound", "word", "rhyme", "first", "final", "blend"];
+  const PICQ = { rhyme: 1, first: 1, final: 1, blend: 1, word: 1 };
+  A.ITEMS = []; A.PRACTICE = [];
+  A.BOOKS.forEach(function (book) {
+    let n = 0, t = 0;
+    book.pages.forEach(function (pg, pi) {
+      if (!pg.q) return;
+      const k = pg.practice ? ++t : ++n;
+      A.SKILLS.forEach(function (task) {
+        const q = pg.q[task]; if (!q) return;
+        const order = [null, null, null], rest = [q[1], q[2]];
+        order[(pi + A.SKILLS.indexOf(task)) % 3] = q[0];                    // the place of the correct answer moves from page to page
+        for (let x = 0; x < 3; x++) if (order[x] === null) order[x] = rest.shift();
+        const item = { id: task + (pg.practice ? "-t" : "-") + k, task: task, page: pi, n: k, book: book.id, target: q[0], similar: q[1], order: order, teach: !!pg.practice };
+        if (PICQ[task]) item.choiceType = "pic";
+        if (task === "naming") item.say = A.LETTERNAME[q[0]];
+        if (task === "rhyme") item.word = q[3];
+        if (task === "first" || task === "final") item.snd = q[3];
+        if (task === "blend") item.sounds = q[3].split(" ").map(function (x) { return "/" + x + "/"; }).join(" ");
+        if (task === "word") item.text = q[0];
+        (pg.practice ? A.PRACTICE : A.ITEMS).push(item);
+      });
+    });
+  });
   A.itemsOf = task => A.ITEMS.filter(i => i.task === task);
-  A.itemById = id => A.ITEMS.find(i => i.id === id);
-  const PREFIX = { nameUpper: "A", nameLower: "B", sound: "C", digraph: "D", firstSound: "E" };
-  A.code = function (item) {                       // short code printed on the paper strips
-    const m = /-(?:practice|teach)-(.+)$/.exec(item.id);
-    if (m) return PREFIX[item.task] + "-T";
-    return PREFIX[item.task] + "-" + String(A.itemsOf(item.task).findIndex(i => i.id === item.id) + 1).padStart(2, "0");
-  };
+  A.itemById = id => A.ITEMS.find(i => i.id === id) || A.PRACTICE.find(i => i.id === id);
+  A.itemFor = (task, page) => A.ITEMS.find(i => i.task === task && i.page === page) || A.PRACTICE.find(i => i.task === task && i.page === page);
+  A.code = item => item.task + (item.teach ? " practice " : " ") + item.n;
+  A.label = item => item.task === "naming" || item.task === "sound" || item.choiceType === "pic" ? item.target : item.target;
   const SOUND = { c: "k", q: "kw", x: "ks", a: "ă", e: "ĕ", i: "ĭ", o: "ŏ", u: "ŭ" };
   A.soundOf = t => "/" + (SOUND[t] || t) + "/";
   A.fill = function (tpl, item) {
     return String(tpl || "")
       .replaceAll("{target}", item.target).replaceAll("{say}", item.say || item.target)
-      .replaceAll("{sound}", A.soundOf(item.target)).replaceAll("{keyword}", item.keyword || item.word || "")
-      .replaceAll("{word}", item.word || "").replaceAll("{code}", A.code(item));
+      .replaceAll("{sound}", item.snd ? "/" + item.snd + "/" : A.soundOf(item.target))
+      .replaceAll("{sounds}", item.sounds || "").replaceAll("{word}", item.word || "")
+      .replaceAll("{names}", item.order.join(", "));
   };
   A.choicesFor = function (item, n) {              // 2, 3 or 4 choices, always in the same left-to-right order
     if (n <= 2) return item.order.filter(c => c === item.target || c === item.similar);
@@ -71,7 +93,7 @@
   /* Why a sitting ended. The teacher picks one when stopping early. */
   A.ENDINGS = {
     completed: "Finished the book",
-    task: "Stopped after the teaching pages: the task was not clear yet",
+    task: "Stopped after the practice pages: the task was not clear yet",
     tired: "Stopped early: student was tired",
     upset: "Stopped early: student was upset or unwell",
     attention: "Stopped early: student was not paying attention",
@@ -82,7 +104,7 @@
     "not-a-good-time": "Stopped early: not a good time to assess"
   };
   A.ending = s => A.ENDINGS[s.why || s.reason] || A.ENDINGS.paused;
-  A.supportOn = () => false;   // "correct with help" is not used: every question gets one answer
+  A.supportOn = () => false;
 
   /* ---------- Saving. Everything goes through load() and save(), so this is the one place
      to change when results should go to a real database later. ---------- */
@@ -114,9 +136,9 @@
     st.sample = true;
     st.rounds = [];
     const plan = [
-      { label: "Assessment 1", date: "2026-09-15T14:00:00Z", known: 0.30, tasks: ["nameUpper", "nameLower", "sound"], take: 99 },
-      { label: "Assessment 2", date: "2026-11-10T14:00:00Z", known: 0.55, tasks: ["nameUpper", "nameLower", "sound"], take: 99 },
-      { label: "Assessment 3", date: "2026-12-08T14:00:00Z", known: 0.70, tasks: ["nameUpper"], take: 12 }
+      { label: "Assessment 1", date: "2026-09-15T14:00:00Z", known: 0.30, tasks: ["naming", "sound", "rhyme"], take: 99 },
+      { label: "Assessment 2", date: "2026-11-10T14:00:00Z", known: 0.55, tasks: ["naming", "sound", "rhyme", "first"], take: 99 },
+      { label: "Assessment 3", date: "2026-12-08T14:00:00Z", known: 0.70, tasks: ["naming"], take: 5 }
     ];
     plan.forEach((pl, ri) => {
       const r = A.newRound(pl.label, pl.date);
@@ -138,7 +160,7 @@
           r.results[item.id] = rec;
         });
       });
-      r.sittings.push({ startedAt: pl.date, endedAt: pl.date, section: "naming", part: "nameUpper", book: "n1", reason: ri === 0 ? "stopped" : "completed", why: ri === 0 ? "tired" : null, scored: ri === 0 ? 7 : 12, method: "touch", format: "screen" });
+      r.sittings.push({ startedAt: pl.date, endedAt: pl.date, part: "naming", book: "farm", reason: ri === 0 ? "stopped" : "completed", why: ri === 0 ? "tired" : null, scored: ri === 0 ? 5 : 8, method: "touch", format: "screen" });
       if (ri === 0) r.notes.push({ t: pl.date, text: "Tired after swimming. Stopped early and finished the next day." });
       if (ri === 1) r.notes.push({ t: pl.date, text: "Great focus today." });
       if (ri === 2) r.notes.push({ t: pl.date, text: "Noisy room for the last few items." });
@@ -146,14 +168,14 @@
     });
     return st;
   }
-  A.resetDemo = function () { A.store.clear(); A.db = { version: 1, seed: 3, students: [seedSample()] }; A.save(); };
+  A.resetDemo = function () { A.store.clear(); A.db = { version: 1, seed: 4, students: [seedSample()] }; A.save(); };
   A.db = A.store.load();
-  if (!A.db || !A.db.students) { A.db = { version: 1, seed: 3, students: [seedSample()] }; A.save(); }
-  if (A.db.seed !== 3) {      // refresh only the sample student when the rules change; real students are untouched
-    A.db.students = A.db.students.filter(s => !s.sample); A.db.students.unshift(seedSample()); A.db.seed = 3; A.save();
+  if (!A.db || !A.db.students) { A.db = { version: 1, seed: 4, students: [seedSample()] }; A.save(); }
+  if (A.db.seed !== 4) {      // refresh only the sample student when the rules change; real students are untouched
+    A.db.students = A.db.students.filter(s => !s.sample); A.db.students.unshift(seedSample()); A.db.seed = 4; A.save();
   }
   A.db.students.forEach(s => { if (s.sample && s.name === "Sam") s.name = "Elmira"; });   // the sample student was renamed
-  A.db.students.forEach(s => { s.profile = Object.assign({}, A.DEFAULT_PROFILE, s.profile); if (s.current && !s.current.book) s.current = null; });   // settings added later get their default; sittings from older versions are dropped
+  A.db.students.forEach(s => { s.profile = Object.assign({}, A.DEFAULT_PROFILE, s.profile); s.current = null; });   // settings added later get their default; sittings from older versions are dropped
   A.save();
   A.cur = () => A.db.students.find(s => s.id === A.route.student);
 

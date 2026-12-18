@@ -1,72 +1,47 @@
-/* SKILL AREAS, PARTS AND TEACHER SCRIPTS - edit the wording here.
-   In a script, {target} is replaced by the letter, {say} by how the letter name is spoken,
-   {sound} by the sound in slashes and {word} by a word from the story page.
-     speak  what the computer voice asks (letter names only; the teacher always says letter sounds)
-     script what the teacher says when the question pops up
-     show   what the teacher says when pointing to a letter on a story page
-     teach  what the teacher says on a teaching page, where the answer is shown */
+/* SKILLS AND TEACHER SCRIPTS - edit the wording here.
+   {target} = the answer, {say} = how a letter name is spoken, {sound} = a sound in slashes,
+   {sounds} = the sounds of a word one by one, {word} = the word to rhyme with, {names} = the three pictures, left to right.
+     speak  what the computer voice asks. Skills without it are always asked by the teacher, because a computer voice cannot say single sounds well.
+     script what the teacher says when the question pops up, then a short tip
+     ex     the example shown on the Assess page */
 window.AAC = window.AAC || {};
 
-/* The two skill areas. Each one has its own story books (data/books.js). */
+/* Two groups of skills, as Andrea described them on 15 December. */
 AAC.SECTIONS = [
-  { id: "naming", n: 1, title: "Letter identification and naming", blurb: "Hear a letter name, find the letter.", tasks: ["nameLower", "nameUpper"] },
-  { id: "sound",  n: 2, title: "Letter-sound knowledge",           blurb: "Hear a sound, find the letter.",      tasks: ["sound"] }
+  { id: "letters", title: "Letters and words", tasks: ["naming", "sound", "word"] },
+  { id: "sounds",  title: "Sounds in words (phonological awareness)", tasks: ["rhyme", "first", "final", "blend"] }
 ];
 
 AAC.TASKS = {
-  nameUpper: {
-    name: "Letter names: uppercase", title: "Letter names: uppercase", short: "Names A", prompt: "voice",
+  naming: { name: "Letter names", short: "Names", prompt: "voice", ex: "\u201cCan you find the letter c?\u201d",
     speak: "Can you find the letter {say}?",
-    script: "\"Can you find the letter {target}?\" Say the name, not the sound.",
-    show: "\"Look, this is {target}. {target}, like in {word}.\" Point to the letter card.",
-    teach: "\"Can you find {target}? Here it is.\" The hand shows the answer."
-  },
-  nameLower: {
-    name: "Letter names: lowercase", title: "Letter names: lowercase", short: "Names a", prompt: "voice",
-    speak: "Can you find the letter {say}?",
-    script: "\"Can you find the letter {target}?\" Say the name, not the sound.",
-    show: "\"Look, this is {target}. {target}, like in {word}.\" Point to the letter in the word.",
-    teach: "\"Can you find {target}? Here it is.\" The hand shows the answer."
-  },
-  sound: {
-    name: "Letter sounds", title: "Letter sounds", short: "Sounds", prompt: "teacher",
-    script: "\"Can you find the one that says {sound}?\" Say the sound, not the letter name.",
-    show: "\"Look, this letter says {sound}. {sound}, like in {word}.\" Point to the letter in the word.",
-    teach: "\"Can you find the one that says {sound}? Here it is.\" The hand shows the answer."
-  },
-  digraph: {
-    name: "Two-letter sounds: sh, ch, th", does: "You say a sound. {name} finds the two letters.",
-    title: "Digraphs", short: "Digraphs", scored: true, prompt: "teacher", gate: "sound",
-    intro: "Two letters that make one sound.",
-    script: "\"Which letters make {sound}?\" The sound in {keyword}.",
-    model: "\"{sound}. These two letters make {sound}.\" Touch them.",
-    practice: "\"These two letters make {sound}. Now you find them.\" Point to them first if the student needs to see how.",
-    support: "\"Which letters make {sound}?\" First point to each choice and say its sound.",
-    paper: "\"Which letters make {sound}?\" The sound in {keyword}."
-  },
-  firstSound: {
-    name: "First sound in a word", does: "{name} hears a word and finds the letter it starts with.",
-    title: "First sound in a word", short: "First sounds", scored: true, prompt: "word",
-    intro: "The student hears a word, sees its picture, and finds the letter for the first sound.",
-    speak: "{word}. What is the first sound in {word}?",
-    script: "\"{word}. Which letter makes the first sound?\"",
-    model: "\"{word} starts with {sound}. This letter makes {sound}.\" Touch it.",
-    practice: "\"{word} starts with {sound}. Find the letter for {sound}.\" Point to it first if the student needs to see how.",
-    support: "\"{word}. Which letter makes the first sound?\" Stretch the first sound, then say each choice's sound.",
-    paper: "\"{word}. Which letter makes the first sound?\" Show the picture card too."
-  }
+    script: "\"Can you find the letter {target}?\" Say the name, not the sound." },
+  sound: { name: "Letter sounds", short: "Sounds", prompt: "teacher", ex: "\u201cWhich letter says /k/?\u201d",
+    script: "\"Which letter says {sound}?\" Say the sound, not the letter name." },
+  word: { name: "Word reading", short: "Words", prompt: "text", ex: "A written word. \u201cFind its picture.\u201d",
+    speak: "Look at the word. Can you find its picture?",
+    script: "\"Look at the word. Can you find its picture?\" Do not read the word aloud and do not name the pictures." },
+  rhyme: { name: "Rhyming", short: "Rhyme", prompt: "teacher", ex: "\u201cWhich one rhymes with see?\u201d",
+    script: "\"Which one rhymes with {word}?\" First name the pictures: {names}." },
+  first: { name: "First sounds", short: "First", prompt: "teacher", ex: "\u201cWhich one starts with /k/?\u201d",
+    script: "\"Which one starts with {sound}?\" First name the pictures: {names}." },
+  final: { name: "Last sounds", short: "Last", prompt: "teacher", ex: "\u201cWhich one ends with /t/?\u201d",
+    script: "\"Which one ends with {sound}?\" First name the pictures: {names}." },
+  blend: { name: "Blending sounds", short: "Blend", prompt: "teacher", ex: "\u201c/k/ /a/ /t/. What word did you hear?\u201d",
+    script: "\"Listen: {sounds}. What word did you hear?\" First name the pictures: {names}. Leave a short gap between the sounds." }
 };
 
 /* Short teacher help. */
 AAC.HELP = {
   setup: [
     "Sit next to the student. You hold or steady the tablet and you turn the pages. The student only touches the answer tiles.",
-    "On Assess, pick a book and press Start. Each book is one short story that checks one skill for about 9 letters.",
-    "The first 3 pages are teaching pages: the question pops up and a hand shows the answer. Then you decide: start the questions, teach again, or stop for today.",
-    "On each story page, read the sentence. If a letter is marked, point to it and say what the dark bar tells you. Every letter is shown on two pages before it is asked.",
-    "Press Ask when the bar offers it. Three letters pop up on the page and the student chooses one. Give as much wait time as the student needs.",
-    "Every answer gets a sticker and \u201cGreat try!\u201d, right or wrong. Then the story goes on.",
-    "If the student answers out loud, by pointing, by looking or on their AAC device, choose Teacher records on the Profile page and tap the tile they meant."
+    "On Assess, pick one skill and press Start. The same story book is used for every skill; only the questions change.",
+    "The first 3 pages are practice pages: the question pops up and a hand shows the answer. Repeat them as often as needed. Then you decide: start the questions, practise again, or stop for today.",
+    "On each story page, read the sentence. Let the student touch the pictures. Then press Ask: three choices pop up on the page.",
+    "Give as much wait time as the student needs. Every answer gets a sticker and \u201cGreat try!\u201d, right or wrong. Then the story goes on.",
+    "If you helped, press With help before the answer. If there is no answer, press No response: the app shows the answer and moves on.",
+    "To ask about more than one skill on the same page, open More and turn on Flexible mode. Switching between kinds of question can confuse some students, so one skill per sitting is the default.",
+    "If the student answers out loud, by pointing, by looking or on their AAC device, tap the tile they meant. Fix puts right a tile touched by accident."
   ],
   modeling: [
     "Use the student's own system for your turn: their AAC device, letter board, or printed cards.",

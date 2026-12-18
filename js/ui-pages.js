@@ -107,44 +107,45 @@
     draw();
   };
 
-  /* ---------- Assess: the two skill areas. Each one has its own story books. ---------- */
+  /* ---------- Assess: one story book, and the skills it can check. The teacher starts one skill at a time. ---------- */
   A.views.menu = function (root) {
     const st = A.cur();
     if (!st) { A.go("home"); return; }
-    if (st.current) { st.current = null; A.save(); }      // nothing is ever locked: answers are saved letter by letter
-    let format = "screen", fresh = false, upper = false;
-    const ICONS = { naming: () => h("span", { class: "letter" }, "Aa"), sound: () => h("span", { class: "earic", html: A.ICON.ear }) };
+    if (st.current) { st.current = null; A.save(); }      // nothing is ever locked: answers are saved one by one
+    let format = "screen", fresh = false;
+    const book = A.BOOKS[0];
     function draw() {
-      root.replaceChildren(page("Pick a book", { tab: "menu", actions: [h("span", { class: "meta" }, "Use"), A.uiSeg([["screen", "Screen"], ["paper", "Printed book"]], format, v => { format = v; draw(); })] },
-        h("p", { class: "lede" }, "Each book is a short story that checks one skill for about 9 letters. The question pops up on the story page. The first 3 pages show " + st.name + " how to answer; after that every letter is shown on two pages before it is asked."),
+      root.replaceChildren(page("Pick a skill", { tab: "menu", actions: [h("span", { class: "meta" }, "Use"), A.uiSeg([["screen", "Screen"], ["paper", "Printed book"]], format, v => { format = v; draw(); })] },
+        h("div", { class: "bookhero" },
+          h("div", { class: "scene", html: A.scene({ bg: "farm", pics: "dog barn pig" }) }),
+          h("div", { class: "bhtext" },
+            h("span", { class: "eyebrow" }, "The story book"),
+            h("h2", null, book.title),
+            h("p", null, "You read the story together. On each page, a question pops up with three choices. The same " + A.itemsOf("naming").length + " pages can ask about any of the skills below: you choose one skill for the sitting."),
+            h("p", { class: "meta" }, "The first " + book.pages.filter(x => x.practice).length + " pages are practice pages, where the answer is shown."))),
         (function () {
           const r = A.round(st);
           if (!Object.keys(r.results).length) return null;
           return h("div", { class: "addto" }, h("span", { class: "meta" }, "Save answers in"),
             A.uiSeg([[false, r.label + " (started " + A.fmtDate(r.startedAt) + ")"], [true, "A new assessment"]], fresh, v => { fresh = v; draw(); }),
-            fresh ? h("span", { class: "hint" }, "Every letter is asked again. The new assessment is created when the first answer is saved.") : null);
+            fresh ? h("span", { class: "hint" }, "Every question is asked again. The new assessment is created when the first answer is saved.") : null);
         })(),
         h("div", { class: "skills" }, A.SECTIONS.map(sec =>
           h("div", { class: "skill s-" + sec.id },
-            h("div", { class: "skilltop" }, h("div", { class: "skillicon" }, ICONS[sec.id]())),
             h("h2", null, sec.title),
-            h("p", { class: "meta" }, sec.id === "naming" ? "\u201cCan you find the letter b?\u201d" : "\u201cCan you find the one that says /b/?\u201d You say the sound."),
-            sec.id === "naming" ? h("div", { class: "optrow tight" }, h("span", { class: "meta" }, "Letters on the tiles"), A.uiSeg([[false, "lowercase"], [true, "UPPERCASE"]], upper, v => { upper = v; draw(); })) : null,
-            h("div", { class: "parts" }, A.BOOKS.filter(b => b.skill === sec.id).map(b => {
-              const up = upper && sec.id === "naming", all = b.letters.length, left = S.left(st, b, up, fresh).length, done = all - left;
-              const status = !done ? "Not started" : left ? done + " of " + all + " letters checked" : "All " + all + " letters checked";
-              return h("div", { class: "part bookrow" + (left ? "" : " done") },
-                h("span", { class: "bookthumb" }, A.pic(b.hero)),
+            h("div", { class: "parts" }, sec.tasks.map(t => {
+              const T = A.TASKS[t], all = A.itemsOf(t).length, left = S.left(st, t, fresh).length, done = all - left;
+              const status = !done ? "Not started" : left ? done + " of " + all + " pages answered" : "All " + all + " pages answered";
+              return h("div", { class: "part" + (left ? "" : " done") },
                 h("div", { class: "ptext" },
-                  h("b", null, b.title),
-                  h("span", { class: "bletters" }, b.letters.split("").map(l => h("span", { class: S.left(st, b, up, fresh).indexOf(l) < 0 ? "got" : "" }, up ? l.toUpperCase() : l))),
+                  h("b", null, T.name),
+                  h("span", { class: "meta" }, T.ex),
                   h("div", { class: "pbar", role: "img", "aria-label": status }, h("span", { style: { width: (done / all * 100) + "%" } })),
-                  h("span", { class: "meta" }, status + " \u00b7 " + b.pages.length + " pages")),
-                h("button", { class: "btn primary", disabled: !left, "aria-label": (done ? "Continue " : "Start ") + b.title,
-                  onclick: () => { S.start(st, b.id, { format: format, fresh: fresh, upper: up }); A.go("session"); } }, !left ? "Done" : done ? "Continue" : "Start"));
-            })),
-            h("p", { class: "hint" }, "Continue reads the book again from the first page and asks only the letters not yet checked.")))),
-        h("p", { class: "hint" }, "The stories are first drafts. To change them, edit data/books.js.")));
+                  h("span", { class: "meta" }, status)),
+                h("button", { class: "btn primary", disabled: !left, "aria-label": (done ? "Continue " : "Start ") + T.name,
+                  onclick: () => { S.start(st, book.id, { skill: t, format: format, fresh: fresh }); A.go("session"); } }, !left ? "Done" : done ? "Continue" : "Start"));
+            }))))),
+        h("p", { class: "hint" }, "During a sitting you can change the skill under More. Continue reads the book again and asks only the pages not yet answered. The story and questions are first drafts: edit data/books.js.")));
     }
     draw();
   };
@@ -164,13 +165,13 @@
     c.checked = c.total - c.none;
     return c;
   }
-  const PARTS = ["nameLower", "nameUpper", "sound"];
+  const PARTS = A.SKILLS;
 
   A.views.results = function (root) {
     const st = A.cur();
     if (!st) { A.go("home"); return; }
     let ri = st.rounds.length - 1, detail = null, msg = "", openArea = null, closeModal = null, confirmDel = false;
-    const label = item => item.word || item.target;
+    const label = item => item.target;
     const esc = e => { if (e.key === "Escape" && openArea && closeModal) closeModal(); };
     document.addEventListener("keydown", esc);
     A.onLeave = () => document.removeEventListener("keydown", esc);
@@ -191,7 +192,7 @@
           h("button", { class: "btn quiet", onclick: () => keepScroll(() => { detail = null; draw(); }) }, "Close"));
       }
       const tile = (item, sub) => h("button", { class: "wtile" + (detail === item.id ? " sel" : ""), onclick: () => keepScroll(() => { detail = detail === item.id ? null : item.id; draw(); }) },
-        h("span", { class: "lt" }, label(item)), h("span", { class: "sub" }, sub));
+        h("span", { class: "lt" }, item.choiceType === "pic" ? [A.pic(item.target), h("span", { class: "ltw" }, item.target)] : label(item)), h("span", { class: "sub" }, sub));
 
       const csv = () => A.csv(st);
       const copy = () => { try { navigator.clipboard.writeText(csv()).then(() => { msg = "Results copied. Paste them into a spreadsheet."; draw(); }, () => { msg = "Copying was blocked by the browser."; draw(); }); } catch (e) { msg = "Copying was blocked by the browser."; draw(); } };
@@ -210,7 +211,7 @@
       const summary = h("section", { class: "panel" },
         h("h2", null, "Summary"),
         started.length ? h("div", { class: "gridwrap" }, h("table", { class: "stable" },
-          h("thead", null, h("tr", null, h("th", null, "Part"), h("th", { class: "c-ok" }, "Correct response"), h("th", { class: "c-bad" }, "Wrong response"), h("th", { class: "c-no" }, "No clear response"), h("th", null, "Not checked yet"))),
+          h("thead", null, h("tr", null, h("th", null, "Skill"), h("th", { class: "c-ok" }, "Correct response"), h("th", { class: "c-bad" }, "Wrong response"), h("th", { class: "c-no" }, "No clear response"), h("th", null, "Not checked yet"))),
           h("tbody", null, started.map(t => { const c = tally(r, t); return h("tr", null,
             h("th", { scope: "row" }, A.TASKS[t].name),
             h("td", { class: "c-ok" }, h("b", null, c.correct), h("span", { class: "of" }, " of " + c.total)),
@@ -220,7 +221,7 @@
         notStarted.length && started.length ? h("p", { class: "meta" }, "Not started: " + notStarted.map(t => A.TASKS[t].name.toLowerCase()).join(", ") + ".") : null);
 
       /* 2. One box per skill area. Pressing one opens its detailed results in a window. */
-      const ICON = { naming: () => h("span", { class: "letter" }, "Aa"), sound: () => h("span", { class: "earic", html: A.ICON.ear }) };
+      const ICON = { letters: () => h("span", { class: "letter" }, "Aa"), sounds: () => h("span", { class: "earic", html: A.ICON.ear }) };
       const areaTally = sec => sec.tasks.reduce((o, t) => { const c = tally(r, t); ["correct", "wrong", "noresp", "checked"].forEach(k => o[k] += c[k]); return o; }, { correct: 0, wrong: 0, noresp: 0, checked: 0 });
       const boxes = h("div", { class: "abox-row" }, A.SECTIONS.map(sec => {
         const c = areaTally(sec);
@@ -244,7 +245,7 @@
         modal = h("div", { class: "rscrim", onclick: e => { if (e.target.classList.contains("rscrim")) close(); } },
           h("div", { class: "rmodal", role: "dialog", "aria-modal": "true", "aria-labelledby": "rmodal-title" },
             h("div", { class: "rmhead" }, h("h2", { id: "rmodal-title" }, sec.title), h("button", { class: "xbtn", "aria-label": "Close", onclick: close }, "✕")),
-            h("p", { class: "hint" }, r.label + ", started " + A.fmtDate(r.startedAt) + ". Press a letter to see more."),
+            h("p", { class: "hint" }, r.label + ", started " + A.fmtDate(r.startedAt) + ". Press an answer to see more. Each tile shows the correct answer for one page."),
             sec.tasks.map(t => {
               const c = tally(r, t), items = A.itemsOf(t);
               if (!c.checked) return h("div", { class: "wpart" }, h("h3", null, A.TASKS[t].name), h("p", { class: "meta" }, "Not started."));
@@ -252,7 +253,7 @@
               const open = items.find(i => i.id === detail);
               return h("div", { class: "wpart" },
                 h("div", { class: "wphead" }, h("h3", null, A.TASKS[t].name), h("span", { class: "meta" }, c.checked + " of " + c.total + " checked")),
-                group("c-ok", "Correct response", by("correct"), i => r.results[i.id].corrected ? "corrected" : ""),
+                group("c-ok", "Correct response", by("correct"), i => [r.results[i.id].status === "support" ? "with help" : "", r.results[i.id].corrected ? "corrected" : ""].filter(Boolean).join(" \u00b7 ")),
                 group("c-bad", "Wrong response", by("wrong"), i => "chose " + r.results[i.id].chosen + (r.results[i.id].corrected ? " · corrected" : "")),
                 group("c-no", "No clear response", by("noresp"), i => r.results[i.id].status === "unclear" ? "unclear" : "no answer"),
                 open && r.results[open.id] ? explain(open) : null);
@@ -264,7 +265,7 @@
         h("h2", null, "Progress over time"),
         h("p", { class: "hint" }, "Correct responses in each assessment."),
         h("div", { class: "gridwrap" }, h("table", { class: "stable" },
-          h("thead", null, h("tr", null, h("th", null, "Part"), st.rounds.map(x => h("th", { scope: "col" }, x.label, h("span", { class: "meta block" }, A.fmtDate(x.startedAt)))))),
+          h("thead", null, h("tr", null, h("th", null, "Skill"), st.rounds.map(x => h("th", { scope: "col" }, x.label, h("span", { class: "meta block" }, A.fmtDate(x.startedAt)))))),
           h("tbody", null, PARTS.filter(t => st.rounds.some(x => tally(x, t).checked)).map(t => h("tr", null, h("th", { scope: "row" }, A.TASKS[t].name),
             st.rounds.map(x => { const c = tally(x, t); return h("td", null, c.checked ? [h("b", null, c.correct), h("span", { class: "of" }, " of " + c.total)] : h("span", { class: "muted" }, "–")); })))))),
         st.rounds.some(x => x.notes.length) ? h("ul", { class: "notes" }, st.rounds.map(x => x.notes.map(n => h("li", null, h("b", null, x.label + ", " + A.fmtDate(n.t) + ". "), n.text)))) : null) : null;
@@ -273,14 +274,14 @@
       const sits = h("section", { class: "panel" },
         h("h2", null, "Sittings"),
         r.sittings.length ? h("div", { class: "gridwrap" }, h("table", { class: "stable sit" },
-          h("thead", null, h("tr", null, h("th", null, "Date"), h("th", null, "Book"), h("th", null, "Part"), h("th", null, "Letters"), h("th", null, "How it ended"))),
+          h("thead", null, h("tr", null, h("th", null, "Date"), h("th", null, "Book"), h("th", null, "Skill"), h("th", null, "Answers"), h("th", null, "How it ended"))),
           h("tbody", null, r.sittings.map(x => h("tr", null,
             h("td", null, A.fmtDate(x.endedAt)),
             h("td", null, x.book && S.book(x.book) ? S.book(x.book).title : "\u2013"),
-            h("td", null, x.part && A.TASKS[x.part] ? A.TASKS[x.part].name : (A.SECTIONS.find(y => y.id === x.section) || { title: "" }).title),
+            h("td", null, String(x.part || "").split(", ").map(k => A.TASKS[k] ? A.TASKS[k].name : "").filter(Boolean).join(", ") || "\u2013"),
             h("td", null, x.scored),
             h("td", { class: (x.reason === "completed" ? "c-ok" : "c-no") }, A.ending(x))))))) : h("p", { class: "meta" }, "No sittings yet."),
-        r.notes.length && st.rounds.length < 2 ? [h("h3", null, "Notes"), h("ul", { class: "notes" }, r.notes.map(n => h("li", null, h("b", null, A.fmtDate(n.t) + (n.item && A.itemById(n.item) ? ", letter " + label(A.itemById(n.item)) : "") + ". "), n.text)))] : null);
+        r.notes.length && st.rounds.length < 2 ? [h("h3", null, "Notes"), h("ul", { class: "notes" }, r.notes.map(n => h("li", null, h("b", null, A.fmtDate(n.t) + (n.item && A.itemById(n.item) ? ", " + A.TASKS[A.itemById(n.item).task].name.toLowerCase() + " " + label(A.itemById(n.item)) : "") + ". "), n.text)))] : null);
 
       root.replaceChildren(page(st.name + "’s results", { tab: "results", actions: [
           h("button", { class: "btn", onclick: copy }, "Copy"), h("button", { class: "btn", onclick: download }, "Download"),
@@ -309,45 +310,39 @@
     draw();
   };
 
-  /* ---------- Printed book (the paper twin): the same pages, the teacher script with a record form, and the answer strips ---------- */
+  /* ---------- Printed book (the paper twin): the teacher script with a record form, the answer strips, and the pages ---------- */
   A.views.print = function (root) {
-    const st = A.cur();
-    let bid = A.BOOKS[0].id, dark = false, upper = false;
+    const b = A.BOOKS[0];
+    let skill = "naming", dark = false;
     function draw() {
-      const b = S.book(bid), up = upper && b.skill === "naming", t = A.TASKS[S.taskOf(b, up)];
-      const L = l => up ? l.toUpperCase() : l;
-      const itemFor = (pg) => pg.teach ? A.itemById(S.itemId(b, pg.teach[0], up)) : pg.ask ? A.itemById(S.itemId(b, pg.ask, up)) : null;
-      const say = (tpl, o) => (/^"([^"]+)"/.exec(A.fill(tpl, o)) || ["", ""])[1];
-      const asks = b.pages.map((pg, n) => ({ pg: pg, n: n, item: itemFor(pg) })).filter(x => x.item);
+      const T = A.TASKS[skill];
+      const face = (item, ch) => item.choiceType === "pic" ? A.pic(ch) : h("span", { class: "letter" }, ch);
+      const rows = b.pages.map((pg, n) => ({ pg: pg, n: n, item: A.itemFor(skill, n) }));
+      const say = item => (/^"([^"]+)"/.exec(A.fill(T.script, item)) || ["", ""])[1];
       root.replaceChildren(page("Printed book", { tab: "print", actions: [h("button", { class: "btn primary", onclick: () => { try { window.print(); } catch (e) {} } }, "Print")] },
         h("div", { class: "noprint" },
-          h("p", { class: "lede" }, "The same book on paper: the pages, your script with a record form, and the answer strips. Sit together, read the page, and lay down the strip when the script says Ask. Afterwards, enter the answers with Printed book selected on Assess."),
+          h("p", { class: "lede" }, "The same book on paper, for one skill: your script with a record form, the answer strips, and the pages. Read the page together and lay down the strip when you ask. Afterwards, enter the answers with Printed book selected on Assess."),
           A.hosted ? h("p", { class: "samplenote" }, "Printing is blocked inside this shared link. Open the website version to print.") : null,
-          h("div", { class: "optrow" }, h("label", { for: "book-pick" }, "Book"),
-            (function () { const sel = h("select", { id: "book-pick", class: "sel" }, A.BOOKS.map(x => h("option", { value: x.id }, (x.skill === "naming" ? "Letter names: " : "Letter sounds: ") + x.title))); sel.value = bid; sel.addEventListener("change", () => { bid = sel.value; draw(); }); return sel; })(),
-            b.skill === "naming" ? A.uiSeg([[false, "lowercase"], [true, "UPPERCASE"]], upper, v => { upper = v; draw(); }) : null),
+          h("div", { class: "optrow" }, h("span", null, "Skill"), A.uiSeg(A.SKILLS.map(k => [k, A.TASKS[k].short]), skill, v => { skill = v; draw(); })),
           h("div", { class: "optrow" }, h("button", { class: "sw" + (dark ? " on" : ""), role: "switch", "aria-checked": dark ? "true" : "false", onclick: () => { dark = !dark; draw(); } }, h("span", { class: "knob" }), "High-contrast strips (dark background)"))),
         h("div", { class: "sheet key" },
-          h("h2", { class: "sheeth" }, b.title + ": teacher script and record form"),
+          h("h2", { class: "sheeth" }, b.title + " \u00b7 " + T.name + ": teacher script and record form"),
           h("p", { class: "meta" }, "Student: ____________   Date: ____________   Answered by: ____________"),
           h("table", { class: "keytable" },
-            h("thead", null, h("tr", null, ["Page", "Read", "Then say (point to the letter)", "Ask", "Left", "Middle", "Right", "Unclear", "No response"].map(x => h("th", null, x)))),
-            h("tbody", null, b.pages.map((pg, n) => {
-              const item = itemFor(pg), spec = pg.teach || pg.show;
-              return h("tr", { class: pg.teach ? "teachrow" : "" },
-                h("td", null, h("b", null, n + 1), pg.teach ? h("span", { class: "meta block" }, "teaching") : null),
-                h("td", null, pg.t),
-                h("td", null, spec ? say(t.show, { target: L(spec[0]), word: spec.split(":")[1] }).replace(/\/[^/]+\//g, A.soundOf(spec[0])) : ""),
-                h("td", null, item ? say(pg.teach ? t.teach : t.script, item) : ""),
-                item ? item.order.map(ch => h("td", { class: "kc" + (ch === item.target ? " ans" : "") }, ch)) : [h("td"), h("td"), h("td")],
-                h("td", { class: "kc" }, item && !pg.teach ? "\u25cb" : ""), h("td", { class: "kc" }, item && !pg.teach ? "\u25cb" : ""));
-            }))),
-          h("p", { class: "meta" }, "The correct choice is underlined. Circle what the student chose. On teaching pages, show the answer. If there is no response, show the answer and read on.")),
+            h("thead", null, h("tr", null, ["Page", "Read", "Ask", "Left", "Middle", "Right", "With help", "Unclear", "No response"].map(x => h("th", null, x)))),
+            h("tbody", null, rows.map(x => h("tr", { class: x.pg.practice ? "teachrow" : "" },
+              h("td", null, h("b", null, x.n + 1), x.pg.practice ? h("span", { class: "meta block" }, "practice") : null),
+              h("td", null, x.pg.t),
+              h("td", null, x.item ? say(x.item) + (x.item.text ? " (word: " + x.item.text + ")" : "") : ""),
+              x.item ? x.item.order.map(ch => h("td", { class: "kc" + (ch === x.item.target ? " ans" : "") }, ch)) : [h("td"), h("td"), h("td")],
+              [0, 1, 2].map(() => h("td", { class: "kc" }, x.item && !x.pg.practice ? "\u25cb" : "")))))),
+          h("p", { class: "meta" }, "The correct choice is underlined. Circle what the student chose. On practice pages, show the answer. If there is no response, show the answer and read on.")),
         h("div", { class: "sheet" + (dark ? " dark" : "") },
-          h("h2", { class: "sheeth" }, b.title + ": answer strips"),
-          asks.map(x => h("div", { class: "strip" },
+          h("h2", { class: "sheeth" }, b.title + " \u00b7 " + T.name + ": answer strips"),
+          rows.filter(x => x.item).map(x => h("div", { class: "strip" },
             h("div", { class: "stripcode" }, "p. " + (x.n + 1)),
-            h("div", { class: "stripchoices" }, x.item.order.map(ch => h("div", { class: "stripcell" }, h("span", { class: "letter" }, ch))))))),
+            x.item.text ? h("div", { class: "striptext" }, x.item.text) : null,
+            h("div", { class: "stripchoices" }, x.item.order.map(ch => h("div", { class: "stripcell" }, face(x.item, ch))))))),
         h("div", { class: "sheet pagesheet" },
           h("h2", { class: "sheeth" }, b.title + ": the pages"),
           h("div", { class: "ppages" }, b.pages.map((pg, n) => h("div", { class: "ppage" },

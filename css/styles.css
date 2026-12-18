@@ -444,3 +444,18 @@ mark.hl { background: var(--sun); color: var(--ink); border-radius: .18em; paddi
   .sheet { border: 0; padding: 0; break-after: page; } .sheet.dark { -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 12px; }
 }
 .book.nostory .askpanel .turn { top: 8px; left: 8px; }
+/* one book, many skills */
+.bookhero { display: flex; gap: 18px; align-items: stretch; background: var(--card); border: 2px solid var(--line); border-radius: 26px; padding: 14px; margin-bottom: 16px; }
+.bookhero .scene { flex: 0 0 min(300px, 40%); border-radius: 18px; aspect-ratio: 200 / 120; }
+.bhtext { display: flex; flex-direction: column; gap: 8px; justify-content: center; }
+.askpanel .choice .pic { font-size: calc(min(19vh, 15vw) * var(--scale)); }
+.book.nostory .choice .pic { font-size: calc(min(28vh, 19vw) * var(--scale)); }
+.readword { font: 700 calc(min(11vh, 9vw) * var(--scale))/1.1 var(--letters); background: #fff; border-radius: 22px; padding: .12em .5em .2em; box-shadow: 0 6px 0 var(--edge); border: 4px solid var(--sun); }
+.skilltag { background: var(--navy3); color: #fff; font: 700 .75rem var(--ui); letter-spacing: .06em; text-transform: uppercase; padding: .2em .8em; border-radius: 99px; }
+.tbtn.on { background: var(--sun); color: var(--ink); border-color: var(--sun); }
+.skillgrid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.drawer .chip.on { background: var(--sun); color: var(--ink); border-color: var(--sun); }
+.hc .readword { background: #000; color: #ffe94a; border-color: #00e5ff; box-shadow: none; }
+@media (max-width: 760px) { .bookhero { flex-direction: column; } .bookhero .scene { flex: none; } .askpanel .prompt .readword { font-size: 30px; } .askpanel { flex-wrap: wrap; height: auto; } .askpanel .choices { flex: 1 1 100%; min-height: 110px; } }
+.wtile .lt .pic { font-size: 40px; } .ltw { display: block; font: 700 .8rem var(--ui); }
+.drawer .chip { background: var(--navy2); color: #fff; border-color: var(--navy3); }
