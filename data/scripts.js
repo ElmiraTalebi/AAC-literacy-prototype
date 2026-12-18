@@ -1,7 +1,8 @@
 /* SKILLS AND TEACHER SCRIPTS - edit the wording here.
    {target} = the answer, {say} = how a letter name is spoken, {sound} = a sound in slashes,
    {sounds} = the sounds of a word one by one, {word} = the word to rhyme with, {names} = the three pictures, left to right.
-     speak  what the computer voice asks. Skills without it are always asked by the teacher, because a computer voice cannot say single sounds well.
+     speak  what the computer voice asks. {spoken} is a single sound as the voice says it (see AAC.SOUNDSAY in data/books.js).
+            A computer voice is not exact for single sounds, so the teacher can always say the line in the dark bar instead.
      script what the teacher says when the question pops up, then a short tip
      ex     the example shown on the Assess page */
 window.AAC = window.AAC || {};
@@ -17,17 +18,22 @@ AAC.TASKS = {
     speak: "Can you find the letter {say}?",
     script: "\"Can you find the letter {target}?\" Say the name, not the sound." },
   sound: { name: "Letter sounds", short: "Sounds", prompt: "teacher", ex: "\u201cWhich letter says /k/?\u201d",
+    speak: "Which letter says, {spoken}?",
     script: "\"Which letter says {sound}?\" Say the sound, not the letter name." },
   word: { name: "Word reading", short: "Words", prompt: "text", ex: "A written word. \u201cFind its picture.\u201d",
     speak: "Look at the word. Can you find its picture?",
     script: "\"Look at the word. Can you find its picture?\" Do not read the word aloud and do not name the pictures." },
   rhyme: { name: "Rhyming", short: "Rhyme", prompt: "teacher", ex: "\u201cWhich one rhymes with see?\u201d",
+    speak: "{names}. Which one rhymes with, {word}?",
     script: "\"Which one rhymes with {word}?\" First name the pictures: {names}." },
   first: { name: "First sounds", short: "First", prompt: "teacher", ex: "\u201cWhich one starts with /k/?\u201d",
+    speak: "{names}. Which one starts with, {spoken}?",
     script: "\"Which one starts with {sound}?\" First name the pictures: {names}." },
   final: { name: "Last sounds", short: "Last", prompt: "teacher", ex: "\u201cWhich one ends with /t/?\u201d",
+    speak: "{names}. Which one ends with, {spoken}?",
     script: "\"Which one ends with {sound}?\" First name the pictures: {names}." },
   blend: { name: "Blending sounds", short: "Blend", prompt: "teacher", ex: "\u201c/k/ /a/ /t/. What word did you hear?\u201d",
+    speak: "{names}. Listen. {spoken}. What word did you hear?",
     script: "\"Listen: {sounds}. What word did you hear?\" First name the pictures: {names}. Leave a short gap between the sounds." }
 };
 

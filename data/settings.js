@@ -17,7 +17,7 @@ AAC.SETTINGS = {
   scanMs: 1600,               // default time each choice stays highlighted in switch scanning
   rtFlag: null,               // OFF. Response times are recorded, but nothing is flagged until thresholds are agreed.
                               // To switch on: { fast: 0.4, slow: 2.5, minResponses: 5 }
-  preferredVoices: ["Samantha", "Ava", "Allison", "Jenny", "Aria", "Google US English", "Zira"],   // American voices tried in this order outside Claude
+  preferredVoices: ["Ava", "Samantha", "Allison", "Jenny", "Aria", "Michelle", "Emma", "Google US English", "Zira"],   // American voices tried in this order outside Claude
   letterFont: "Andika"        // letter shapes used on choices (single-storey a and g)
 };
 

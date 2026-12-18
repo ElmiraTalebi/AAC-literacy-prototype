@@ -89,7 +89,7 @@
               sw("Sticker row", "progress", "One sticker for every answer, right or wrong."),
               sw("Selection sound", "sounds", "Never says right or wrong."),
               sw("Animations", "animations", "Pictures on a page jump when touched."),
-              sw("Computer voice", "voice", "Reads the page and asks for letter names. Letter sounds are always said by you."),
+              sw("Computer voice", "voice", "Reads the story and asks every question. Single sounds are not exact in a computer voice: say them yourself if they sound wrong."),
               p.voice ? h("div", { class: "optrow" }, h("span", null, "Voice"),
                 A.hosted ? A.uiSeg([["buttery", "Buttery"], ["rounded", "Rounded"], ["airy", "Airy"], ["glassy", "Glassy"]], p.ttsVoice || "buttery", v => { set("ttsVoice", v); A.audio.speak("Pip is a dog. Great try!"); }) : null,
                 h("button", { class: "btn", onclick: () => A.audio.speak("Pip is a dog. Great try!") }, "Hear it")) : null,

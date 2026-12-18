@@ -67,7 +67,7 @@ Practice pages are never scored. Results are descriptive counts, not validated s
 | Results by skill, progress over time, CSV | Working, on one device |
 | Printed book: teacher script with record form, answer strips, pages | Working (use the browser's Print) |
 | Letter names, rhyme and word-reading questions read aloud | Browser's built-in voice |
-| Single sounds (letter sounds, first and last sounds, blending) | Said by the teacher from the script. Recorded audio is not included |
+| Single sounds (letter sounds, first and last sounds, blending) | Asked by the computer voice with stand-in spellings ("buh", "sss"), or said by the teacher from the script. Recorded audio is not included |
 | Segmenting sounds, moving on to harder skills automatically | Not built |
 | Eye-gaze hardware | Not integrated. A gaze device that moves the pointer works with dwell |
 

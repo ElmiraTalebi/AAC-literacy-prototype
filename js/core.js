@@ -54,6 +54,9 @@
         const item = { id: task + (pg.practice ? "-t" : "-") + k, task: task, page: pi, n: k, book: book.id, target: q[0], similar: q[1], order: order, teach: !!pg.practice };
         if (PICQ[task]) item.choiceType = "pic";
         if (task === "naming") item.say = A.LETTERNAME[q[0]];
+        if (task === "sound") item.spoken = A.SOUNDSAY[q[0]] || q[0];
+        if (task === "first" || task === "final") item.spoken = A.SOUNDSAY[q[3]] || q[3];
+        if (task === "blend") item.spoken = q[3].split(" ").map(function (x) { return A.SOUNDSAY[x] || x; }).join(". ");
         if (task === "rhyme") item.word = q[3];
         if (task === "first" || task === "final") item.snd = q[3];
         if (task === "blend") item.sounds = q[3].split(" ").map(function (x) { return "/" + x + "/"; }).join(" ");
@@ -74,7 +77,7 @@
       .replaceAll("{target}", item.target).replaceAll("{say}", item.say || item.target)
       .replaceAll("{sound}", item.snd ? "/" + item.snd + "/" : A.soundOf(item.target))
       .replaceAll("{sounds}", item.sounds || "").replaceAll("{word}", item.word || "")
-      .replaceAll("{names}", item.order.join(", "));
+      .replaceAll("{names}", item.order.join(", ")).replaceAll("{spoken}", item.spoken || "");
   };
   A.choicesFor = function (item, n) {              // 2, 3 or 4 choices, always in the same left-to-right order
     if (n <= 2) return item.order.filter(c => c === item.target || c === item.similar);
@@ -220,7 +223,7 @@
       const web = function () {
         try {
           const synth = window.speechSynthesis; synth.cancel();
-          const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; u.rate = 0.85; u.pitch = 1.1;
+          const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; u.rate = 0.82; u.pitch = 1.05;
           const v = self.pickVoice(); if (v) u.voice = v;
           u.onstart = function () { self.note(null); };
           u.onerror = function (e) { if (e.error !== "interrupted" && e.error !== "canceled") self.note("browser"); };
@@ -244,8 +247,10 @@
     pickVoice() {
       let vs = []; try { vs = window.speechSynthesis.getVoices() || []; } catch (e) {}
       const us = vs.filter(v => /^en[-_]US/i.test(v.lang));
-      for (const name of A.SETTINGS.preferredVoices) { const hit = us.find(v => v.name.indexOf(name) >= 0); if (hit) return hit; }
-      return us[0] || null;
+      const soft = v => /natural|premium|enhanced|neural|online/i.test(v.name);       // the newer, human-sounding voices that some devices have
+      /* a woman's voice, the most natural one the device has: first the preferred names in their natural version, then in any version */
+      for (const pass of [true, false]) for (const name of A.SETTINGS.preferredVoices) { const hit = us.find(v => v.name.indexOf(name) >= 0 && (!pass || soft(v))); if (hit) return hit; }
+      return us.find(v => !/\b(Alex|Fred|Tom|Aaron|Guy|David|Mark|Daniel|Eric|Roger|Brian|Christopher|Male)\b/i.test(v.name)) || us[0] || null;
     }
   };
   try { window.speechSynthesis.getVoices(); window.speechSynthesis.onvoiceschanged = function () {}; } catch (e) {}
