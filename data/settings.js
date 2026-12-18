@@ -3,10 +3,11 @@ window.AAC = window.AAC || {};
 
 AAC.SETTINGS = {
   choices: 3,                 // answer choices per item (teacher can change to 2 or 4 during a sitting)
-  itemsPerSitting: 0,         // 0 = no limit: a sitting runs through every letter left in the part. The teacher pauses when needed
-  supportAfterMisses: 0,      // OFF (0). A second try with help after this many wrong answers in a row. Off until the literacy team sets the rule
-  stopTaskAfterNotYet: 0,     // OFF (0). Stop a part after this many wrong answers in a row. Off until the team sets the number
-  nextDelayMs: 900,           // pause between a selection and the next item
+  nextDelayMs: 1700,          // pause between an answer and the next page (long enough for "Great try!")
+  holdMs: 500,                // with the child lock on, teacher buttons must be held this long
+  showAfterNoResponse: true,  // after "No response", show the answer before the story goes on (it is still saved as no response)
+  praise: ["Great try!", "Thank you!"],   // said after every answer, right or wrong
+  stickers: ["star", "ball", "sun", "apple", "fish", "kite", "hat", "cup", "egg", "crab"],
   dwellMs: 1000,              // default dwell time. Studies with adults rate about 250-1000 ms as usable; children may need longer
   scanMs: 1600,               // default time each choice stays highlighted in switch scanning
   rtFlag: null,               // OFF. Response times are recorded, but nothing is flagged until thresholds are agreed.
@@ -27,11 +28,10 @@ AAC.DEFAULT_PROFILE = {
   animations: true,           // neutral animation when a choice is selected
   voice: true,                // computer voice reads letter names, words and story pages
   ttsVoice: "buttery",        // which Claude voice reads aloud in the shared link: buttery | airy | glassy | rounded
-  story: true,                // story shell on/off
-  topic: "animals",           // animals | beach | food
-  progress: true,             // progress character along the top
+  story: true,                // story pages on/off. Off = only the questions are shown
+  progress: true,             // sticker row along the top: one sticker for every answer
   reward: "confetti",         // confetti | dance | none
-  hideTeacher: false,         // hide the teacher bar (hold the top-right corner to open it)
+  lock: true,                 // child lock: teacher buttons must be held, so a stray touch does nothing
   aacGrid: false              // lay choices out as a grid like an AAC page (placeholder)
 };
 

@@ -1,4 +1,4 @@
-/* THE ASSESSMENT SCREEN: story pages, the item card, the ways of answering, and the teacher controls. */
+/* THE ASSESSMENT SCREEN: the story book, the question that pops up on a page, the ways of answering, and the teacher controls. */
 (function () {
   const A = window.AAC, h = A.h, S = A.Session;
   const ICON = {
@@ -6,6 +6,7 @@
     ear: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 22a11 11 0 1 1 22 0c0 7-6 8-6 14a6 6 0 0 1-11 3" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M20 23a5 5 0 1 1 10 0c0 3-3 3-3 6" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>',
     next: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 24h26M26 12l12 12-12 12" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   };
+  ICON.hand = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M26 6a5 5 0 0 1 10 0v22l10-2a5 5 0 0 1 6 5v13a14 14 0 0 1-14 14h-8a12 12 0 0 1-10-6L10 38a5 5 0 0 1 8-6l8 8z" fill="#ffd9b3" stroke="#1c2541" stroke-width="3" stroke-linejoin="round"/></svg>';
   A.ICON = ICON;
   /* a row of buttons where one is selected */
   function seg(options, value, onPick) {
@@ -15,163 +16,165 @@
 
   A.views.session = function (root) {
     const st = A.cur();
-    if (!st || !st.current) { A.go("menu"); return; }
-    if (st.current.steps.some(x => x.kind === "intro" || (x.kind === "item" && !S.item(x)))) { st.current = null; A.save(); A.go("menu"); return; }   // a sitting saved by an older version
-    const c = st.current, p = st.profile;
+    if (!st || !st.current || !st.current.book) { if (st) { st.current = null; A.save(); } A.go(st ? "menu" : "home"); return; }
+    const c = st.current, p = st.profile, book = S.book(c.book), task = A.TASKS[S.taskOf(book, c.upper)];
     let timers = [], offs = [];
-    const ui = { drawer: false, modal: null, practiceMiss: false, locked: false, highlight: false, spoken: -1, t0Step: -1, t0: 0, n: 3, ended: null };
+    const ui = { drawer: false, modal: null, locked: false, asking: false, reveal: false, missed: false, spoken: "", t0: 0, n: 3, ended: null };
     const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(() => clearTimeout(t)); };
     function clear() { timers.forEach(f => f()); timers = []; offs.forEach(f => f()); offs = []; }
     A.onLeave = clear;
     function draw() { clear(); ui.locked = false; A.applyProfile(st); root.replaceChildren(build()); }
-    function advance() { ui.practiceMiss = false; ui.highlight = false; S.next(st); draw(); }
+    function advance() { ui.asking = false; ui.reveal = false; ui.missed = false; S.next(st); draw(); }
     function onKey(fn) { const f = e => fn(e); document.addEventListener("keydown", f); offs.push(() => document.removeEventListener("keydown", f)); }
     const isSwitchKey = e => e.key === " " || e.key === "Enter";
     const typing = e => /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName) && !e.target.classList.contains("choice");
     const modeNow = () => c.mode || (c.format === "paper" ? "Printed cards" : A.METHODS[p.method].mode);
-    const speakOnce = text => { if (p.voice && ui.spoken !== c.i && c.format !== "paper") { ui.spoken = c.i; later(() => A.audio.speak(text), 350); } };
+    const speakOnce = (key, text) => { if (p.voice && ui.spoken !== key) { ui.spoken = key; later(() => A.audio.speak(text), 350); } };
+    const storyOn = () => S.storyOn(st);
+    const letterOf = l => c.upper ? l.toUpperCase() : l;
+    const plain = t => t.replace(/[“”"]/g, "");
+
+    /* A teacher button. With the child lock on it must be held, so a stray touch does nothing. Keyboard presses always work. */
+    function press(b, fn) {
+      if (!p.lock) { b.addEventListener("click", fn); return b; }
+      b.classList.add("hold"); b.style.setProperty("--hold", A.SETTINGS.holdMs + "ms");
+      let t = null;
+      const stop = () => { clearTimeout(t); t = null; b.classList.remove("holding"); };
+      b.addEventListener("pointerdown", e => { if (e.button) return; b.classList.add("holding"); t = setTimeout(() => { stop(); fn(); }, A.SETTINGS.holdMs); });
+      ["pointerup", "pointerleave", "pointercancel"].forEach(ev => b.addEventListener(ev, stop));
+      b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(); } });
+      offs.push(stop);
+      return b;
+    }
+    const tbtn = (glyph, label, fn, cls) => press(h("button", { class: "tbtn " + (cls || "") }, glyph ? h("span", { class: "gl" }, glyph) : null, label), fn);
 
     function build() {
       const step = ui.ended ? { kind: "end" } : S.step(st);
+      if (step.kind === "page" && step.id && !storyOn()) ui.asking = true;      // no story: the question is on screen straight away
       const wrap = h("div", { class: "session" + (c.format === "paper" ? " paper" : "") });
-      wrap.append(topbar(), h("div", { class: "stage" }, step.kind === "story" ? storyPage(step) : step.kind === "plan" ? planCard() : step.kind === "end" ? endCard() : itemCard(step)));
-      if (!p.hideTeacher && step.kind !== "end") wrap.append(tbar(step));
+      wrap.append(topbar(), h("div", { class: "stage" },
+        step.kind === "cover" ? cover() : step.kind === "check" ? checkCard() : step.kind === "end" ? endCard() : pageView(step)));
+      if (step.kind !== "end" && step.kind !== "check") wrap.append(tbar(step));
       if (ui.drawer) wrap.append(drawer(step));
       if (ui.modal) wrap.append(modal(step));
       return wrap;
     }
 
-    /* ----- progress along the top ----- */
+    /* ----- the sticker row along the top: one place for every question, filled when it is answered ----- */
+    const stickerName = n => A.SETTINGS.stickers[n % A.SETTINGS.stickers.length];
     function topbar() {
       const bar = h("div", { class: "topbar" });
-      const pr = ui.ended ? { done: 1, total: 1 } : S.progress(st);
-      const atPlan = !ui.ended && S.step(st).kind === "plan";
-      if (p.progress && !p.simple && pr.total && !atPlan) {
-        const pct = Math.min(100, pr.done / pr.total * 100);
-        const walker = A.pic(A.STORIES[p.topic].hero, "walker");
-        walker.style.left = "calc(" + pct + "% - " + (pct * 0.44).toFixed(1) + "px)";
-        bar.append(h("div", { class: "track", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": pr.total, "aria-valuenow": pr.done, "aria-label": "Items done" },
-          h("div", { class: "trackfill", style: { width: pct + "%" } }), walker, A.pic(A.STORIES[p.topic].goal, "goal")));
-      } else bar.append(h("div", { class: "track ghost" }));
-      if (p.hideTeacher && !ui.ended) {
-        const corner = h("button", { class: "corner", "aria-label": "Hold for one second to open teacher controls", title: "Hold to open teacher controls" });
-        let t = null;
-        corner.addEventListener("pointerdown", () => { t = setTimeout(() => { ui.drawer = true; draw(); }, 1000); });
-        ["pointerup", "pointerleave", "pointercancel"].forEach(ev => corner.addEventListener(ev, () => clearTimeout(t)));
-        corner.addEventListener("keydown", e => { if (e.key === "Enter") { ui.drawer = true; draw(); } });
-        bar.append(corner);
+      const pr = ui.ended ? { done: 0, total: 0 } : S.progress(st);
+      if (p.progress && !p.simple && pr.total) {
+        bar.append(h("div", { class: "stickrow", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": pr.total, "aria-valuenow": pr.done, "aria-label": "Questions answered" },
+          Array.from({ length: pr.total }, (_, i) => h("span", { class: "slot" + (i < pr.done ? " got" : i === pr.done ? " now" : "") }, i < pr.done ? A.pic(stickerName(i)) : null))));
       }
       return bar;
     }
 
-    /* ----- story page ----- */
-    function storyPage(step) {
-      const pages = A.STORIES[p.topic].pages, pg = pages[step.page % pages.length];
-      speakOnce(pg.text);
-      if (p.method === "scan") onKey(e => { if (isSwitchKey(e) && !typing(e) && !ui.modal && !ui.drawer) { e.preventDefault(); advance(); } });
-      return h("div", { class: "story" },
-        h("div", { class: "scene", html: A.scene(pg), role: "img", "aria-label": "Story picture" }),
-        h("div", { class: "storyfoot" },
-          h("span", { class: "booktitle" }, A.STORIES[p.topic].title + " \u00b7 " + (step.page % pages.length + 1) + " of " + pages.length),
-          h("p", { class: "storytext" }, pg.text),
-          h("div", { class: "storybtns" },
-            p.voice ? h("button", { class: "bigbtn", "aria-label": "Read the page aloud", html: ICON.speaker, onclick: () => A.audio.speak(pg.text) }) : null,
-            h("button", { class: "bigbtn next", "aria-label": "Next", html: ICON.next, onclick: advance }))));
+    /* ----- the cover ----- */
+    function cover() {
+      speakOnce("cover", book.title);
+      return h("div", { class: "book cover" },
+        h("div", { class: "scene", html: A.scene({ bg: book.pages[0].bg, pics: book.hero }), role: "img", "aria-label": "Cover picture" }),
+        h("div", { class: "booktext" }, h("p", { class: "covertitle" }, book.title)));
     }
 
-    /* ----- one card for the teacher at the start: who does what, in order ----- */
-    function planCard() {
-      const n = c.steps.filter(s => s.kind === "item" && s.phase === "test" && !s.support).length;
-      const task = A.TASKS[S.item(c.steps.find(s => s.kind === "item" && s.phase === "test") || c.steps.find(s => s.kind === "item")).task];
-      const steps = [];
-      const np = c.steps.filter(s => s.phase === "practice").length;
-      if (S.storyOn(st)) steps.push(["Story", "\u201c" + A.STORIES[p.topic].title + "\u201d. A page comes up every few letters."]);
-      steps.push([np + " practice letters", "Not scored. The right answer is shown after each one."]);
-      steps.push([n + " letters", "Scored. No help, and no right or wrong is shown."]);
-      return h("div", { class: "intro plan" },
-        h("span", { class: "eyebrow" }, task.name || task.title),
-        h("h2", null, "How it works"),
-        h("div", { class: "rules" },
-          h("div", { class: "rule" }, h("span", { class: "ruleic tile" }, h("span", { class: "letter" }, "B")), h("p", null, h("b", null, st.name + " answers"), " by choosing a big white tile.")),
-          h("div", { class: "rule" }, h("span", { class: "ruleic bar" }, "You say"), h("p", null, h("b", null, "You read aloud"), " what the dark bar at the bottom says."))),
-        h("ol", { class: "planlist" }, steps.map((x, i) => h("li", { class: "planrow" }, h("span", { class: "plann" }, i + 1), h("b", null, x[0]), h("span", { class: "meta" }, x[1])))),
-        c.format === "paper" ? h("p", { class: "hint" }, "Printed cards: " + st.name + " answers on the strips and you tap what they chose.") : null,
-        h("button", { class: "btn primary big", onclick: advance }, "Begin"));
+    /* ----- a story page. The question pops up on the page, over the sentence. ----- */
+    function marked(text, spec) {            // the sentence, with the shown letter marked in its word
+      if (!spec) return [text];
+      const l = spec.split(":")[0], w = spec.split(":")[1];
+      const m = new RegExp("\\b" + w + "\\b", "i").exec(text);
+      if (!m) return [text];
+      const k = m.index + m[0].toLowerCase().indexOf(l);
+      return [text.slice(0, k), h("mark", { class: "hl" }, text.charAt(k)), text.slice(k + 1)];
     }
-
-    /* ----- the item card ----- */
-    function itemCard(step) {
-      const item = S.item(step), task = A.TASKS[item.task];
-      const n = step.support ? 2 : step.phase === "test" ? c.choices : 3;
-      const choices = A.choicesFor(item, n);
+    function pageView(step) {
+      const pg = book.pages[step.page], item = step.id ? S.item(step) : null;
+      const spec = pg.teach || pg.show, showCase = !c.upper;
+      const el = h("div", { class: "book" + (ui.asking ? " asking" : "") + (storyOn() ? "" : " nostory") });
+      if (storyOn()) {
+        const scene = h("div", { class: "scene", html: A.scene(pg), role: "img", "aria-label": "Story picture" });
+        if (ui.asking) { const svg = scene.querySelector("svg"); if (svg) svg.setAttribute("preserveAspectRatio", "xMidYMax slice"); }   // keep the characters in view above the question
+        if (!ui.asking) {
+          scene.addEventListener("click", e => {                 // touching a picture makes it jump
+            const g = e.target.closest ? e.target.closest(".tp") : null; if (!g || !p.animations) return;
+            g.classList.remove("boing"); void g.getBoundingClientRect(); g.classList.add("boing"); if (p.sounds) A.audio.blip();
+          });
+          if (spec) scene.append(h("div", { class: "lettercard", "aria-label": "letter " + spec[0] }, h("span", { class: "letter" }, letterOf(spec[0]))));
+        }
+        el.append(scene);
+      }
+      if (!ui.asking) {
+        speakOnce("p" + c.i, plain(pg.t));
+        el.append(h("div", { class: "booktext" },
+          h("p", { class: "storytext" }, showCase ? marked(pg.t, spec) : pg.t),
+          h("span", { class: "pageno" }, (step.page + 1) + " / " + book.pages.length)));
+        return el;
+      }
+      /* the question */
+      const n = step.phase === "test" ? c.choices : 3, choices = A.choicesFor(item, n);
       ui.n = choices.length;
-      const card = h("div", { class: "card phase-" + step.phase + (step.support ? " support" : "") + (p.aacGrid ? " grid" : "") });
-      const prac = c.steps.filter(s => s.phase === "practice");
-      const tag = step.phase === "practice" ? ["Practice " + (prac.indexOf(step) + 1) + " of " + prac.length, "not scored"] : step.support ? ["Second try", "you can help"] : null;
-      if (tag) card.append(h("div", { class: "turn" }, h("b", null, tag[0]), h("span", null, tag[1])));
-      if (c.format === "paper") card.append(h("div", { class: "paperbanner" }, "Printed cards: strip ", h("b", null, A.code(item)), ". The student answers on the cards. Tap what they chose."));
-      card.append(prompt(item, task, step));
+      if (!ui.t0) ui.t0 = performance.now();
+      const say = () => { A.audio.speak(A.fill(task.speak, item)); };
+      if (task.speak) speakOnce("q" + c.i, A.fill(task.speak, item));
       const row = h("div", { class: "choices n" + choices.length });
       const pos = choices.length === 3 ? ["Left", "Middle", "Right"] : choices.length === 2 ? ["Left", "Right"] : choices.map((_, i) => "Choice " + (i + 1));
       choices.forEach((ch, idx) => {
-        const b = h("button", { class: "choice", "data-v": ch, "aria-label": item.choiceType === "pic" ? "picture: " + ch.replace("+", " and ") : "letter " + ch },
-          item.choiceType === "pic" ? A.pic(ch) : h("span", { class: "letter" + (ch.length > 1 ? " two" : "") }, ch),
+        const b = h("button", { class: "choice", "data-v": ch, "aria-label": "letter " + ch }, h("span", { class: "letter" }, ch),
           c.format === "paper" ? h("span", { class: "pos" }, pos[idx]) : null);
-        if (ui.practiceMiss && ch === item.target) b.classList.add("shown");
+        if ((step.phase === "practice" || ui.reveal) && ch === item.target) {
+          b.classList.add("shown");
+          if (step.phase === "practice") b.append(h("span", { class: "hand" + (ui.missed ? " again" : ""), html: ICON.hand }));
+        }
         row.append(b);
       });
-      card.append(row);
-      const press = wire(step, item, row);
-      if (press) card.addEventListener("pointerdown", e => { if (!e.target.closest(".speakbtn,.bigbtn")) press(); });
-      if (ui.practiceMiss) card.append(h("button", { class: "bigbtn next", "aria-label": "Next", html: ICON.next, onclick: advance }));
-      return card;
-    }
-
-    function prompt(item, task, step) {
-      const cls = "prompt" + (ui.highlight ? " hl" : "");
-      const say = () => { A.audio.speak(A.fill(task.speak, item)); ui.t0 = performance.now(); };
-      if (task.speak && step.phase !== "model") speakOnce(A.fill(task.speak, item));
-      const speaker = (p.voice && c.format !== "paper") ? h("button", { class: "speakbtn", "aria-label": "Hear it again", html: ICON.speaker, onclick: say }) : null;
-      if (task.prompt === "model") return h("div", { class: cls }, h("div", { class: "modelletter" }, h("span", { class: "letter" }, item.target)));
-      if (task.prompt === "voice") return h("div", { class: cls }, speaker || h("div", { class: "listen", html: ICON.ear }));
-      if (task.prompt === "teacher") return h("div", { class: cls }, h("div", { class: "listen", html: ICON.ear, role: "img", "aria-label": "Listen to your teacher" }));
-      if (task.prompt === "word") return h("div", { class: cls }, A.pic(item.pic, "promptpic"), speaker);
-      return h("div", { class: cls }, h("div", { class: "readtext" + (item.text.length > 8 ? " long" : "") }, item.text));
+      const prompt = task.prompt === "voice" && p.voice
+        ? h("button", { class: "speakbtn", "aria-label": "Hear the question again", html: ICON.speaker, onclick: say })
+        : h("div", { class: "listen", html: ICON.ear, role: "img", "aria-label": "Listen to your teacher" });
+      const panel = h("div", { class: "askpanel" }, h("div", { class: "prompt" }, prompt), row);
+      if (step.phase === "practice") panel.append(h("span", { class: "turn" }, h("b", null, "Teaching page"), h("span", null, "not scored")));
+      const sw = wire(step, item, row);
+      if (sw) panel.addEventListener("pointerdown", e => { if (!e.target.closest(".speakbtn")) sw(); });
+      el.append(panel);
+      return el;
     }
 
     /* ----- answering: touch, teacher-recorded, dwell, switch scanning ----- */
+    function praise(text) { if (p.voice) later(() => A.audio.speak(text), 250); }
+    function sticker(cell) {
+      if (p.simple || !p.progress) return;
+      cell.append(h("span", { class: "stickpop" }, A.pic(stickerName(Math.max(0, c.stickers - 1)))));
+    }
     function wire(step, item, row) {
-      const method = (step.phase === "model" || c.format === "paper") ? "partner" : p.method;
+      const method = c.format === "paper" ? "partner" : p.method;
       const cells = Array.from(row.children);
-      if (ui.t0Step !== c.i) { ui.t0Step = c.i; ui.t0 = performance.now(); }
       function choose(cell) {
         const v = cell.getAttribute("data-v");
         if (ui.locked || ui.modal || ui.drawer) return;
-        if (step.phase === "model") {
-          if (v !== item.target) return;
-          ui.locked = true; cell.classList.add("shown"); if (p.sounds) A.audio.blip(); later(advance, 1100); return;
-        }
-        if (step.phase === "practice") {
-          if (ui.practiceMiss) return;
+        if (step.phase === "practice") {                       // teaching page: only the shown answer moves the story on
+          if (!ui.missed && !c.warmup.some(w => w.id === item.id && w.step === c.i)) { S.answer(st, v, {}); c.warmup[c.warmup.length - 1].step = c.i; A.save(); }
+          if (v !== item.target) { ui.missed = true; cell.classList.add("nudge"); const hd = row.querySelector(".hand"); if (hd) { hd.classList.remove("again"); void hd.offsetWidth; hd.classList.add("again"); } return; }
           ui.locked = true; if (p.sounds) A.audio.blip();
-          S.answer(st, v, {});                               // remembered for the end card only; never scored
-          if (v === item.target) { cell.classList.add("shown"); later(advance, 1400); }
-          else { cell.classList.add("picked"); ui.practiceMiss = true; later(draw, 700); }
+          cell.classList.add(p.animations ? "picked" : "pickedstill");
+          praise("You found it!"); later(advance, A.SETTINGS.nextDelayMs);
           return;
         }
         ui.locked = true; if (p.sounds) A.audio.blip();
         cell.classList.add(p.animations ? "picked" : "pickedstill");
         S.answer(st, v, { rt: Math.round(performance.now() - ui.t0), n: cells.length, mode: modeNow() });
+        ui.t0 = 0; sticker(cell);
+        praise(A.SETTINGS.praise[c.scored % A.SETTINGS.praise.length]);
         later(advance, A.SETTINGS.nextDelayMs);
       }
-      if (ui.practiceMiss) return null;
+      if (ui.reveal) return null;
       if (method === "scan") {
         let idx = -1;
         const tick = () => { cells.forEach(x => x.classList.remove("scan")); idx = (idx + 1) % cells.length; cells[idx].classList.add("scan"); };
         later(function loop() { if (!ui.locked && !ui.modal && !ui.drawer) tick(); later(loop, p.scanMs); }, 700);
-        const press = () => { if (idx >= 0) choose(cells[idx]); };
-        onKey(e => { if (isSwitchKey(e) && !typing(e)) { e.preventDefault(); press(); } });
-        return press;
+        const hit = () => { if (idx >= 0) choose(cells[idx]); };
+        onKey(e => { if (isSwitchKey(e) && !typing(e)) { e.preventDefault(); hit(); } });
+        return hit;
       }
       cells.forEach(cell => {
         cell.addEventListener("click", () => choose(cell));
@@ -186,26 +189,49 @@
       return null;
     }
 
+    /* The teacher records that there was no answer, or that the answer was not clear. */
     function special(kind) {
       const step = S.step(st);
-      if (ui.locked || step.kind !== "item" || step.phase !== "test") return;
-      ui.locked = true; ui.drawer = false;
+      if (ui.locked || step.phase !== "test" || !ui.asking) return;
+      ui.drawer = false;
       S.answer(st, kind, { rt: null, n: ui.n, mode: modeNow() });
-      later(advance, 250);
+      ui.t0 = 0;
+      if (kind === "noresponse" && A.SETTINGS.showAfterNoResponse) { ui.reveal = true; draw(); ui.locked = true; later(advance, 2400); return; }
+      ui.locked = true; later(advance, 250);
+    }
+
+    /* ----- after the teaching pages the teacher decides what happens next ----- */
+    function checkCard() {
+      const got = c.warmup.filter(w => w.correct).length;
+      return h("div", { class: "intro check" },
+        h("span", { class: "eyebrow" }, "For the teacher"),
+        h("h2", null, "Does " + st.name + " understand how to answer?"),
+        h("p", { class: "introtext" }, "The teaching pages are done" + (c.warmup.length ? ": " + got + " of " + c.warmup.length + " right at the first touch" : "") + ". From here the answer is not shown, and every answer gets a sticker."),
+        h("div", { class: "stack" },
+          press(h("button", { class: "btn primary big" }, "Yes, start the questions"), advance),
+          press(h("button", { class: "btn big" }, "Teach again"), () => { S.teachAgain(st); ui.asking = false; draw(); }),
+          press(h("button", { class: "btn big" }, "Not yet. Stop for today"), () => { S.close(st, "stopped", "task"); clear(); A.go("menu"); })),
+        p.lock ? h("p", { class: "hint" }, "Child lock is on: hold a button to press it.") : null);
     }
 
     /* ----- teacher bar ----- */
-    function scriptFor(step) {
-      if (step.kind === "story") return "Read the page together, then press the arrow.";
-      if (step.kind === "plan") return "This card is for you. Press Begin when ready.";
-      if (step.kind === "end") return "";
-      const item = S.item(step), t = A.TASKS[item.task];
-      if (step.phase === "model") return A.fill(t.model || t.script, item);
-      if (step.phase === "practice" && ui.practiceMiss) return "The right answer is outlined in green. Look at it together, then press the arrow.";
-      if (c.format === "paper") return A.fill(t.paper, item);
-      if (step.phase === "practice") return A.fill(t.practice || t.script, item);
-      if (step.support) return A.fill(t.support || t.script, item) + " Two choices only.";
-      return A.fill(t.script, item);
+    function showLine(pg) {
+      const spec = pg.teach || pg.show; if (!spec) return null;
+      const l = spec.split(":")[0], w = spec.split(":")[1];
+      return A.fill(task.show, { target: letterOf(l), word: w, task: "" }).replace(/\/[^/]+\//g, A.soundOf(l));
+    }
+    function lines(step) {                   // [[tag, words, tip], ...] for the dark bar
+      if (step.kind === "cover") return [["You read", book.title, "Then turn the page."]];
+      const pg = book.pages[step.page], item = step.id ? S.item(step) : null;
+      if (ui.reveal) return [["You say", "Here it is: " + (task.prompt === "teacher" ? A.soundOf(item.target) : item.target) + ".", "Saved as no response. The story goes on."]];
+      if (ui.asking) {
+        const m = /^"([^"]+)"\s*(.*)$/.exec(A.fill(step.phase === "practice" ? task.teach : task.script, item));
+        return [["You say", m[1], step.phase === "practice" ? m[2] + " Let " + st.name + " touch it, or turn the page." : m[2] + " Give plenty of wait time."]];
+      }
+      const out = [["You read", plain(pg.t), ""]];
+      const sl = showLine(pg);
+      if (sl) { const m = /^"([^"]+)"\s*(.*)$/.exec(sl); out.push(["Then say", m[1], m[2]]); }
+      return out;
     }
     function modeSelect() {
       const sel = h("select", { id: "answered-by", class: "sel", "aria-label": "How the student answered" }, A.MODES.map(m => h("option", { value: m }, m)));
@@ -213,28 +239,25 @@
       sel.addEventListener("change", () => { c.mode = sel.value; A.save(); });
       return h("label", { class: "selwrap", for: "answered-by" }, "Answered by ", sel);
     }
-    function quickBtns(step) {
-      const scored = step.kind === "item" && step.phase === "test";
-      return [
-        scored ? h("button", { class: "tbtn", onclick: () => special("unclear") }, h("span", { class: "gl" }, "?"), "Unclear") : null,
-        scored ? h("button", { class: "tbtn", onclick: () => special("noresponse") }, h("span", { class: "gl" }, "\u2013"), "No response") : null,
-        h("button", { class: "tbtn", onclick: () => { ui.modal = "note"; draw(); } }, h("span", { class: "gl" }, "\u270e"), "Note"),
-        h("button", { class: "tbtn", onclick: () => { ui.modal = "pause"; draw(); } }, h("span", { class: "gl" }, "\u275a\u275a"), "Pause")
-      ];
-    }
-    function scriptNodes(text) {
-      const m = /^"([^"]+)"\s*(.*)$/.exec(text);
-      return m ? [h("span", { class: "say" }, h("span", { class: "saytag" }, "You say"), "\u201c" + m[1] + "\u201d"), m[2] ? h("span", { class: "tip" }, m[2]) : null] : [h("span", { class: "tip solo" }, text)];
-    }
     function tbar(step) {
-      const item = step.kind === "item" ? S.item(step) : null;
+      const item = step.id ? S.item(step) : null, scored = step.phase === "test" && ui.asking && !ui.reveal;
+      const main = step.kind === "cover" ? tbtn("\u279c", "Open the book", advance, "main")
+        : ui.reveal ? null
+        : step.id && !ui.asking ? tbtn("?", step.phase === "practice" ? "Show how" : "Ask", () => { ui.asking = true; ui.t0 = 0; draw(); }, "main")
+        : !step.id || step.phase === "practice" ? tbtn("\u279c", "Next page", advance, "main") : null;
       return h("div", { class: "tbar" },
-        h("div", { class: "tscript" }, item ? h("span", { class: "tcode", title: "Item code, also printed on the card strip" }, A.code(item)) : null, scriptNodes(scriptFor(step)),
+        h("div", { class: "tscript" },
+          lines(step).map(x => h("div", { class: "tline" }, h("span", { class: "say" }, h("span", { class: "saytag" }, x[0]), "\u201c" + x[1] + "\u201d"), x[2] ? h("span", { class: "tip" }, x[2]) : null)),
           p.voice ? h("span", { id: "voice-fail", class: "voicefail", hidden: !A.audio.fail }, "The voice is not playing. Say this aloud yourself.") : null),
         h("div", { class: "tbtns" },
-          (p.method === "partner" || c.format === "paper") && item ? modeSelect() : null,
-          quickBtns(step),
-          h("button", { class: "tbtn more", onclick: () => { ui.drawer = true; draw(); } }, h("span", { class: "gl" }, "\u2261"), "More")));
+          (p.method === "partner" || c.format === "paper") && item && ui.asking ? modeSelect() : null,
+          main,
+          scored ? tbtn("?", "Unclear", () => special("unclear")) : null,
+          scored ? tbtn("\u2013", "No response", () => special("noresponse")) : null,
+          c.lastItem && !ui.asking ? tbtn("\u21ba", "Fix", () => { ui.modal = "fix"; draw(); }) : null,
+          tbtn("\u275a\u275a", "Pause", () => { ui.modal = "pause"; draw(); }),
+          tbtn("\u2261", "More", () => { ui.drawer = true; draw(); }, "more")),
+        p.lock ? h("span", { class: "lockhint" }, "Child lock: hold a button to press it") : null);
     }
 
     /* ----- teacher drawer ----- */
@@ -244,31 +267,28 @@
     }
     function drawer(step) {
       const set = (fn) => () => { fn(); A.save(); draw(); };
-      const item = step.kind === "item" ? S.item(step) : null;
       return h("div", { class: "scrim", onclick: e => { if (e.target.classList.contains("scrim")) { ui.drawer = false; draw(); } } },
         h("aside", { class: "drawer", "aria-label": "Teacher controls" },
           h("div", { class: "dhead" }, h("h3", null, "Teacher controls"), h("button", { class: "btn", onclick: () => { ui.drawer = false; draw(); } }, "Close")),
-          p.hideTeacher ? h("section", null, h("h4", null, "This item"), item ? h("p", { class: "dscript" }, h("b", null, A.code(item) + " "), scriptFor(step)) : h("p", { class: "dscript" }, scriptFor(step)), h("div", { class: "drow" }, quickBtns(step))) : null,
           h("section", null, h("h4", null, "How the student answers"),
             seg(Object.keys(A.METHODS).map(k => [k, A.METHODS[k].label]), p.method, v => { p.method = v; c.mode = null; A.save(); draw(); }),
             h("p", { class: "hint" }, A.METHODS[p.method].help),
             h("button", { class: "btn", onclick: () => { ui.modal = "method"; ui.drawer = false; draw(); } }, "This method is not working")),
-          h("section", null, h("h4", null, "Choices per item"),
+          h("section", null, h("h4", null, "Choices per question"),
             h("div", { class: "drow" },
               h("button", { class: "btn", disabled: c.choices <= 2, "aria-label": "Fewer choices", onclick: set(() => c.choices--) }, "−"),
               h("b", { class: "num" }, c.choices),
               h("button", { class: "btn", disabled: c.choices >= 4, "aria-label": "More choices", onclick: set(() => c.choices++) }, "+")),
             h("p", { class: "hint" }, "The number shown is saved with each result, because it changes how results compare.")),
-          h("section", null, h("h4", null, "Screen or printed cards"),
-            seg([["screen", "On screen"], ["paper", "Printed cards"]], c.format, v => { c.format = v; c.mode = null; A.save(); draw(); }),
-            h("p", { class: "hint" }, "You can switch at any time. Answers already recorded are kept.")),
-          h("section", null, h("h4", null, "Help with this item"),
-            h("div", { class: "drow" },
-              h("button", { class: "btn", onclick: () => { ui.highlight = true; ui.drawer = false; draw(); } }, "Highlight the prompt"),
-              h("button", { class: "btn", disabled: !c.lastItem, onclick: () => { ui.modal = "fix"; ui.drawer = false; draw(); } }, "Fix the last answer"))),
+          h("section", null, h("h4", null, "Screen or printed book"),
+            seg([["screen", "On screen"], ["paper", "Printed book"]], c.format, v => { c.format = v; c.mode = null; A.save(); draw(); }),
+            h("p", { class: "hint" }, "With the printed book, the student answers on the paper strips and you tap what they chose.")),
+          h("section", null, h("h4", null, "Put an answer right"),
+            h("div", { class: "drow" }, h("button", { class: "btn", disabled: !c.lastItem, onclick: () => { ui.modal = "fix"; ui.drawer = false; draw(); } }, "Fix the last answer")),
+            h("p", { class: "hint" }, "For a tile touched by accident. The first answer is kept in the record.")),
           h("section", null, h("h4", null, "Display and sound"),
-            h("div", { class: "swgrid" }, sw("High contrast", "contrast"), sw("Plain display", "simple"), sw("Story", "story"), sw("Progress character", "progress"),
-              sw("Selection sound", "sounds"), sw("Selection animation", "animations"), sw("Computer voice", "voice"), sw("Hide the teacher bar", "hideTeacher"))),
+            h("div", { class: "swgrid" }, sw("Child lock", "lock"), sw("Story pages", "story"), sw("High contrast", "contrast"), sw("Plain display", "simple"), sw("Sticker row", "progress"),
+              sw("Selection sound", "sounds"), sw("Animations", "animations"), sw("Computer voice", "voice"))),
           h("section", null, h("h4", null, "Stop"),
             h("div", { class: "drow" }, h("button", { class: "btn", onclick: () => { ui.modal = "pause"; ui.drawer = false; draw(); } }, "Pause or stop for today")))));
     }
@@ -278,14 +298,14 @@
       const close = () => { ui.modal = null; draw(); };
       let body;
       if (ui.modal === "note") {
-        const ta = h("textarea", { id: "note-text", rows: 3, placeholder: "What might have affected this sitting or this item?" });
-        const item = (!ui.ended && step.kind === "item") ? S.item(step) : null;
+        const ta = h("textarea", { id: "note-text", rows: 3, placeholder: "What might have affected this sitting or this letter?" });
+        const item = (!ui.ended && step.phase === "test") ? S.item(step) : null;
         body = [h("h3", null, "Add a note"),
-          h("p", { class: "hint" }, item ? "Saved with item " + A.code(item) + " and shown with the results." : "Saved with today's results."),
+          h("p", { class: "hint" }, item && ui.asking ? "Saved with letter " + item.target + " and shown with the results." : "Saved with today's results."),
           h("div", { class: "chips" }, A.NOTE_CHIPS.map(t => h("button", { class: "chip", onclick: () => { ta.value = (ta.value ? ta.value.replace(/\s*$/, "") + ". " : "") + t; ta.focus(); } }, t))),
           h("label", { for: "note-text", class: "vh" }, "Note"), ta,
           h("div", { class: "drow end" }, h("button", { class: "btn", onclick: close }, "Cancel"),
-            h("button", { class: "btn primary", onclick: () => { if (ta.value.trim()) S.note(st, ta.value.trim(), item && step.phase === "test" ? item.id : null); close(); } }, "Save note"))];
+            h("button", { class: "btn primary", onclick: () => { if (ta.value.trim()) S.note(st, ta.value.trim(), item && ui.asking ? item.id : null); close(); } }, "Save note"))];
       } else if (ui.modal === "pause") {
         const leave = why => () => { S.close(st, "stopped", why); clear(); A.go("menu"); };
         const why = [["tired", "Student is tired"], ["upset", "Student is upset or unwell"], ["attention", "Not paying attention"],
@@ -293,16 +313,17 @@
         body = [h("h3", null, "Paused"),
           h("p", null, "Every answer so far is saved."),
           h("button", { class: "btn primary big", onclick: close }, "Carry on"),
+          h("button", { class: "btn", onclick: () => { ui.modal = "note"; draw(); } }, "Add a note"),
           h("p", { class: "stoplabel" }, "Or stop for today. Why?"),
           h("div", { class: "whygrid" }, why.map(w => h("button", { class: "btn", onclick: leave(w[0]) }, w[1]))),
-          h("p", { class: "hint" }, "The reason is shown with the results. Letters not yet given are never counted as wrong.")];
+          h("p", { class: "hint" }, "The reason is shown with the results. Letters not yet asked are never counted as wrong.")];
       } else if (ui.modal === "fix") {
         const item = A.itemById(c.lastItem), rec = A.round(st).results[c.lastItem];
         const opts = A.choicesFor(item, rec.n || 3);
         const pick = v => () => { S.fix(st, item.id, v); close(); };
         body = [h("h3", null, "Fix the last answer"),
-          h("p", null, "Item " + A.code(item) + ". Recorded: ", h("b", null, rec.chosen || A.STATUS[rec.status].label), ". Choose what the student meant. The first answer is kept in the record."),
-          h("div", { class: "fixrow" }, opts.map(o => h("button", { class: "choice small", onclick: pick(o) }, item.choiceType === "pic" ? A.pic(o) : h("span", { class: "letter" }, o)))),
+          h("p", null, "The question was about ", h("b", null, item.target), ". Recorded: ", h("b", null, rec.chosen || A.STATUS[rec.status].label), ". Choose what the student meant. The first answer is kept in the record."),
+          h("div", { class: "fixrow" }, opts.map(o => h("button", { class: "choice small", onclick: pick(o) }, h("span", { class: "letter" }, o)))),
           h("div", { class: "drow" }, h("button", { class: "btn", onclick: pick("unclear") }, "Unclear"), h("button", { class: "btn", onclick: pick("noresponse") }, "No response")),
           h("div", { class: "drow end" }, h("button", { class: "btn", onclick: close }, "Cancel"))];
       } else {
@@ -311,35 +332,35 @@
           h("p", null, A.HELP.methodFailing),
           h("div", { class: "stack" },
             sw2("Switch to Teacher records", () => { p.method = "partner"; c.mode = null; }, "Response method was not working. Switched to teacher-recorded answers."),
-            sw2("Switch to printed cards", () => { c.format = "paper"; c.mode = null; }, "Response method was not working. Switched to printed cards."),
+            sw2("Switch to the printed book", () => { c.format = "paper"; c.mode = null; }, "Response method was not working. Switched to the printed book."),
             h("button", { class: "btn big", onclick: close }, "Keep the current method"))];
       }
       return h("div", { class: "scrim center" }, h("div", { class: "dialog", role: "dialog", "aria-modal": "true" }, body));
     }
 
-    /* ----- end of the sitting ----- */
+    /* ----- end of the book ----- */
     function endCard() {
       if (!ui.ended) {
-        ui.ended = { scored: c.scored, warm: c.warmup.filter(w => w.correct).length, warmTotal: c.warmup.length, stopped: c.stopped.slice() };
+        ui.ended = { scored: c.scored, stickers: c.stickers, warm: c.warmup.filter(w => w.correct).length, warmTotal: c.warmup.length };
         S.close(st, "completed");
       }
       const e = ui.ended, colors = ["#f2b632", "#2f7fb8", "#d9483b", "#3f9a78", "#9a4f93"];
       const reward = p.simple || p.reward === "none" ? null :
-        p.reward === "dance" ? h("div", { class: "dance" }, A.pic(A.STORIES[p.topic].hero)) :
+        p.reward === "dance" ? h("div", { class: "dance" }, A.pic(book.hero)) :
         h("div", { class: "confetti", "aria-hidden": "true" }, Array.from({ length: 28 }, (_, i) => h("i", { style: { left: (i * 37 % 100) + "%", background: colors[i % 5], animationDelay: (i % 7) * 0.12 + "s" } })));
       return h("div", { class: "endcard" }, reward,
-        h("h2", { class: "alldone" }, "All done!"),
+        h("h2", { class: "alldone" }, "The end!"),
+        e.stickers && !p.simple ? h("div", { class: "stickbook", "aria-label": e.stickers + " stickers" }, Array.from({ length: e.stickers }, (_, i) => A.pic(stickerName(i)))) : null,
         h("div", { class: "endteacher" },
           h("span", { class: "eyebrow" }, "For the teacher"),
-          h("p", null, e.scored + " scored letters recorded today." + (e.warmTotal ? " Practice: " + e.warm + " of " + e.warmTotal + " right first time." : "")),
-          e.stopped.map(t => h("p", null, A.TASKS[t].title + " stopped early after " + A.SETTINGS.stopTaskAfterNotYet + " \"not yet\" results in a row. The remaining items were not given and are not marked wrong.")),
+          h("p", null, e.scored + " letters recorded today from \u201c" + book.title + "\u201d." + (e.warmTotal ? " Teaching pages: " + e.warm + " of " + e.warmTotal + " right at the first touch." : "")),
           h("div", { class: "drow" },
             h("button", { class: "btn", onclick: () => { ui.modal = "note"; draw(); } }, "Add a note"),
             h("button", { class: "btn primary", onclick: () => { clear(); A.go("results"); } }, "See results"),
-            h("button", { class: "btn", onclick: () => { clear(); A.go("menu"); } }, "Back to skill areas"))));
+            h("button", { class: "btn", onclick: () => { clear(); A.go("menu"); } }, "Back to the books"))));
     }
 
-    S.skipInitialStory(st);
+    S.skipInitial(st);
     draw();
   };
 })();

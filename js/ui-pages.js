@@ -2,7 +2,7 @@
 (function () {
   const A = window.AAC, h = A.h, S = A.Session;
 
-  const TABS = [["menu", "Assess"], ["results", "Results"], ["print", "Cards"], ["profile", "Profile"], ["help", "Help"]];
+  const TABS = [["menu", "Assess"], ["results", "Results"], ["print", "Printed book"], ["profile", "Profile"], ["help", "Help"]];
   const TINT = ["#5b4bdb", "#2f9e6e", "#e2703a", "#2b8fc4", "#c2579b"];
   function avatar(st, cls) {
     let n = 0; for (const ch of st.name) n += ch.charCodeAt(0);
@@ -85,19 +85,17 @@
               h("div", { class: "optrow" }, h("span", null, "Size of letters and pictures"), A.uiSeg([["s", "Smaller"], ["m", "Standard"], ["l", "Larger"]], p.textSize, v => set("textSize", v))),
               sw("AAC-style grid", "aacGrid", "Placeholder.")),
             h("section", { class: "panel" }, h("h2", null, "Story, sound and reward"),
-              sw("Story between items", "story"),
-              h("div", { class: "optrow" }, h("span", null, "Story topic")),
-              h("div", { class: "topics" }, Object.keys(A.STORIES).map(k => h("button", { class: "topic" + (p.topic === k ? " on" : ""), "aria-pressed": p.topic === k ? "true" : "false", onclick: () => set("topic", k) }, A.pic(A.STORIES[k].hero), h("span", null, A.STORIES[k].title)))),
-              sw("Progress character", "progress"),
+              sw("Story pages", "story", "Off: only the questions are shown."),
+              sw("Sticker row", "progress", "One sticker for every answer, right or wrong."),
               sw("Selection sound", "sounds", "Never says right or wrong."),
-              sw("Selection animation", "animations"),
-              sw("Computer voice", "voice", "Letter sounds are always said by you."),
+              sw("Animations", "animations", "Pictures on a page jump when touched."),
+              sw("Computer voice", "voice", "Reads the page and asks for letter names. Letter sounds are always said by you."),
               p.voice ? h("div", { class: "optrow" }, h("span", null, "Voice"),
-                A.hosted ? A.uiSeg([["buttery", "Buttery"], ["rounded", "Rounded"], ["airy", "Airy"], ["glassy", "Glassy"]], p.ttsVoice || "buttery", v => { set("ttsVoice", v); A.audio.speak("Pip the dog loves his ball."); }) : null,
-                h("button", { class: "btn", onclick: () => A.audio.speak("Pip the dog loves his ball.") }, "Hear it")) : null,
+                A.hosted ? A.uiSeg([["buttery", "Buttery"], ["rounded", "Rounded"], ["airy", "Airy"], ["glassy", "Glassy"]], p.ttsVoice || "buttery", v => { set("ttsVoice", v); A.audio.speak("Pip is a dog. Great try!"); }) : null,
+                h("button", { class: "btn", onclick: () => A.audio.speak("Pip is a dog. Great try!") }, "Hear it")) : null,
               h("div", { class: "optrow" }, h("span", null, "Reward at the end"), A.uiSeg([["confetti", "Confetti"], ["dance", "Dancing picture"], ["none", "None"]], p.reward, v => set("reward", v)))),
             h("section", { class: "panel" }, h("h2", null, "Teacher controls"),
-              sw("Hide the teacher bar", "hideTeacher", "Hold the top-right corner to open the controls."))),
+              sw("Child lock", "lock", "Teacher buttons must be held for half a second, so a stray touch does nothing."))),
           h("aside", { class: "previewbox" },
             h("h2", null, "Preview"),
             h("div", { class: "preview app" + (p.contrast ? " hc" : "") + (p.simple ? " simple" : "") + " ts-" + p.textSize },
@@ -109,39 +107,44 @@
     draw();
   };
 
-  /* ---------- Assess: the two skill areas. Each part has its own Start button. ---------- */
+  /* ---------- Assess: the two skill areas. Each one has its own story books. ---------- */
   A.views.menu = function (root) {
     const st = A.cur();
     if (!st) { A.go("home"); return; }
     if (st.current) { st.current = null; A.save(); }      // nothing is ever locked: answers are saved letter by letter
-    let format = "screen", fresh = false;
+    let format = "screen", fresh = false, upper = false;
     const ICONS = { naming: () => h("span", { class: "letter" }, "Aa"), sound: () => h("span", { class: "earic", html: A.ICON.ear }) };
     function draw() {
-      root.replaceChildren(page("Start a sitting", { tab: "menu", actions: [h("span", { class: "meta" }, "Use"), A.uiSeg([["screen", "Screen"], ["paper", "Printed cards"]], format, v => { format = v; draw(); })] },
-        h("p", { class: "lede" }, "Pick one part and press its button. A sitting starts with 3 practice letters, then goes through every letter not yet checked. Pause whenever you need to; Continue picks up where you stopped, after the 3 practice letters again."),
+      root.replaceChildren(page("Pick a book", { tab: "menu", actions: [h("span", { class: "meta" }, "Use"), A.uiSeg([["screen", "Screen"], ["paper", "Printed book"]], format, v => { format = v; draw(); })] },
+        h("p", { class: "lede" }, "Each book is a short story that checks one skill for about 9 letters. The question pops up on the story page. The first 3 pages show " + st.name + " how to answer; after that every letter is shown on two pages before it is asked."),
         (function () {
           const r = A.round(st);
           if (!Object.keys(r.results).length) return null;
           return h("div", { class: "addto" }, h("span", { class: "meta" }, "Save answers in"),
             A.uiSeg([[false, r.label + " (started " + A.fmtDate(r.startedAt) + ")"], [true, "A new assessment"]], fresh, v => { fresh = v; draw(); }),
-            fresh ? h("span", { class: "hint" }, "Starts again from the first letter. The new assessment is created when the first answer is saved.") : null);
+            fresh ? h("span", { class: "hint" }, "Every letter is asked again. The new assessment is created when the first answer is saved.") : null);
         })(),
         h("div", { class: "skills" }, A.SECTIONS.map(sec =>
           h("div", { class: "skill s-" + sec.id },
             h("div", { class: "skilltop" }, h("div", { class: "skillicon" }, ICONS[sec.id]())),
             h("h2", null, sec.title),
-            h("div", { class: "parts" }, sec.tasks.map(t => {
-              const T = A.TASKS[t], all = A.itemsOf(t).length, left = S.remaining(st, t, fresh).length, done = all - left;
-              const status = !done ? "Not started" : left ? done + " of " + all + " checked" : "All " + all + " checked";
-              return h("div", { class: "part" + (left ? "" : " done") },
+            h("p", { class: "meta" }, sec.id === "naming" ? "\u201cCan you find the letter b?\u201d" : "\u201cCan you find the one that says /b/?\u201d You say the sound."),
+            sec.id === "naming" ? h("div", { class: "optrow tight" }, h("span", { class: "meta" }, "Letters on the tiles"), A.uiSeg([[false, "lowercase"], [true, "UPPERCASE"]], upper, v => { upper = v; draw(); })) : null,
+            h("div", { class: "parts" }, A.BOOKS.filter(b => b.skill === sec.id).map(b => {
+              const up = upper && sec.id === "naming", all = b.letters.length, left = S.left(st, b, up, fresh).length, done = all - left;
+              const status = !done ? "Not started" : left ? done + " of " + all + " letters checked" : "All " + all + " letters checked";
+              return h("div", { class: "part bookrow" + (left ? "" : " done") },
+                h("span", { class: "bookthumb" }, A.pic(b.hero)),
                 h("div", { class: "ptext" },
-                  h("b", null, T.name),
-                  h("span", { class: "meta" }, T.does.replace("{name}", st.name)),
+                  h("b", null, b.title),
+                  h("span", { class: "bletters" }, b.letters.split("").map(l => h("span", { class: S.left(st, b, up, fresh).indexOf(l) < 0 ? "got" : "" }, up ? l.toUpperCase() : l))),
                   h("div", { class: "pbar", role: "img", "aria-label": status }, h("span", { style: { width: (done / all * 100) + "%" } })),
-                  h("span", { class: "meta" }, status + (left && !S.gateOpen(st, t) ? ". Usually done after the single letter sounds." : ""))),
-                h("button", { class: "btn primary", disabled: !left, "aria-label": (done ? "Continue " : "Start ") + T.name,
-                  onclick: () => { S.start(st, sec.id, { from: t, format: format, fresh: fresh }); A.go("session"); } }, !left ? "Done" : done ? "Continue" : "Start"));
-            })))))));
+                  h("span", { class: "meta" }, status + " \u00b7 " + b.pages.length + " pages")),
+                h("button", { class: "btn primary", disabled: !left, "aria-label": (done ? "Continue " : "Start ") + b.title,
+                  onclick: () => { S.start(st, b.id, { format: format, fresh: fresh, upper: up }); A.go("session"); } }, !left ? "Done" : done ? "Continue" : "Start"));
+            })),
+            h("p", { class: "hint" }, "Continue reads the book again from the first page and asks only the letters not yet checked.")))),
+        h("p", { class: "hint" }, "The stories are first drafts. To change them, edit data/books.js.")));
     }
     draw();
   };
@@ -161,7 +164,7 @@
     c.checked = c.total - c.none;
     return c;
   }
-  const PARTS = ["nameUpper", "nameLower", "sound", "digraph", "firstSound"];
+  const PARTS = ["nameLower", "nameUpper", "sound"];
 
   A.views.results = function (root) {
     const st = A.cur();
@@ -213,7 +216,7 @@
             h("td", { class: "c-ok" }, h("b", null, c.correct), h("span", { class: "of" }, " of " + c.total)),
             h("td", { class: "c-bad" }, h("b", null, c.wrong)),
             h("td", { class: "c-no" }, h("b", null, c.noresp)),
-            h("td", { class: "muted" }, c.none)); })))) : h("p", null, "Nothing recorded yet in this assessment. Start a sitting from Assess."),
+            h("td", { class: "muted" }, c.none)); })))) : h("p", null, "Nothing recorded yet in this assessment. Pick a book on Assess."),
         notStarted.length && started.length ? h("p", { class: "meta" }, "Not started: " + notStarted.map(t => A.TASKS[t].name.toLowerCase()).join(", ") + ".") : null);
 
       /* 2. One box per skill area. Pressing one opens its detailed results in a window. */
@@ -270,9 +273,10 @@
       const sits = h("section", { class: "panel" },
         h("h2", null, "Sittings"),
         r.sittings.length ? h("div", { class: "gridwrap" }, h("table", { class: "stable sit" },
-          h("thead", null, h("tr", null, h("th", null, "Date"), h("th", null, "Part"), h("th", null, "Letters"), h("th", null, "How it ended"))),
+          h("thead", null, h("tr", null, h("th", null, "Date"), h("th", null, "Book"), h("th", null, "Part"), h("th", null, "Letters"), h("th", null, "How it ended"))),
           h("tbody", null, r.sittings.map(x => h("tr", null,
             h("td", null, A.fmtDate(x.endedAt)),
+            h("td", null, x.book && S.book(x.book) ? S.book(x.book).title : "\u2013"),
             h("td", null, x.part && A.TASKS[x.part] ? A.TASKS[x.part].name : (A.SECTIONS.find(y => y.id === x.section) || { title: "" }).title),
             h("td", null, x.scored),
             h("td", { class: (x.reason === "completed" ? "c-ok" : "c-no") }, A.ending(x))))))) : h("p", { class: "meta" }, "No sittings yet."),
@@ -305,39 +309,49 @@
     draw();
   };
 
-  /* ---------- Printable cards (the paper twin) ---------- */
+  /* ---------- Printed book (the paper twin): the same pages, the teacher script with a record form, and the answer strips ---------- */
   A.views.print = function (root) {
     const st = A.cur();
-    let task = "nameUpper", dark = false;
-    const tasks = ["nameUpper", "nameLower", "sound", "digraph", "firstSound"];
+    let bid = A.BOOKS[0].id, dark = false, upper = false;
     function draw() {
-      const t = A.TASKS[task];
-      const items = A.EXAMPLES[task].practice.concat(A.itemsOf(task));
-      const face = (item, ch) => item.choiceType === "pic" ? A.pic(ch) : h("span", { class: "letter" + (ch.length > 1 ? " two" : "") }, ch);
-      root.replaceChildren(page("Printable cards", { tab: "print", actions: [h("button", { class: "btn primary", onclick: () => { try { window.print(); } catch (e) {} } }, "Print")] },
+      const b = S.book(bid), up = upper && b.skill === "naming", t = A.TASKS[S.taskOf(b, up)];
+      const L = l => up ? l.toUpperCase() : l;
+      const itemFor = (pg) => pg.teach ? A.itemById(S.itemId(b, pg.teach[0], up)) : pg.ask ? A.itemById(S.itemId(b, pg.ask, up)) : null;
+      const say = (tpl, o) => (/^"([^"]+)"/.exec(A.fill(tpl, o)) || ["", ""])[1];
+      const asks = b.pages.map((pg, n) => ({ pg: pg, n: n, item: itemFor(pg) })).filter(x => x.item);
+      root.replaceChildren(page("Printed book", { tab: "print", actions: [h("button", { class: "btn primary", onclick: () => { try { window.print(); } catch (e) {} } }, "Print")] },
         h("div", { class: "noprint" },
-          h("p", { class: "lede" }, "Same choices, same order as the screen. In a sitting, switch to Printed cards and tap what the student chose."),
-          A.hosted ? h("p", { class: "samplenote" }, "Printing is blocked inside this shared link. Open the project's index.html from the code repository to print.") : null,
-          h("div", { class: "optrow" }, h("span", null, "Task"), A.uiSeg(tasks.map(k => [k, A.TASKS[k].short]), task, v => { task = v; draw(); })),
-          h("div", { class: "optrow" }, h("button", { class: "sw" + (dark ? " on" : ""), role: "switch", "aria-checked": dark ? "true" : "false", onclick: () => { dark = !dark; draw(); } }, h("span", { class: "knob" }), "High-contrast cards (dark background)"))),
-        h("div", { class: "sheet" + (dark ? " dark" : "") },
-          h("h2", { class: "sheeth" }, t.title + ": student strips"),
-          items.map(item => h("div", { class: "strip" },
-            h("div", { class: "stripcode" }, A.code(item)),
-            item.pic ? h("div", { class: "stripmodel" }, A.pic(item.pic)) : null,
-            item.text ? h("div", { class: "striptext" }, item.text) : null,
-            h("div", { class: "stripchoices" }, item.order.map(ch => h("div", { class: "stripcell" }, face(item, ch))))))),
+          h("p", { class: "lede" }, "The same book on paper: the pages, your script with a record form, and the answer strips. Sit together, read the page, and lay down the strip when the script says Ask. Afterwards, enter the answers with Printed book selected on Assess."),
+          A.hosted ? h("p", { class: "samplenote" }, "Printing is blocked inside this shared link. Open the website version to print.") : null,
+          h("div", { class: "optrow" }, h("label", { for: "book-pick" }, "Book"),
+            (function () { const sel = h("select", { id: "book-pick", class: "sel" }, A.BOOKS.map(x => h("option", { value: x.id }, (x.skill === "naming" ? "Letter names: " : "Letter sounds: ") + x.title))); sel.value = bid; sel.addEventListener("change", () => { bid = sel.value; draw(); }); return sel; })(),
+            b.skill === "naming" ? A.uiSeg([[false, "lowercase"], [true, "UPPERCASE"]], upper, v => { upper = v; draw(); }) : null),
+          h("div", { class: "optrow" }, h("button", { class: "sw" + (dark ? " on" : ""), role: "switch", "aria-checked": dark ? "true" : "false", onclick: () => { dark = !dark; draw(); } }, h("span", { class: "knob" }), "High-contrast strips (dark background)"))),
         h("div", { class: "sheet key" },
-          h("h2", { class: "sheeth" }, t.title + ": teacher key and record sheet"),
+          h("h2", { class: "sheeth" }, b.title + ": teacher script and record form"),
           h("p", { class: "meta" }, "Student: ____________   Date: ____________   Answered by: ____________"),
           h("table", { class: "keytable" },
-            h("thead", null, h("tr", null, ["Strip", "Say", "Left", "Middle", "Right", "Unclear", "No response", "Note"].map(x => h("th", null, x)))),
-            h("tbody", null, items.map(item => h("tr", null,
-              h("td", null, h("b", null, A.code(item))),
-              h("td", null, A.fill(t.paper || t.script, item).replace(/^Lay down strip [^.]+\.\s*/, "").replace(/\s*Tap what the student chose\.?$/, "")),
-              item.order.map(ch => h("td", { class: "kc" + (ch === item.target ? " ans" : "") }, ch.replace("+", " + "))),
-              h("td", { class: "kc" }, "○"), h("td", { class: "kc" }, "○"), h("td", null, ""))))),
-          h("p", { class: "meta" }, "The correct choice is underlined. Circle what the student chose, then enter it on the screen."))));
+            h("thead", null, h("tr", null, ["Page", "Read", "Then say (point to the letter)", "Ask", "Left", "Middle", "Right", "Unclear", "No response"].map(x => h("th", null, x)))),
+            h("tbody", null, b.pages.map((pg, n) => {
+              const item = itemFor(pg), spec = pg.teach || pg.show;
+              return h("tr", { class: pg.teach ? "teachrow" : "" },
+                h("td", null, h("b", null, n + 1), pg.teach ? h("span", { class: "meta block" }, "teaching") : null),
+                h("td", null, pg.t),
+                h("td", null, spec ? say(t.show, { target: L(spec[0]), word: spec.split(":")[1] }).replace(/\/[^/]+\//g, A.soundOf(spec[0])) : ""),
+                h("td", null, item ? say(pg.teach ? t.teach : t.script, item) : ""),
+                item ? item.order.map(ch => h("td", { class: "kc" + (ch === item.target ? " ans" : "") }, ch)) : [h("td"), h("td"), h("td")],
+                h("td", { class: "kc" }, item && !pg.teach ? "\u25cb" : ""), h("td", { class: "kc" }, item && !pg.teach ? "\u25cb" : ""));
+            }))),
+          h("p", { class: "meta" }, "The correct choice is underlined. Circle what the student chose. On teaching pages, show the answer. If there is no response, show the answer and read on.")),
+        h("div", { class: "sheet" + (dark ? " dark" : "") },
+          h("h2", { class: "sheeth" }, b.title + ": answer strips"),
+          asks.map(x => h("div", { class: "strip" },
+            h("div", { class: "stripcode" }, "p. " + (x.n + 1)),
+            h("div", { class: "stripchoices" }, x.item.order.map(ch => h("div", { class: "stripcell" }, h("span", { class: "letter" }, ch))))))),
+        h("div", { class: "sheet pagesheet" },
+          h("h2", { class: "sheeth" }, b.title + ": the pages"),
+          h("div", { class: "ppages" }, b.pages.map((pg, n) => h("div", { class: "ppage" },
+            h("div", { class: "scene", html: A.scene(pg) }), h("p", { class: "ptext2" }, pg.t), h("span", { class: "pageno" }, n + 1)))))));
     }
     draw();
   };
@@ -349,6 +363,7 @@
       h("section", { class: "panel" }, h("h2", null, "Running a sitting"), list(A.HELP.setup)),
       h("section", { class: "panel" }, h("h2", null, "Showing the student how to answer"), list(A.HELP.modeling)),
       h("section", { class: "panel" }, h("h2", null, "Keeping attention"), list(A.HELP.distractions)),
+      h("section", { class: "panel" }, h("h2", null, "Child lock and accidental touches"), h("p", null, A.HELP.lock)),
       h("section", { class: "panel" }, h("h2", null, "If the response method is not working"), h("p", null, A.HELP.methodFailing)),
       h("section", { class: "panel" }, h("h2", null, "What the results mean"),
         h("ul", null,

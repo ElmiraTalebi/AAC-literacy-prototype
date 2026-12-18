@@ -42,8 +42,8 @@
   A.itemById = id => A.ITEMS.find(i => i.id === id);
   const PREFIX = { nameUpper: "A", nameLower: "B", sound: "C", digraph: "D", firstSound: "E" };
   A.code = function (item) {                       // short code printed on the paper strips
-    const m = /-practice-(\d+)$/.exec(item.id);
-    if (m) return PREFIX[item.task] + "-P" + m[1];
+    const m = /-(?:practice|teach)-(.+)$/.exec(item.id);
+    if (m) return PREFIX[item.task] + "-T";
     return PREFIX[item.task] + "-" + String(A.itemsOf(item.task).findIndex(i => i.id === item.id) + 1).padStart(2, "0");
   };
   const SOUND = { c: "k", q: "kw", x: "ks", a: "ă", e: "ĕ", i: "ĭ", o: "ŏ", u: "ŭ" };
@@ -70,7 +70,8 @@
   };
   /* Why a sitting ended. The teacher picks one when stopping early. */
   A.ENDINGS = {
-    completed: "Finished all letters",
+    completed: "Finished the book",
+    task: "Stopped after the teaching pages: the task was not clear yet",
     tired: "Stopped early: student was tired",
     upset: "Stopped early: student was upset or unwell",
     attention: "Stopped early: student was not paying attention",
@@ -81,7 +82,7 @@
     "not-a-good-time": "Stopped early: not a good time to assess"
   };
   A.ending = s => A.ENDINGS[s.why || s.reason] || A.ENDINGS.paused;
-  A.supportOn = () => A.SETTINGS.supportAfterMisses > 0;
+  A.supportOn = () => false;   // "correct with help" is not used: every question gets one answer
 
   /* ---------- Saving. Everything goes through load() and save(), so this is the one place
      to change when results should go to a real database later. ---------- */
@@ -111,7 +112,6 @@
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const st = A.newStudent("Elmira");
     st.sample = true;
-    st.profile.topic = "animals";
     st.rounds = [];
     const plan = [
       { label: "Assessment 1", date: "2026-09-15T14:00:00Z", known: 0.30, tasks: ["nameUpper", "nameLower", "sound"], take: 99 },
@@ -138,9 +138,9 @@
           r.results[item.id] = rec;
         });
       });
-      r.sittings.push({ startedAt: pl.date, endedAt: pl.date, section: "naming", part: "nameUpper", reason: ri === 0 ? "stopped" : "completed", why: ri === 0 ? "tired" : null, scored: ri === 0 ? 7 : 12, method: "touch", format: "screen" });
+      r.sittings.push({ startedAt: pl.date, endedAt: pl.date, section: "naming", part: "nameUpper", book: "n1", reason: ri === 0 ? "stopped" : "completed", why: ri === 0 ? "tired" : null, scored: ri === 0 ? 7 : 12, method: "touch", format: "screen" });
       if (ri === 0) r.notes.push({ t: pl.date, text: "Tired after swimming. Stopped early and finished the next day." });
-      if (ri === 1) r.notes.push({ t: pl.date, text: "Great focus today. Used the animal story." });
+      if (ri === 1) r.notes.push({ t: pl.date, text: "Great focus today." });
       if (ri === 2) r.notes.push({ t: pl.date, text: "Noisy room for the last few items." });
       st.rounds.push(r);
     });
@@ -153,6 +153,7 @@
     A.db.students = A.db.students.filter(s => !s.sample); A.db.students.unshift(seedSample()); A.db.seed = 3; A.save();
   }
   A.db.students.forEach(s => { if (s.sample && s.name === "Sam") s.name = "Elmira"; });   // the sample student was renamed
+  A.db.students.forEach(s => { s.profile = Object.assign({}, A.DEFAULT_PROFILE, s.profile); if (s.current && !s.current.book) s.current = null; });   // settings added later get their default; sittings from older versions are dropped
   A.save();
   A.cur = () => A.db.students.find(s => s.id === A.route.student);
 

@@ -1,65 +1,9 @@
-/* STORIES AND PICTURES - edit the stories here, or add one.
-   A story has a hero (walks along the progress bar), a goal (waits at the end of the bar) and pages.
-   Every story needs the same number of pages (7): a start, a problem, helpers, and a happy ending.
-   The first page opens the sitting, the last page closes it, and the others are spread between the items.
-   Each page: text (read aloud), bg (a background from AAC.BGS), put (what is in the picture).
-   put is a list of [picture, x, y, size] on a 200 x 120 stage. "text:Pop!" writes a word in the picture. */
+/* PICTURES AND BACKGROUNDS for the story books. The books themselves are in data/books.js. */
 window.AAC = window.AAC || {};
-
-AAC.STORIES = {
-  animals: { title: "Pip and the lost ball", hero: "dog", goal: "ball", pages: [
-    { text: "Pip the dog loves his ball.", bg: "park",
-      put: [["dog", 55, 42, 52], ["ball", 122, 70, 24]] },
-    { text: "One day the ball rolls away. Where did it go?", bg: "park",
-      put: [["ball", 172, 44, 11], ["dog", 28, 44, 50], ["text:?", 92, 62, 30]] },
-    { text: "Pip asks Mo the cat. “It rolled to the farm,” says Mo.", bg: "park",
-      put: [["tree", 128, 6, 78], ["dog", 22, 50, 44], ["cat", 80, 52, 42]] },
-    { text: "At the farm, the pig says, “It went splash, into the pond!”", bg: "farm",
-      put: [["barn", 122, 14, 70], ["dog", 12, 52, 42], ["pig", 66, 54, 44]] },
-    { text: "Pip looks in the pond. A fish is pushing the ball!", bg: "pond",
-      put: [["dog", 8, 38, 46], ["fish", 92, 80, 30], ["ball", 126, 80, 18]] },
-    { text: "Flip! The fish sends the ball up, up, up.", bg: "pond",
-      put: [["dog", 8, 40, 46], ["fish", 96, 82, 30], ["ball", 112, 22, 24], ["text:Flip!", 160, 40, 16]] },
-    { text: "Pip has his ball again. Now everyone can play!", bg: "park",
-      put: [["ball", 90, 14, 24], ["dog", 18, 50, 42], ["cat", 78, 54, 40], ["pig", 132, 52, 42]] }
-  ]},
-  beach: { title: "Kit and the sandcastle", hero: "cat", goal: "castle", pages: [
-    { text: "Kit the cat is at the beach. The sun is hot.", bg: "beach",
-      put: [["sun", 150, 4, 36], ["cat", 40, 54, 46]] },
-    { text: "Kit puts on a big hat and builds a sandcastle.", bg: "beach",
-      put: [["cat", 24, 56, 42], ["hat", 26, 38, 38], ["castle", 112, 56, 50]] },
-    { text: "Oh no! A big wave is coming.", bg: "beach",
-      put: [["wave", 118, 24, 78], ["castle", 72, 66, 36], ["cat", 10, 58, 40], ["hat", 12, 41, 36], ["text:!", 62, 44, 26]] },
-    { text: "Splash! The castle is gone. Kit is sad.", bg: "beach",
-      put: [["cat", 42, 56, 44], ["hat", 44, 38, 40], ["text:Splash!", 140, 70, 15]] },
-    { text: "A little crab taps Kit. “Build it up here, by the rock.”", bg: "beach",
-      put: [["rock", 132, 46, 60], ["cat", 16, 56, 42], ["hat", 18, 39, 38], ["crab", 84, 82, 28]] },
-    { text: "Kit and the crab dig and pat. A new castle!", bg: "beach",
-      put: [["rock", 140, 42, 58], ["castle", 86, 50, 52], ["cat", 8, 58, 40], ["hat", 10, 41, 36], ["crab", 60, 88, 24]] },
-    { text: "The wave comes back. It cannot reach. Hooray!", bg: "beach",
-      put: [["wave", 158, 52, 44], ["castle", 70, 46, 54], ["cat", 12, 58, 40], ["hat", 14, 41, 36], ["crab", 128, 86, 24], ["text:Hooray!", 100, 24, 15]] }
-  ]},
-  food: { title: "Dot’s big breakfast", hero: "pig", goal: "bread", pages: [
-    { text: "Dot the pig wakes up. Her tummy says grrr.", bg: "kitchen",
-      put: [["pig", 66, 30, 58], ["text:Grrr", 150, 50, 15]] },
-    { text: "Dot wants a big breakfast. First, an egg in the pan.", bg: "kitchen",
-      put: [["pig", 22, 30, 52], ["pan", 104, 44, 62], ["egg", 116, 56, 30]] },
-    { text: "Next, bread and jam. But the jam jar will not open!", bg: "kitchen",
-      put: [["pig", 14, 30, 52], ["bread", 88, 56, 32], ["jam", 134, 46, 42], ["text:?", 120, 30, 26]] },
-    { text: "Dot pulls. Dot twists. Pop! The jam flies up.", bg: "kitchen",
-      put: [["pig", 14, 32, 52], ["jam", 110, 50, 38], ["splat", 132, 6, 34], ["text:Pop!", 92, 30, 16]] },
-    { text: "Splat! It lands on Mo the cat.", bg: "kitchen",
-      put: [["cat", 74, 38, 54], ["splat", 86, 24, 30], ["text:Splat!", 158, 50, 15]] },
-    { text: "Mo licks it. “Yum! More, please.”", bg: "kitchen",
-      put: [["cat", 56, 36, 54], ["jam", 132, 50, 36], ["text:Yum!", 152, 34, 16]] },
-    { text: "Now Dot and Mo share breakfast.", bg: "kitchen",
-      put: [["pig", 10, 28, 48], ["cat", 144, 32, 46], ["bread", 66, 62, 26], ["egg", 94, 66, 24], ["apple", 120, 60, 24]] }
-  ]}
-};
 
 /* Backgrounds, drawn on the 200 x 120 stage. */
 AAC.BGS = {
-  park:    '<rect width="200" height="120" fill="#cfe8fb"/><circle cx="24" cy="20" r="11" fill="#ffd45c"/><ellipse cx="150" cy="22" rx="20" ry="7" fill="#fff"/><ellipse cx="165" cy="18" rx="13" ry="6" fill="#fff"/><ellipse cx="170" cy="96" rx="90" ry="42" fill="#a9d88a"/><ellipse cx="60" cy="128" rx="150" ry="46" fill="#8fcb72"/>',
+  park:    '<rect width="200" height="120" fill="#cfe8fb"/><ellipse cx="150" cy="22" rx="20" ry="7" fill="#fff"/><ellipse cx="165" cy="18" rx="13" ry="6" fill="#fff"/><ellipse cx="170" cy="96" rx="90" ry="42" fill="#a9d88a"/><ellipse cx="60" cy="128" rx="150" ry="46" fill="#8fcb72"/>',
   farm:    '<rect width="200" height="120" fill="#cfe8fb"/><ellipse cx="50" cy="20" rx="20" ry="7" fill="#fff"/><rect y="78" width="200" height="42" fill="#c9dd9a"/><ellipse cx="88" cy="103" rx="34" ry="8" fill="#9c7650"/><g stroke="#b48a5a" stroke-width="2.5"><path d="M0 74h118M0 84h118M10 68v22M40 68v22M70 68v22M100 68v22"/></g>',
   pond:    '<rect width="200" height="120" fill="#cfe8fb"/><ellipse cx="160" cy="20" rx="20" ry="7" fill="#fff"/><rect y="66" width="200" height="54" fill="#9fd486"/><ellipse cx="124" cy="96" rx="72" ry="20" fill="#5fb0e3"/><ellipse cx="124" cy="94" rx="60" ry="14" fill="#7cc2ee"/><path d="M186 70v-18M192 72v-22M180 72v-12" stroke="#4f9a4a" stroke-width="3" stroke-linecap="round"/>',
   beach:   '<rect width="200" height="120" fill="#cfe8fb"/><ellipse cx="60" cy="18" rx="18" ry="6" fill="#fff"/><rect y="48" width="200" height="30" fill="#62b3e6"/><path d="M0 60q12-6 25 0t25 0 25 0 25 0 25 0 25 0 25 0 25 0" fill="none" stroke="#bfe3fa" stroke-width="2"/><rect y="74" width="200" height="46" fill="#f5e0a8"/><path d="M0 74q25 8 50 0t50 0 50 0 50 0v8H0z" fill="#f5e0a8"/>',
@@ -89,18 +33,29 @@ AAC.PICS = {
   rock: '<path d="M8 90q-4-30 16-46t40-10q24 8 30 34l-2 22z" fill="#9aa3ad"/><path d="M30 52q14-12 30-8" fill="none" stroke="#c3cad2" stroke-width="5" stroke-linecap="round"/>',
   bread: '<path d="M18 46q-10-4-6-16t20-14h36q16 2 20 14t-6 16v36q0 6-6 6H24q-6 0-6-6z" fill="#c98f4f"/><path d="M26 44q-8-4-4-12t14-8h28q10 0 14 8t-4 12v32H26z" fill="#f3dfb5"/>',
   pan:  '<rect x="64" y="46" width="34" height="9" rx="4" fill="#3b3a36"/><circle cx="40" cy="50" r="34" fill="#3b3a36"/><circle cx="40" cy="50" r="27" fill="#5b5a55"/>',
+  box:  '<path d="M14 40l36-14 36 14v38L50 92 14 78z" fill="#d9a866"/><path d="M14 40l36 14 36-14" fill="none" stroke="#a9773a" stroke-width="3"/><path d="M50 54v38" stroke="#a9773a" stroke-width="3"/><path d="M32 33l36 14" stroke="#f3dfb5" stroke-width="6"/>',
+  kite: '<path d="M50 6l30 34-30 44-30-44z" fill="#d9483b"/><path d="M50 6v78M20 40h60" stroke="#fdfbf3" stroke-width="3"/><path d="M50 84q-10 6 0 10" fill="none" stroke="#2f7fb8" stroke-width="3" stroke-linecap="round"/><path d="M44 90l12 4M46 96l10-6" stroke="#f2b632" stroke-width="3" stroke-linecap="round"/>',
+  star: '<path d="M50 8l12 27 30 3-22 20 7 30-27-16-27 16 7-30L8 38l30-3z" fill="#f7c331" stroke="#e8a51c" stroke-width="3" stroke-linejoin="round"/>',
   splat:'<path d="M50 12q10 12 22 6t8 12q14 2 8 14t4 20q-12 4-14 16t-18 4q-10 12-20 2t-20-8q4-12-6-20t6-18q-2-14 10-14t20-14z" fill="#9a4f93"/><circle cx="42" cy="40" r="5" fill="#b872b1"/>'
 };
 
-/* Builds the picture for a story page. */
+/* How big each picture is drawn in a scene, and which ones float in the sky. Anything not listed is "small". */
+AAC.PICSIZE = { dog: 50, cat: 50, pig: 50, tent: 62, barn: 70, castle: 60, tree: 76, rock: 58, wave: 74, fish: 34, crab: 34, hat: 36, box: 40, sun: 34, kite: 40 };
+AAC.SKY = { sun: 1, kite: 1 };
+
+/* Builds the picture for a book page. page.pics is a list of picture names, left to right ("dog ball").
+   Every picture stands on the ground line; the sun and the kite go in the sky. Each picture can be touched. */
 AAC.scene = function (page) {
   let s = AAC.BGS[page.bg] || "";
-  (page.put || []).forEach(function (p) {
-    if (p[0].indexOf("text:") === 0) {
-      s += '<text x="' + p[1] + '" y="' + p[2] + '" font-size="' + p[3] + '" font-family="Fredoka, sans-serif" font-weight="600" fill="#1c2541" text-anchor="middle" stroke="#fff" stroke-width="' + (p[3] / 5) + '" paint-order="stroke">' + p[0].slice(5) + "</text>";
-    } else {
-      s += '<g transform="translate(' + p[1] + " " + p[2] + ") scale(" + (p[3] / 100) + ')">' + (AAC.PICS[p[0]] || "") + "</g>";
-    }
+  const names = String(page.pics || "").split(/\s+/).filter(Boolean);
+  const ground = names.filter(function (n) { return !AAC.SKY[n]; });
+  let g = 0, sky = 0;
+  names.forEach(function (n) {
+    const size = AAC.PICSIZE[n] || 28;
+    let x, y;
+    if (AAC.SKY[n]) { x = 150 - sky * 60; y = 6; sky++; }
+    else { x = (g + 0.5) * 200 / ground.length - size / 2; y = 106 - size; g++; }
+    s += '<g transform="translate(' + x.toFixed(1) + " " + y + ") scale(" + (size / 100) + ')"><g class="tp" data-pic="' + n + '">' + (AAC.PICS[n] || "") + "</g></g>";
   });
   return '<svg viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + s + "</svg>";
 };
