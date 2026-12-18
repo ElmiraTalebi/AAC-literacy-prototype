@@ -20,9 +20,9 @@
     const c = st.current, p = st.profile, book = S.book(c.book);
     const itemOf = step => S.item(step, st);
     let timers = [], offs = [];
-    const ui = { drawer: false, modal: null, locked: false, asking: false, assist: false, paused: false, seen: -1, before: null, reveal: false, missed: false, spoken: "", t0: 0, n: 3, ended: null };
+    const ui = { flow: 0, said: {}, drawer: false, modal: null, locked: false, asking: false, assist: false, paused: false, seen: -1, before: null, reveal: false, missed: false, spoken: "", t0: 0, n: 3, ended: null };
     const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(() => clearTimeout(t)); };
-    function clear() { timers.forEach(f => f()); timers = []; offs.forEach(f => f()); offs = []; }
+    function clear() { ui.flow++; timers.forEach(f => f()); timers = []; offs.forEach(f => f()); offs = []; }
     A.onLeave = clear;
     function draw() { clear(); ui.locked = false; A.applyProfile(st); root.replaceChildren(build()); }
     function advance() { ui.asking = false; ui.reveal = false; ui.missed = false; ui.assist = false; S.next(st); draw(); }
@@ -31,7 +31,12 @@
     const isSwitchKey = e => e.key === " " || e.key === "Enter";
     const typing = e => /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName) && !e.target.classList.contains("choice");
     const modeNow = () => c.mode || (c.format === "paper" ? "Printed cards" : A.METHODS[p.method].mode);
-    const speakOnce = (key, text) => { if (p.voice && ui.spoken !== key) { ui.spoken = key; later(() => A.audio.speak(text), 350); } };
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    /* Says a line once, however often the screen is redrawn. ui.said[key] is a promise that settles when the line is finished. */
+    const speakOnce = (key, text) => {
+      if (!ui.said[key]) ui.said[key] = p.voice ? wait(350).then(() => A.audio.speak(text)) : Promise.resolve();
+      return ui.said[key];
+    };
     const storyOn = () => S.storyOn(st);
     const face = (item, ch) => item.choiceType === "pic" ? A.pic(ch) : h("span", { class: "letter" }, ch);
     const plain = t => t.replace(/[“”"]/g, "");
@@ -110,13 +115,19 @@
         el.append(scene);
       }
       if (!asking) {
-        if (!still) speakOnce("p" + c.i, plain(pg.t));
+        const spoken = still ? null : speakOnce("p" + c.i, plain(pg.t));
         el.append(h("div", { class: "booktext" }, h("p", { class: "storytext caption" + (ui.textSeen === c.i ? "" : " fadein") }, ui.textSeen === c.i ? pg.t : pg.t.split(" ").map((w, k) => [h("span", { class: "w", style: { animationDelay: (0.5 + k * 0.42) + "s" } }, w), " "]))));
         ui.textSeen = c.i;
         /* the story goes on by itself: after the sentence, the question pops up, or the next sentence comes */
-        if (!still && !ui.paused && !ui.modal && !ui.drawer)
-          later(() => { if (item) { ui.asking = true; ui.t0 = 0; draw(); } else advance(); }, ui.resume ? 900 : readTime(pg));
-        ui.resume = false;
+        if (!still && !ui.paused && !ui.modal && !ui.drawer) {
+          /* It waits until the sentence has been said in full, and at least as long as it takes to read it. */
+          const flow = ui.flow, shown = ui.shownAt && ui.shownAt[0] === c.i ? ui.shownAt[1] : Date.now();
+          ui.shownAt = [c.i, shown];
+          spoken.then(() => wait(Math.max(900, shown + (p.voice && !A.audio.fail ? 2200 : readTime(pg)) - Date.now()))).then(() => {
+            if (flow !== ui.flow) return;                       // the screen changed meanwhile (pause, a dialog, a new sentence)
+            if (item) { ui.asking = true; ui.t0 = 0; draw(); } else advance();
+          });
+        }
         return el;
       }
       /* the question */
@@ -125,7 +136,7 @@
       if (!ui.t0) ui.t0 = performance.now();
       const T = A.TASKS[item.task];
       const say = () => { A.audio.speak(A.fill(T.speak, item)); };
-      if (T.speak) speakOnce("q" + c.i + item.task, A.fill(T.speak, item));
+      if (T.speak && !ui.reveal) speakOnce("q" + c.i + item.task, A.fill(T.speak, item));
       const row = h("div", { class: "choices n" + choices.length });
       const pos = choices.length === 3 ? ["Left", "Middle", "Right"] : choices.length === 2 ? ["Left", "Right"] : choices.map((_, i) => "Choice " + (i + 1));
       choices.forEach((ch, idx) => {
@@ -149,7 +160,9 @@
     }
 
     /* ----- answering: touch, teacher-recorded, dwell, switch scanning ----- */
-    function praise(text) { if (p.voice) later(() => A.audio.speak(text), 450); }
+    function praise(text) { return p.voice ? wait(450).then(() => A.audio.speak(text)) : Promise.resolve(); }
+    /* after an answer the story goes on once the praise has been said and the walk has been seen */
+    function goOn(said, fn) { const flow = ui.flow; Promise.all([said, wait(A.SETTINGS.nextDelayMs)]).then(() => wait(300)).then(() => { if (flow === ui.flow) fn(); }); }
     const COLORS = ["#ffc233", "#ff7a59", "#5b4bdb", "#2f9e6e", "#2b8fc4", "#c2579b"];
     /* a burst of little stars from a point on the screen */
     function burst(x, y, n) {
@@ -165,14 +178,14 @@
        a cheer, stars, the friends in the picture jump, a banner, and a sticker flies up to the row. */
     function celebrate(cell, words, withSticker) {
       if (p.sounds) A.audio.tune(A.SETTINGS.cheer, "triangle", 0.11);
-      praise(words);
-      if (p.simple) return;
+      const said = praise(words);
+      if (p.simple) return said;
       const r = cell.getBoundingClientRect();
       burst(r.left + r.width / 2, r.top + r.height / 2, 14);
       if (p.animations) root.querySelectorAll(".scene .tp").forEach((g, k) => { g.classList.remove("boing", "enter", "spin", "wiggle"); void g.getBoundingClientRect(); g.style.animationDelay = (k * 0.07) + "s"; g.classList.add("boing"); });
       /* the reward moves the story on: a star flies to Pip, and he walks one stone closer to the party, picking up what waits there */
       const target = root.querySelector('.scene [data-pic="dog"]');
-      if (!withSticker || !target) { if (target && p.animations) { target.classList.remove("boing"); void target.getBoundingClientRect(); target.classList.add("happy"); } return; }
+      if (!withSticker || !target) { if (target && p.animations) { target.classList.remove("boing"); void target.getBoundingClientRect(); target.classList.add("happy"); } return said; }
       const fly = h("span", { class: "flysticker", "aria-hidden": "true" }, A.pic("star"));
       fly.style.left = (r.left + r.width / 2 - 45) + "px"; fly.style.top = (r.top + r.height / 2 - 45) + "px";
       document.body.append(fly);
@@ -185,6 +198,7 @@
         const bar = root.querySelector(".topbar"); if (bar) bar.replaceWith(topbar());
         if (p.sounds) A.audio.tune([392, 523, 659], "sine", 0.1);
       }, 1100);
+      return said;
     }
     function wire(step, item, row) {
       const method = c.format === "paper" ? "partner" : p.method;
@@ -197,15 +211,14 @@
           if (v !== item.target) { ui.missed = true; cell.classList.add("nudge"); const hd = row.querySelector(".hand"); if (hd) { hd.classList.remove("again"); void hd.offsetWidth; hd.classList.add("again"); } return; }
           ui.locked = true;
           cell.classList.add(p.animations ? "picked" : "pickedstill");
-          celebrate(cell, "You found it!", false); later(advance, A.SETTINGS.nextDelayMs);
+          goOn(celebrate(cell, "You found it!", false), advance);
           return;
         }
         ui.locked = true;
         cell.classList.add(p.animations ? "picked" : "pickedstill");
         S.answer(st, v, { rt: Math.round(performance.now() - ui.t0), n: cells.length, mode: modeNow(), assist: ui.assist });
         ui.t0 = 0;
-        celebrate(cell, A.SETTINGS.praise[c.scored % A.SETTINGS.praise.length], true);
-        later(after, A.SETTINGS.nextDelayMs);
+        goOn(celebrate(cell, A.SETTINGS.praise[c.scored % A.SETTINGS.praise.length], true), after);
       }
       if (ui.reveal) return null;
       if (method === "scan") {
@@ -249,7 +262,7 @@
         h("p", { class: "introtext" }, "The practice part is done" + (c.warmup.length ? ": " + got + " of " + c.warmup.length + " right at the first touch" : "") + ". From here the answer is not shown, and every answer gets a sticker."),
         h("div", { class: "stack" },
           press(h("button", { class: "btn primary big" }, "Yes, start the questions"), advance),
-          press(h("button", { class: "btn big" }, "Practise again"), () => { S.teachAgain(st); ui.asking = false; draw(); }),
+          press(h("button", { class: "btn big" }, "Practise again"), () => { S.teachAgain(st); ui.asking = false; ui.said = {}; ui.shownAt = null; draw(); }),
           press(h("button", { class: "btn big" }, "Not yet. Stop for today"), () => { S.close(st, "stopped", "task"); clear(); A.go("menu"); })),
         p.lock ? h("p", { class: "hint" }, "Child lock is on: hold a button to press it.") : null);
     }
@@ -275,7 +288,7 @@
       const item = itemOf(step), asking = ui.asking && item && !ui.reveal, scored = step.phase === "test" && asking;
       const main = step.kind === "cover" ? tbtn("\u25b6", "Start the story", advance, "main")
         : ui.reveal || asking ? null
-        : ui.paused ? tbtn("\u25b6", "Continue", () => { ui.paused = false; ui.resume = true; draw(); }, "main")
+        : ui.paused ? tbtn("\u25b6", "Continue", () => { ui.paused = false; draw(); }, "main")
         : tbtn("\u275a\u275a", "Pause", () => { ui.paused = true; draw(); }, "main");
       return h("div", { class: "tbar" },
         h("div", { class: "tscript" },

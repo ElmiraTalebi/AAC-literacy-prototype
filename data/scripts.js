@@ -14,16 +14,16 @@ AAC.SECTIONS = [
 ];
 
 AAC.TASKS = {
-  naming: { name: "Letter names", short: "Names", prompt: "voice", ex: "\u201cCan you find the letter c?\u201d",
-    speak: "Can you find the letter {say}?",
-    script: "\"Can you find the letter {target}?\" Say the name, not the sound." },
-  sound: { name: "Letter sounds", short: "Sounds", prompt: "teacher", ex: "\u201cWhich letter says /k/?\u201d",
-    speak: "Which letter says, {spoken}?",
-    script: "\"Which letter says {sound}?\" Say the sound, not the letter name." },
+  naming: { name: "Letter names", short: "Names", prompt: "voice", ex: "\u201cCan you find the letter c, like in cat?\u201d",
+    speak: "Can you find the letter {say}, like in {key}?",
+    script: "\"Can you find the letter {target}, like in {key}?\" Say the name, not the sound." },
+  sound: { name: "Letter sounds", short: "Sounds", prompt: "teacher", ex: "\u201cWhich letter says /k/, like in cat?\u201d",
+    speak: "Which letter says, {spoken}, like in {key}?",
+    script: "\"Which letter says {sound}, like in {key}?\" Say the sound, not the letter name." },
   word: { name: "Word reading", short: "Words", prompt: "text", ex: "A written word. \u201cFind its picture.\u201d",
     speak: "Look at the word. Can you find its picture?",
     script: "\"Look at the word. Can you find its picture?\" Do not read the word aloud and do not name the pictures." },
-  rhyme: { name: "Rhyming", short: "Rhyme", prompt: "teacher", ex: "\u201cWhich one rhymes with see?\u201d",
+  rhyme: { name: "Rhyming", short: "Rhyme", prompt: "teacher", ex: "\u201cWhich one rhymes with sat?\u201d",
     speak: "{names}. Which one rhymes with, {word}?",
     script: "\"Which one rhymes with {word}?\" First name the pictures: {names}." },
   first: { name: "First sounds", short: "First", prompt: "teacher", ex: "\u201cWhich one starts with /k/?\u201d",

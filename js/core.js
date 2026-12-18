@@ -51,7 +51,7 @@
         const order = [null, null, null], rest = [q[1], q[2]];
         order[(pi + A.SKILLS.indexOf(task)) % 3] = q[0];                    // the place of the correct answer moves from page to page
         for (let x = 0; x < 3; x++) if (order[x] === null) order[x] = rest.shift();
-        const item = { id: task + (pg.practice ? "-t" : "-") + k, task: task, page: pi, n: k, book: book.id, target: q[0], similar: q[1], order: order, teach: !!pg.practice };
+        const item = { id: task + (pg.practice ? "-t" : "-") + k, task: task, page: pi, n: k, book: book.id, target: q[0], similar: q[1], order: order, teach: !!pg.practice, key: pg.key || "" };
         if (PICQ[task]) item.choiceType = "pic";
         if (task === "naming") item.say = A.LETTERNAME[q[0]];
         if (task === "sound") item.spoken = A.SOUNDSAY[q[0]] || q[0];
@@ -77,7 +77,7 @@
       .replaceAll("{target}", item.target).replaceAll("{say}", item.say || item.target)
       .replaceAll("{sound}", item.snd ? "/" + item.snd + "/" : A.soundOf(item.target))
       .replaceAll("{sounds}", item.sounds || "").replaceAll("{word}", item.word || "")
-      .replaceAll("{names}", item.order.join(", ")).replaceAll("{spoken}", item.spoken || "");
+      .replaceAll("{names}", item.order.join(", ")).replaceAll("{spoken}", item.spoken || "").replaceAll("{key}", item.key || "");
   };
   A.choicesFor = function (item, n) {              // 2, 3 or 4 choices, always in the same left-to-right order
     if (n <= 2) return item.order.filter(c => c === item.target || c === item.similar);
@@ -217,32 +217,40 @@
       this.fail = code;
       const el = document.getElementById("voice-fail"); if (el) el.hidden = !code;
     },
+    /* Returns a promise that settles when the words have been spoken (or could not be). The story waits on it,
+       so a sentence is never cut off by the question that follows it. */
     speak(text) {
-      if (!text) return;
+      if (!text) return Promise.resolve();
       const st = A.cur && A.route ? A.cur() : null, pr = st ? st.profile : {}, self = this;
       const web = function () {
-        try {
-          const synth = window.speechSynthesis; synth.cancel();
-          const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; u.rate = 0.82; u.pitch = 1.05;
-          const v = self.pickVoice(); if (v) u.voice = v;
-          u.onstart = function () { self.note(null); };
-          u.onerror = function (e) { if (e.error !== "interrupted" && e.error !== "canceled") self.note("browser"); };
-          synth.speak(u);
-          return true;
-        } catch (e) { self.note("browser"); return false; }
+        return new Promise(function (done) {
+          let fin = false; const end = function () { if (!fin) { fin = true; done(); } };
+          try {
+            const synth = window.speechSynthesis; synth.cancel();
+            const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; u.rate = 0.82; u.pitch = 1.05;
+            const v = self.pickVoice(); if (v) u.voice = v;
+            u.onstart = function () { self.note(null); };
+            u.onend = end;
+            u.onerror = function (e) { if (e.error !== "interrupted" && e.error !== "canceled") self.note("browser"); end(); };
+            setTimeout(end, 3000 + text.length * 190);          // some tablets never report the end
+            synth.speak(u);
+          } catch (e) { self.note("browser"); end(); }
+        });
       };
       if (this.tts) {
-        this.tts.speak(text, { voice: pr.ttsVoice || "buttery", rate: 0.85, language: "en-US" }).then(
-          function () { self.note(null); },
-          function (err) {
-            const code = err && err.code;
-            if (code === "stopped") return;               // replaced by the next prompt, or stopped by the viewer
-            self.note(code || "error");
-            if (code !== "not_granted") web();            // the viewer turned reading off: respect that
-          });
-        return;
+        return new Promise(function (done) {
+          setTimeout(done, 6000 + text.length * 220);           // never wait for ever
+          self.tts.speak(text, { voice: pr.ttsVoice || "buttery", rate: 0.85, language: "en-US" }).then(
+            function () { self.note(null); done(); },
+            function (err) {
+              const code = err && err.code;
+              if (code === "stopped") { done(); return; }       // replaced by the next line, or stopped by the viewer
+              self.note(code || "error");
+              if (code !== "not_granted") web().then(done); else done();   // the viewer turned reading off: respect that
+            });
+        });
       }
-      web();
+      return web();
     },
     pickVoice() {
       let vs = []; try { vs = window.speechSynthesis.getVoices() || []; } catch (e) {}
