@@ -43,24 +43,35 @@ AAC.PICS = {
 AAC.PICSIZE = { dog: 50, cat: 50, pig: 50, tent: 62, barn: 70, castle: 60, tree: 76, rock: 58, wave: 74, fish: 34, crab: 34, hat: 36, box: 40, sun: 34, kite: 40 };
 AAC.SKY = { sun: 1, kite: 1 };
 
+/* Bodies for the story characters, drawn under the head (the head fills 0..100; the body hangs below it). The tail wags. */
+AAC.BODY = {
+  dog: '<path class="wag" d="M72 112q22-4 20-26" fill="none" stroke="#6b4630" stroke-width="9" stroke-linecap="round"/><ellipse cx="50" cy="106" rx="27" ry="24" fill="#b9814f"/><ellipse cx="50" cy="110" rx="14" ry="15" fill="#ecd3b3"/><ellipse cx="36" cy="130" rx="11" ry="7" fill="#6b4630"/><ellipse cx="64" cy="130" rx="11" ry="7" fill="#6b4630"/>',
+  cat: '<path class="wag" d="M72 116q26 0 20-30" fill="none" stroke="#e08a2c" stroke-width="8" stroke-linecap="round"/><ellipse cx="50" cy="106" rx="24" ry="24" fill="#f0a244"/><ellipse cx="50" cy="111" rx="12" ry="14" fill="#fbd9a8"/><ellipse cx="38" cy="130" rx="10" ry="6" fill="#e08a2c"/><ellipse cx="62" cy="130" rx="10" ry="6" fill="#e08a2c"/>',
+  pig: '<path class="wag" d="M76 104q10-6 8 4t8 2" fill="none" stroke="#e88f9d" stroke-width="5" stroke-linecap="round"/><ellipse cx="50" cy="106" rx="29" ry="24" fill="#f3b7bf"/><ellipse cx="36" cy="130" rx="10" ry="6" fill="#e88f9d"/><ellipse cx="64" cy="130" rx="10" ry="6" fill="#e88f9d"/>'
+};
+
 /* Builds the picture. page.pics is a list of picture names. With a stage (a place for every picture), each picture
-   keeps its place through the story, and a picture that was not there a moment ago (not in "before") pops in.
-   Without a stage, the pictures stand in a row. Each picture can be touched. */
+   keeps its place through the story, and a picture that was not there a moment ago (not in "before") hops in.
+   Without a stage, the pictures stand in a row. Each picture can be touched.
+   Every picture is wrapped twice: the outer group (.tp) hops in and reacts to touch; the inner one (.idle) moves gently all the time. */
 AAC.scene = function (page, stage, before) {
   const bg = page.bg || "farm";
   const ext = { park: ["#cfe8fb", "#8fcb72", 84], farm: ["#cfe8fb", "#c9dd9a", 78], pond: ["#cfe8fb", "#9fd486", 66], beach: ["#cfe8fb", "#f5e0a8", 74], kitchen: ["#fdebc8", "#c98f5a", 88] }[bg];
   let s = (ext ? '<rect x="-300" width="800" height="120" fill="' + ext[0] + '"/><rect x="-300" y="' + ext[2] + '" width="800" height="' + (120 - ext[2]) + '" fill="' + ext[1] + '"/>' : "") + (AAC.BGS[bg] || "");   // sky and ground carry on past the edges
+  if (stage) s += '<g class="cloud c1"><ellipse cx="20" cy="30" rx="17" ry="6" fill="#fff"/><ellipse cx="32" cy="26" rx="11" ry="6" fill="#fff"/></g><g class="cloud c2"><ellipse cx="120" cy="40" rx="13" ry="5" fill="#fff" opacity=".85"/></g>'
+    + '<g class="flowers"><circle cx="-40" cy="100" r="3" fill="#ff7a59"/><circle cx="-22" cy="110" r="3" fill="#ffc233"/><circle cx="-70" cy="112" r="3" fill="#c2579b"/><circle cx="226" cy="102" r="3" fill="#ffc233"/><circle cx="246" cy="112" r="3" fill="#ff7a59"/><circle cx="270" cy="100" r="3" fill="#c2579b"/></g>';
   let names = String(page.pics || "").split(/\s+/).filter(Boolean);
   if (stage) names = Object.keys(stage).filter(function (n) { return names.indexOf(n) >= 0; });   // drawn back to front, in the order of the stage list
   const ground = names.filter(function (n) { return !AAC.SKY[n]; });
   let g = 0, sky = 0;
-  names.forEach(function (n) {
+  names.forEach(function (n, k) {
     let size = AAC.PICSIZE[n] || 28, x, y;
     if (stage) { x = stage[n][0]; y = stage[n][1]; size = stage[n][2]; }
     else if (AAC.SKY[n]) { x = 150 - sky * 60; y = 6; sky++; }
     else { x = (g + 0.5) * 200 / ground.length - size / 2; y = 106 - size; g++; }
     const fresh = before && before.indexOf(n) < 0;
-    s += '<g transform="translate(' + x.toFixed(1) + " " + y + ") scale(" + (size / 100) + ')"><g class="tp' + (fresh ? " enter" : "") + '" data-pic="' + n + '">' + (AAC.PICS[n] || "") + "</g></g>";
+    s += '<g transform="translate(' + x.toFixed(1) + " " + y + ") scale(" + (size / 100) + ')"><g class="tp' + (fresh ? " enter" : "") + '" data-pic="' + n + '"><g class="idle i' + (k % 3) + '">'
+      + (stage && AAC.BODY[n] ? AAC.BODY[n] : "") + (AAC.PICS[n] || "") + "</g></g></g>";
   });
   return '<svg viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + s + "</svg>";
 };

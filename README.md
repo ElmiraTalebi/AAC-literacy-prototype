@@ -57,7 +57,9 @@ Practice pages are never scored. Results are descriptive counts, not validated s
 | Feature | State |
 |---|---|
 | One continuous story with 8 scored questions and 3 practice questions, seven skills | Working. Content is a first draft |
-| The story plays by itself; questions pop up under the picture; pictures move when touched; stickers | Working |
+| The story plays by itself; questions pop up under the picture | Working |
+| Engagement: characters that move all the time, a move and a sound for each picture when touched, words that light up as the sentence comes | Working |
+| Rewards: after every answer (right or wrong) a cheer, stars, a banner and a sticker that flies to the row; a party at the end with the student's name | Working. "Calm" on the Profile page, or Animations and Selection sound off, tones it down |
 | Touch, switch scanning (Space or Enter), dwell, teacher-recorded answers | Working |
 | With help, unclear, no response, skip, fix, notes, pause with a reason | Working |
 | One skill or several mixed, changeable during the story; pause and stop at any moment | Working |

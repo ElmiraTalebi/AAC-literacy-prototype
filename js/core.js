@@ -192,6 +192,20 @@
         o.connect(g).connect(this.ctx.destination); o.start(t); o.stop(t + 0.25);
       } catch (e) {}
     },
+    /* A short run of notes. Used for the cheer after an answer (the same whether it was right or wrong),
+       the fanfare at the end, and the little sound each picture makes when touched. */
+    tune(notes, type, each) {
+      try {
+        this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)();
+        const ctx = this.ctx, d = each || 0.13;
+        notes.forEach(function (f, i) {
+          const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + i * d;
+          o.type = type || "triangle"; o.frequency.setValueAtTime(f, t);
+          g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d * 1.6);
+          o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + d * 1.7);
+        });
+      } catch (e) {}
+    },
     /* Reads text aloud in an American English voice, a little slower than normal speech.
        Inside the shared Claude link it uses a Claude voice (chosen on the Profile page).
        Anywhere else it uses the device's own voices and prefers the warmer American ones. */

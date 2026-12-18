@@ -80,7 +80,7 @@
     function cover() {
       speakOnce("cover", book.title);
       return h("div", { class: "book cover" }, stageSvg({ pics: book.hero }),
-        h("div", { class: "booktext" }, h("p", { class: "covertitle" }, book.title)));
+        h("div", { class: "booktext" }, h("p", { class: "covertitle" }, book.title.split("").map((ch, k) => ch === " " ? " " : h("span", { class: "cl", style: { animationDelay: (k * 0.07) + "s" } }, ch)))));
     }
     /* How long a sentence stays up before the story moves on. */
     const readTime = pg => A.SETTINGS.readMs + A.SETTINGS.readMsPerWord * pg.t.split(/\s+/).length;
@@ -97,14 +97,17 @@
         if (!asking) {
           scene.addEventListener("click", e => {                 // touching a picture makes it jump
             const g = e.target.closest ? e.target.closest(".tp") : null; if (!g || !p.animations) return;
-            g.classList.remove("boing", "enter"); void g.getBoundingClientRect(); g.classList.add("boing"); if (p.sounds) A.audio.blip();
+            const n = g.getAttribute("data-pic"), move = { sun: "spin", ball: "spin", pig: "wiggle", cat: "wiggle", fish: "spin" }[n] || "boing";
+            g.classList.remove("boing", "spin", "wiggle", "enter"); void g.getBoundingClientRect(); g.classList.add(move);
+            const snd = A.SETTINGS.touchSounds[n]; if (p.sounds) { if (snd) A.audio.tune(snd[0], snd[1], 0.11); else A.audio.blip(); }
+            burst(e.clientX, e.clientY, 6);
           });
         }
         el.append(scene);
       }
       if (!asking) {
         if (!still) speakOnce("p" + c.i, plain(pg.t));
-        el.append(h("div", { class: "booktext" }, h("p", { class: "storytext" + (ui.textSeen === c.i ? "" : " fadein") }, pg.t)));
+        el.append(h("div", { class: "booktext" }, h("p", { class: "storytext" + (ui.textSeen === c.i ? "" : " fadein") }, ui.textSeen === c.i ? pg.t : pg.t.split(" ").map((w, k) => [h("span", { class: "w", style: { animationDelay: (0.5 + k * 0.42) + "s" } }, w), " "]))));
         ui.textSeen = c.i;
         /* the story goes on by itself: after the sentence, the question pops up, or the next sentence comes */
         if (!still && !ui.paused && !ui.modal && !ui.drawer)
@@ -142,10 +145,37 @@
     }
 
     /* ----- answering: touch, teacher-recorded, dwell, switch scanning ----- */
-    function praise(text) { if (p.voice) later(() => A.audio.speak(text), 250); }
-    function sticker(cell) {
-      if (p.simple || !p.progress) return;
-      cell.append(h("span", { class: "stickpop" }, A.pic(stickerName(Math.max(0, c.stickers - 1)))));
+    function praise(text) { if (p.voice) later(() => A.audio.speak(text), 450); }
+    const COLORS = ["#ffc233", "#ff7a59", "#5b4bdb", "#2f9e6e", "#2b8fc4", "#c2579b"];
+    /* a burst of little stars from a point on the screen */
+    function burst(x, y, n) {
+      if (!p.animations || p.simple) return;
+      for (let k = 0; k < n; k++) {
+        const a = Math.PI * 2 * k / n + Math.random() * 0.5, d = 60 + Math.random() * 70;
+        const el = h("span", { class: "spark", "aria-hidden": "true", style: { left: x + "px", top: y + "px", color: COLORS[k % COLORS.length] } }, "\u2605");
+        el.style.setProperty("--dx", Math.cos(a) * d + "px"); el.style.setProperty("--dy", Math.sin(a) * d + "px");
+        document.body.append(el); setTimeout(() => el.remove(), 900);
+      }
+    }
+    /* The celebration after every answer. It is the same whether the answer was right or wrong:
+       a cheer, stars, the friends in the picture jump, a banner, and a sticker flies up to the row. */
+    function celebrate(cell, words, withSticker) {
+      if (p.sounds) A.audio.tune(A.SETTINGS.cheer, "triangle", 0.11);
+      praise(words);
+      if (p.simple) return;
+      const r = cell.getBoundingClientRect();
+      burst(r.left + r.width / 2, r.top + r.height / 2, 14);
+      if (p.animations) root.querySelectorAll(".scene .tp").forEach((g, k) => { g.classList.remove("boing", "enter", "spin", "wiggle"); void g.getBoundingClientRect(); g.style.animationDelay = (k * 0.07) + "s"; g.classList.add("boing"); });
+      const panel = root.querySelector(".askpanel");
+      if (panel) panel.append(h("div", { class: "cheer", role: "status" }, h("span", { class: "cheerstar", "aria-hidden": "true" }, "\u2605"), words));
+      const slot = root.querySelector(".slot.now");
+      if (!withSticker || !p.progress || !slot) return;
+      const fly = h("span", { class: "flysticker", "aria-hidden": "true" }, A.pic(stickerName(Math.max(0, c.stickers - 1))));
+      fly.style.left = (r.left + r.width / 2 - 45) + "px"; fly.style.top = (r.top + r.height / 2 - 45) + "px";
+      document.body.append(fly);
+      const s2 = slot.getBoundingClientRect();
+      setTimeout(() => { fly.style.transform = "translate(" + (s2.left + s2.width / 2 - (r.left + r.width / 2)) + "px, " + (s2.top + s2.height / 2 - (r.top + r.height / 2)) + "px) scale(.42) rotate(360deg)"; }, 500);
+      setTimeout(() => { fly.remove(); slot.classList.add("got", "justgot"); slot.replaceChildren(A.pic(stickerName(Math.max(0, c.stickers - 1)))); }, 1250);
     }
     function wire(step, item, row) {
       const method = c.format === "paper" ? "partner" : p.method;
@@ -156,16 +186,16 @@
         if (step.phase === "practice") {                       // teaching page: only the shown answer moves the story on
           if (!ui.missed && !c.warmup.some(w => w.id === item.id && w.step === c.i)) { S.answer(st, v, {}); c.warmup[c.warmup.length - 1].step = c.i; A.save(); }
           if (v !== item.target) { ui.missed = true; cell.classList.add("nudge"); const hd = row.querySelector(".hand"); if (hd) { hd.classList.remove("again"); void hd.offsetWidth; hd.classList.add("again"); } return; }
-          ui.locked = true; if (p.sounds) A.audio.blip();
+          ui.locked = true;
           cell.classList.add(p.animations ? "picked" : "pickedstill");
-          praise("You found it!"); later(advance, A.SETTINGS.nextDelayMs);
+          celebrate(cell, "You found it!", false); later(advance, A.SETTINGS.nextDelayMs);
           return;
         }
-        ui.locked = true; if (p.sounds) A.audio.blip();
+        ui.locked = true;
         cell.classList.add(p.animations ? "picked" : "pickedstill");
         S.answer(st, v, { rt: Math.round(performance.now() - ui.t0), n: cells.length, mode: modeNow(), assist: ui.assist });
-        ui.t0 = 0; sticker(cell);
-        praise(A.SETTINGS.praise[c.scored % A.SETTINGS.praise.length]);
+        ui.t0 = 0;
+        celebrate(cell, A.SETTINGS.praise[c.scored % A.SETTINGS.praise.length], true);
         later(after, A.SETTINGS.nextDelayMs);
       }
       if (ui.reveal) return null;
@@ -343,14 +373,19 @@
       if (!ui.ended) {
         ui.ended = { scored: c.scored, stickers: c.stickers, warm: c.warmup.filter(w => w.correct).length, warmTotal: c.warmup.length };
         S.close(st, "completed");
+        if (p.reward !== "none" && !p.simple) {
+          if (p.sounds) A.audio.tune(A.SETTINGS.fanfare, "triangle", 0.15);
+          if (p.voice) later(() => A.audio.speak("You did it, " + st.name + "! The end."), 1300);
+        }
       }
-      const e = ui.ended, colors = ["#f2b632", "#2f7fb8", "#d9483b", "#3f9a78", "#9a4f93"];
-      const reward = p.simple || p.reward === "none" ? null :
-        p.reward === "dance" ? h("div", { class: "dance" }, A.pic(book.hero)) :
-        h("div", { class: "confetti", "aria-hidden": "true" }, Array.from({ length: 28 }, (_, i) => h("i", { style: { left: (i * 37 % 100) + "%", background: colors[i % 5], animationDelay: (i % 7) * 0.12 + "s" } })));
-      return h("div", { class: "endcard" }, reward,
-        h("h2", { class: "alldone" }, "The end!"),
-        e.stickers && !p.simple ? h("div", { class: "stickbook", "aria-label": e.stickers + " stickers" }, Array.from({ length: e.stickers }, (_, i) => A.pic(stickerName(i)))) : null,
+      const e = ui.ended, party = p.reward !== "none" && !p.simple;
+      const confetti = party ? h("div", { class: "confetti", "aria-hidden": "true" }, Array.from({ length: 36 }, (_, i) => h("i", { style: { left: (i * 37 % 100) + "%", background: COLORS[i % COLORS.length], animationDelay: (i % 9) * 0.14 + "s" } }))) : null;
+      const balloons = party ? h("div", { class: "balloons", "aria-hidden": "true" }, [8, 22, 78, 92].map((x, i) => h("i", { style: { left: x + "%", background: COLORS[(i + 1) % COLORS.length], animationDelay: i * 0.5 + "s" } }))) : null;
+      const friends = party ? h("div", { class: "friends", "aria-hidden": "true" }, ["cat", "dog", "pig"].map((n, i) => h("span", { class: "friend", style: { animationDelay: i * 0.15 + "s" } }, A.pic(n)))) : null;
+      return h("div", { class: "endcard" + (party ? " party" : "") }, confetti, balloons,
+        h("h2", { class: "alldone" }, party ? "You did it, " + st.name + "!" : "The end"),
+        friends,
+        e.stickers && !p.simple ? h("div", { class: "stickbook", "aria-label": e.stickers + " stickers" }, Array.from({ length: e.stickers }, (_, i) => h("span", { class: "bigsticker", style: { animationDelay: (0.6 + i * 0.18) + "s" } }, A.pic(stickerName(i))))) : null,
         h("div", { class: "endteacher" },
           h("span", { class: "eyebrow" }, "For the teacher"),
           h("p", null, e.scored + " answers recorded today from \u201c" + book.title + "\u201d." + (e.warmTotal ? " Practice: " + e.warm + " of " + e.warmTotal + " right at the first touch." : "")),

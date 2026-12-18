@@ -93,7 +93,7 @@
               p.voice ? h("div", { class: "optrow" }, h("span", null, "Voice"),
                 A.hosted ? A.uiSeg([["buttery", "Buttery"], ["rounded", "Rounded"], ["airy", "Airy"], ["glassy", "Glassy"]], p.ttsVoice || "buttery", v => { set("ttsVoice", v); A.audio.speak("Pip is a dog. Great try!"); }) : null,
                 h("button", { class: "btn", onclick: () => A.audio.speak("Pip is a dog. Great try!") }, "Hear it")) : null,
-              h("div", { class: "optrow" }, h("span", null, "Reward at the end"), A.uiSeg([["confetti", "Confetti"], ["dance", "Dancing picture"], ["none", "None"]], p.reward, v => set("reward", v)))),
+              h("div", { class: "optrow" }, h("span", null, "Reward at the end"), A.uiSeg([["confetti", "Party"], ["none", "Calm"]], p.reward === "none" ? "none" : "confetti", v => set("reward", v)))),
             h("section", { class: "panel" }, h("h2", null, "Teacher controls"),
               sw("Child lock", "lock", "Teacher buttons must be held for half a second, so a stray touch does nothing."))),
           h("aside", { class: "previewbox" },

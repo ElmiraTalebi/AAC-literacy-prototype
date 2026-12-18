@@ -21,7 +21,7 @@ window.AAC = window.AAC || {};
 
 AAC.BOOKS = [
   { id: "farm", title: "Pip at the farm", hero: "dog", bg: "farm",
-    stage: { barn: [84, 22, 62], tent: [86, 30, 60], sun: [164, 18, 28], dog: [6, 54, 46], hat: [12, 36, 34], cat: [50, 60, 42], pig: [150, 58, 44], ball: [40, 92, 18], map: [92, 88, 22], pan: [124, 90, 24], fish: [127, 72, 18] },
+    stage: { barn: [84, 20, 62], tent: [86, 28, 60], sun: [164, 18, 28], dog: [8, 50, 44], hat: [14, 33, 32], cat: [54, 58, 38], pig: [148, 54, 42], ball: [42, 100, 16], map: [96, 96, 20], pan: [122, 98, 22], fish: [125, 82, 17] },
     pages: [
     { t: "Pip is a dog.", pics: "dog", practice: true, q: {
         naming: ["g", "q", "y"], sound: ["g", "k", "d"], rhyme: ["dog", "sun", "hat", "fog"], first: ["dog", "sun", "hat", "d"],

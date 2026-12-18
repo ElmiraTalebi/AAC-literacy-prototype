@@ -472,3 +472,46 @@ mark.hl { background: var(--sun); color: var(--ink); border-radius: .18em; paddi
 .tick { flex: none; width: 34px; height: 34px; border-radius: 10px; background: #fff; border: 3px solid var(--edge); display: grid; place-items: center; font-weight: 700; color: #fff; }
 .part.pick.on .tick { background: var(--grape); border-color: var(--grape); }
 .pickh { margin: 6px 0 10px; } .bhtext .btn.big { align-self: flex-start; }
+/* ---------- a livelier story and bigger rewards ---------- */
+.scene .idle { transform-box: fill-box; transform-origin: 50% 100%; animation: idle 2.6s ease-in-out infinite; }
+.scene .idle.i1 { animation-delay: -.9s; } .scene .idle.i2 { animation-delay: -1.7s; }
+@keyframes idle { 50% { transform: translateY(-3px) scale(1.02, .98); } }
+.scene [data-pic=sun] .idle { transform-origin: 50% 50%; animation: sunspin 14s linear infinite; } @keyframes sunspin { to { transform: rotate(360deg); } }
+.scene [data-pic=barn] .idle, .scene [data-pic=tent] .idle, .scene [data-pic=map] .idle, .scene [data-pic=pan] .idle { animation: none; }
+.scene [data-pic=fish] .idle { animation: fishjump 1.4s ease-in-out infinite; } @keyframes fishjump { 50% { transform: translateY(-40%) rotate(-12deg); } }
+.scene [data-pic=ball] .idle { animation: ballb 1.8s ease-in infinite alternate; } @keyframes ballb { from { transform: translateY(-30%); } to { transform: translateY(0); } }
+.scene .wag { transform-box: fill-box; transform-origin: 0% 100%; animation: wag .5s ease-in-out infinite alternate; } @keyframes wag { from { transform: rotate(-10deg); } to { transform: rotate(14deg); } }
+.scene .cloud { animation: drift 26s linear infinite alternate; } .scene .cloud.c2 { animation-duration: 38s; animation-direction: alternate-reverse; } @keyframes drift { from { transform: translateX(-60px); } to { transform: translateX(90px); } }
+.tp.enter { animation: hopin .9s cubic-bezier(.3,1.5,.6,1); } @keyframes hopin { 0% { transform: translateY(-120%) scale(.6); opacity: 0; } 60% { transform: translateY(0) scale(1.1, .9); opacity: 1; } 80% { transform: translateY(-12%); } }
+.tp.spin { transform-origin: 50% 50%; animation: tspin .8s ease-out; } @keyframes tspin { to { transform: rotate(360deg) scale(1.15); } }
+.tp.wiggle { animation: twig .7s ease-in-out; } @keyframes twig { 20% { transform: rotate(-12deg); } 40% { transform: rotate(12deg); } 60% { transform: rotate(-8deg); } 80% { transform: rotate(8deg); } }
+.tp.boing { animation: boing .7s cubic-bezier(.3,1.6,.6,1) both; }
+.storytext .w { display: inline-block; animation: wordpop .55s ease-out both; }
+@keyframes wordpop { 0% { color: var(--coral); transform: translateY(-10px) scale(1.18); } 100% { color: inherit; transform: none; } }
+.covertitle .cl { display: inline-block; animation: letterhop 1.4s ease-in-out infinite; } @keyframes letterhop { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-16px) rotate(-4deg); color: var(--coral); } }
+.askpanel .choice { animation: tilein .45s cubic-bezier(.3,1.5,.6,1) both; } .askpanel .choice:nth-child(2) { animation-delay: .1s; } .askpanel .choice:nth-child(3) { animation-delay: .2s; } .askpanel .choice:nth-child(4) { animation-delay: .3s; }
+@keyframes tilein { from { transform: translateY(60px) scale(.7); opacity: 0; } }
+.askpanel .choice.picked { animation: pop .55s cubic-bezier(.3,1.6,.6,1); }
+.spark { position: fixed; z-index: 60; font-size: 30px; pointer-events: none; animation: spark .85s ease-out forwards; text-shadow: 0 2px 0 rgba(28,37,65,.15); }
+@keyframes spark { from { transform: translate(-50%, -50%) scale(.4); opacity: 1; } to { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.3) rotate(200deg); opacity: 0; } }
+.cheer { position: absolute; left: 50%; top: -34px; transform: translateX(-50%); z-index: 5; background: var(--sun); color: var(--ink); font: 600 calc(min(6vh, 5vw)) var(--display); padding: .15em .9em .2em; border-radius: 99px; box-shadow: 0 6px 0 #d99a00; white-space: nowrap; animation: cheerin .5s cubic-bezier(.3,1.7,.6,1); display: flex; gap: .3em; align-items: center; }
+.cheerstar { color: var(--coral); display: inline-block; animation: tspin 1s linear infinite; }
+@keyframes cheerin { from { transform: translateX(-50%) scale(0) rotate(-8deg); } }
+.flysticker { position: fixed; z-index: 61; width: 90px; height: 90px; font-size: 64px; background: #fff; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 6px 0 var(--edge), 0 0 0 6px var(--sun); pointer-events: none; animation: stick .45s cubic-bezier(.3,1.6,.6,1); transition: transform .7s cubic-bezier(.5,-.3,.5,1); }
+.slot { width: 46px; height: 46px; font-size: 34px; } .slot.now { animation: slotpulse 1.2s ease-in-out infinite; } @keyframes slotpulse { 50% { box-shadow: inset 0 0 0 4px var(--sun), 0 0 0 6px rgba(255,194,51,.4); } }
+.slot.justgot { animation: pop .5s cubic-bezier(.3,1.6,.6,1); }
+.topbar { height: 66px; }
+/* the end: a party */
+.endcard.party { background: linear-gradient(#fff6d6, #ffe9f3 60%, #e6f0fb); justify-content: flex-start; padding-top: 4vh; }
+.endcard.party .alldone { font-size: min(10vh, 9vw); color: var(--grape); animation: letterhop 1.6s ease-in-out infinite; z-index: 1; }
+.friends { display: flex; gap: 4vw; font-size: min(17vh, 16vw); z-index: 1; } .friend { display: inline-block; animation: bounce .55s ease-in-out infinite alternate; }
+.bigsticker { display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; background: #fff; border-radius: 50%; box-shadow: 0 5px 0 var(--edge), 0 0 0 5px var(--sun); animation: stick .6s cubic-bezier(.3,1.6,.6,1) both; }
+.stickbook { z-index: 1; font-size: min(7vh, 7vw); gap: 16px; padding: 6px; }
+.balloons { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.balloons i { position: absolute; bottom: -140px; width: 70px; height: 86px; border-radius: 50% 50% 48% 48%; animation: rise 7s ease-in infinite; opacity: .9; }
+.balloons i::after { content: ""; position: absolute; left: 50%; top: 100%; width: 2px; height: 70px; background: rgba(28,37,65,.35); }
+@keyframes rise { to { transform: translateY(-125vh) translateX(30px); } }
+.endcard.party .endteacher { z-index: 1; margin-top: auto; background: rgba(255,255,255,.85); }
+.app.noanim .scene .idle, .app.noanim .scene .wag, .app.noanim .scene .cloud, .app.noanim .storytext .w, .app.noanim .covertitle .cl, .app.noanim .askpanel .choice, .app.noanim .slot.now, .app.noanim .friend, .app.noanim .alldone { animation: none; }
+.hc .cheer { background: #00e5ff; box-shadow: none; } .hc .endcard.party { background: #000; }
+@media (max-width: 760px) { .slot { width: 30px; height: 30px; font-size: 20px; } .topbar { height: 50px; } .cheer { top: -26px; } }

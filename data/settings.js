@@ -8,6 +8,9 @@ AAC.SETTINGS = {
   readMsPerWord: 450,         // ...plus this much for every word in it
   holdMs: 500,                // with the child lock on, teacher buttons must be held this long
   showAfterNoResponse: true,  // after "No response", show the answer before the story goes on (it is still saved as no response)
+  cheer: [523, 659, 784, 1047],           // the notes played after every answer, right or wrong
+  fanfare: [523, 659, 784, 1047, 784, 1047, 1319],   // the notes at the end of the story
+  touchSounds: { dog: [[330, 262], "square"], cat: [[784, 988, 784], "sine"], pig: [[196, 175, 196], "sawtooth"], sun: [[880, 1175, 1568], "sine"], ball: [[440, 330, 440, 330], "triangle"], barn: [[262, 330], "triangle"], tent: [[392, 494], "triangle"], fish: [[988, 1319], "sine"], hat: [[523, 392], "triangle"] },
   praise: ["Great try!", "Thank you!"],   // said after every answer, right or wrong
   stickers: ["star", "ball", "sun", "apple", "fish", "kite", "hat", "cup", "egg", "crab"],
   dwellMs: 1000,              // default dwell time. Studies with adults rate about 250-1000 ms as usable; children may need longer
