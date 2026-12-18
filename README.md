@@ -30,11 +30,23 @@ There are **three short stories** (`data/books.js`): *Pip and the birthday party
 
 These choices come from the 15 December meeting with Andrea Barton-Hulsey and Slobodan Vucetic. The story, the questions and the wrong-answer choices are first drafts and need review.
 
+## How the questions are kept valid
+
+- **Every question is checked by sound, not by spelling.** `data/words.js` lists how each picture word is said. `js/check.js` checks every question against it: exactly one right answer, no wrong choice that is also right, the picture shown is the word that is asked about, no practice answer asked again as a scored question in the same story, and no answer right twice in one story and skill. Run `node tools/check_books.js` after every change. The app runs the same check and **does not let a story with problems be started**.
+- **Item review page** (Help, "Open item review"): every question of every story with its pictures, sounds, right answer and check result, on screen and as a CSV. A reviewer marks each one approved, needs revision or rejected. The screen, the printed book and this page all read the same question definitions.
+- **No written clue on scored letter questions.** In practice the picture and its written word are shown ("cat"). In scored letter-name and letter-sound questions only the picture is shown, so the first letter cannot be matched by eye. The word is still said aloud.
+- **The place of the right answer has no pattern.** Left, middle and right come up about equally often per story and skill, never three times running, and a question always looks the same on screen and on paper. The order shown is saved with each answer, and the Results page warns when most answers were in one place.
+- **With switch scanning, Space and Enter only pick the lit choice.** They never press a teacher button, also with the child lock on.
+
+These rules catch errors of form. Whether a word, picture or wrong choice is right for a child still needs the literacy team.
+
 ## Where to change things
 
 | To change | Edit |
 |---|---|
 | The stories, how the characters act out each sentence (`act`), and the question for each skill | `data/books.js` (then run `node tools/check_books.js`). To add a story, copy one and change it |
+| How each picture word is said (used by the content check) | `data/words.js` |
+| The rules of the content check | `js/check.js` |
 | What the teacher is told to say, skill names, help text | `data/scripts.js` |
 | Backgrounds and pictures | `data/stories.js` |
 | Number of choices, how long a sentence stays up, praise words, stickers, hold time, dwell and scan times | `data/settings.js` |

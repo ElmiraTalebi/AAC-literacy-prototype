@@ -83,7 +83,7 @@
               sw("High contrast", "contrast"),
               sw("Plain display", "simple", "No story or decoration."),
               h("div", { class: "optrow" }, h("span", null, "Size of letters and pictures"), A.uiSeg([["s", "Smaller"], ["m", "Standard"], ["l", "Larger"]], p.textSize, v => set("textSize", v))),
-              sw("AAC-style grid", "aacGrid", "Placeholder.")),
+              ),
             h("section", { class: "panel" }, h("h2", null, "Story, sound and reward"),
               sw("Story pages", "story", "Off: only the questions are shown."),
               sw("Sticker row", "progress", "One sticker for every answer, right or wrong."),
@@ -120,16 +120,17 @@
         h("p", { class: "lede" }, "Three short stories. Together they ask about all 26 letters. In each one the hero is on the way to a party: every answer takes the hero one step closer, and the characters act out each sentence. A story plays by itself; you can pause or stop at any moment."),
         h("div", { class: "storycards" }, A.BOOKS.map(book => {
           const J = book.journey, all = picked.reduce((n, t) => n + A.itemsOf(t).filter(i => i.book === book.id).length, 0), left = picked.reduce((n, t) => n + S.left(st, t, fresh, book.id).length, 0);
-          const letters = book.pages.filter(x => x.q && !x.practice).map(x => x.q.naming[0]).join(" ");
+          const letters = book.pages.filter(x => x.q && !x.practice).map(x => x.q.naming[0]).join(" "), faults = A.check(book).length;
           return h("div", { class: "storycard" },
             h("div", { class: "scene", "aria-hidden": "true", html: A.journey(book, 0, false, { level: 3 }) }),
             h("h3", null, book.title),
             h("p", { class: "meta" }, book.about),
             h("p", { class: "letters" }, "Letters: " + letters),
             h("p", { class: "meta" }, !picked.length ? "" : left === all ? "Not asked yet" : left ? (all - left) + " of " + all + " answered" : "All " + all + " answered"),
-            h("button", { class: "btn primary big", disabled: !picked.length || !left,
+            faults ? h("p", { class: "samplenote" }, "This story cannot be used: the content check found " + faults + (faults === 1 ? " problem" : " problems") + " in its questions. See Item review on the Help page.") : null,
+            h("button", { class: "btn primary big", disabled: !picked.length || !left || !!faults,
               onclick: () => { S.start(st, book.id, { skills: picked, format: format, fresh: fresh }); A.go("session"); } },
-              !picked.length ? "Tick at least one skill" : !left ? "Everything ticked is answered" : "Start this story"));
+              faults ? "Not available" : !picked.length ? "Tick at least one skill" : !left ? "Everything ticked is answered" : "Start this story"));
         })),
         h("p", { class: "meta" }, picked.indexOf("naming") >= 0 && picked.indexOf("sound") >= 0 ? "Letter names and letter sounds go back and forth: each letter is asked one way, and the other way two sentences later." + (picked.length > 2 ? " The other ticked skills take turns with them." : "") : picked.length > 1 ? picked.length + " skills ticked: they take turns from sentence to sentence." : picked.length ? "One skill for the whole story. Tick more to mix skills." : ""),
         (function () {
@@ -154,7 +155,7 @@
                   h("div", { class: "pbar", role: "img", "aria-label": status }, h("span", { style: { width: (done / all * 100) + "%" } })),
                   h("span", { class: "meta" }, status)));
             }))))),
-        h("p", { class: "hint" }, "You can change the skills during a story, under More. Every story starts with 3 practice questions, where the answer is shown. The stories and questions are first drafts: edit data/books.js.")));
+        h("p", { class: "hint" }, "You can change the skills during a story, under More. Every story starts with 3 practice questions, where the answer is shown.")));
     }
     draw();
   };
@@ -169,8 +170,9 @@
      Copy, Download and Print share the results (DR067). Corrections are marked (DR072). */
   const kind = rec => !rec ? "none" : (rec.status === "independent" || rec.status === "support") ? "correct" : rec.status === "notyet" ? "wrong" : "noresp";
   function tally(r, task) {
-    const c = { correct: 0, wrong: 0, noresp: 0, none: 0, total: 0 };
-    A.itemsOf(task).forEach(i => { c[kind(r.results[i.id])]++; c.total++; });
+    const c = { correct: 0, wrong: 0, noresp: 0, none: 0, total: 0, help: 0 };
+    A.itemsOf(task).forEach(i => { const rec = r.results[i.id]; c[kind(rec)]++; c.total++; if (rec && rec.status === "support") c.help++; });
+    c.alone = c.correct - c.help;
     c.checked = c.total - c.none;
     return c;
   }
@@ -194,8 +196,11 @@
         const rec = r.results[item.id], a = rec.attempts[0] || {}, notes = r.notes.filter(n => n.item === item.id);
         const what = rec.status === "unclear" ? "You marked this as unclear." : rec.status === "noresponse" ? st.name + " did not answer." :
           rec.chosen === item.target ? st.name + " chose " + item.target + "." : st.name + " chose " + rec.chosen + " instead of " + item.target + ".";
+        const asked = (/^"([^"]+)"/.exec(A.fill(A.TASKS[item.task].script, item)) || ["", ""])[1], bk = S.book(item.book);
         return h("div", { class: "detail", role: "status" },
-          h("p", null, h("b", null, what), " Choices: " + A.choicesFor(item, rec.n || 3).join(", ") + ". " + (a.rt ? (a.rt / 1000).toFixed(1) + " seconds. " : "") + A.fmtDate(rec.date) + "."),
+          h("p", null, h("b", null, what), rec.status === "support" ? " With help." : ""),
+          h("p", { class: "meta" }, (bk ? "Story: " + bk.title + ". " : "") + "Question: \u201c" + asked + "\u201d" + (item.text ? " (written word: " + item.text + ")" : "") + " Right answer: " + item.target + "."),
+          h("p", { class: "meta" }, "Choices, left to right: " + (a.order || A.choicesFor(item, rec.n || 3)).join(", ") + ". " + (rec.mode ? "Answered by: " + rec.mode + ". " : "") + (a.rt ? (a.rt / 1000).toFixed(1) + " seconds. " : "") + A.fmtDate(rec.date) + "."),
           rec.original ? h("p", { class: "meta" }, "You corrected this. First recorded as: " + (rec.original.chosen || A.STATUS[rec.original.status].label.toLowerCase()) + ".") : null,
           notes.map(n => h("p", { class: "meta" }, "Note: " + n.text)),
           h("button", { class: "btn quiet", onclick: () => keepScroll(() => { detail = null; draw(); }) }, "Close"));
@@ -220,14 +225,22 @@
       const summary = h("section", { class: "panel" },
         h("h2", null, "Summary"),
         started.length ? h("div", { class: "gridwrap" }, h("table", { class: "stable" },
-          h("thead", null, h("tr", null, h("th", null, "Skill"), h("th", { class: "c-ok" }, "Correct response"), h("th", { class: "c-bad" }, "Wrong response"), h("th", { class: "c-no" }, "No clear response"), h("th", null, "Not checked yet"))),
+          h("thead", null, h("tr", null, h("th", null, "Skill"), h("th", null, "Asked"), h("th", { class: "c-ok" }, "Correct alone"), h("th", { class: "c-ok" }, "Correct with help"), h("th", { class: "c-bad" }, "Wrong response"), h("th", { class: "c-no" }, "No clear response"), h("th", null, "Not asked yet"))),
           h("tbody", null, started.map(t => { const c = tally(r, t); return h("tr", null,
             h("th", { scope: "row" }, A.TASKS[t].name),
-            h("td", { class: "c-ok" }, h("b", null, c.correct), h("span", { class: "of" }, " of " + c.total)),
+            h("td", null, h("b", null, c.checked), h("span", { class: "of" }, " of " + c.total)),
+            h("td", { class: "c-ok" }, h("b", null, c.alone)),
+            h("td", { class: "c-ok" }, h("b", null, c.help)),
             h("td", { class: "c-bad" }, h("b", null, c.wrong)),
             h("td", { class: "c-no" }, h("b", null, c.noresp)),
             h("td", { class: "muted" }, c.none)); })))) : h("p", null, "Nothing recorded yet in this assessment. Pick a book on Assess."),
-        notStarted.length && started.length ? h("p", { class: "meta" }, "Not started: " + notStarted.map(t => A.TASKS[t].name.toLowerCase()).join(", ") + ".") : null);
+        notStarted.length && started.length ? h("p", { class: "meta" }, "Not started: " + notStarted.map(t => A.TASKS[t].name.toLowerCase()).join(", ") + ".") : null,
+        (function () {       /* a habit of touching one place, or a reach problem, would show up here */
+          const seen = [0, 0, 0]; let all = 0;
+          Object.keys(r.results).forEach(id => { const a = (r.results[id].attempts || [])[0]; if (!a || !a.chosen || !a.order || a.order.length !== 3) return; const k = a.order.indexOf(a.chosen); if (k >= 0) { seen[k]++; all++; } });
+          const top = Math.max.apply(null, seen), where = ["left", "middle", "right"][seen.indexOf(top)];
+          return all >= 6 && top / all >= 0.7 ? h("p", { class: "samplenote" }, top + " of " + all + " answers were the tile on the " + where + ". This can be a habit of touching one place, or a place that is easier to reach, rather than what " + st.name + " knows. Check the response method before reading these results.") : null;
+        })());
 
       /* 2. One box per skill area. Pressing one opens its detailed results in a window. */
       const ICON = { letters: () => h("span", { class: "letter" }, "Aa"), sounds: () => h("span", { class: "earic", html: A.ICON.ear }) };
@@ -272,11 +285,11 @@
       /* 4. Progress over time */
       const prog = st.rounds.length > 1 ? h("section", { class: "panel" },
         h("h2", null, "Progress over time"),
-        h("p", { class: "hint" }, "Correct responses in each assessment."),
+        h("p", { class: "hint" }, "Correct responses out of the questions asked in each assessment. An assessment with fewer questions asked is not a lower result."),
         h("div", { class: "gridwrap" }, h("table", { class: "stable" },
           h("thead", null, h("tr", null, h("th", null, "Skill"), st.rounds.map(x => h("th", { scope: "col" }, x.label, h("span", { class: "meta block" }, A.fmtDate(x.startedAt)))))),
           h("tbody", null, PARTS.filter(t => st.rounds.some(x => tally(x, t).checked)).map(t => h("tr", null, h("th", { scope: "row" }, A.TASKS[t].name),
-            st.rounds.map(x => { const c = tally(x, t); return h("td", null, c.checked ? [h("b", null, c.correct), h("span", { class: "of" }, " of " + c.total)] : h("span", { class: "muted" }, "–")); })))))),
+            st.rounds.map(x => { const c = tally(x, t); return h("td", null, c.checked ? [h("b", null, c.correct), h("span", { class: "of" }, " of " + c.checked + " asked"), c.help ? h("span", { class: "meta block" }, c.help + " with help") : null, c.checked < c.total ? h("span", { class: "meta block" }, "not finished: " + c.none + " not asked") : null] : h("span", { class: "muted" }, "–")); })))))),
         st.rounds.some(x => x.notes.length) ? h("ul", { class: "notes" }, st.rounds.map(x => x.notes.map(n => h("li", null, h("b", null, x.label + ", " + A.fmtDate(n.t) + ". "), n.text)))) : null) : null;
 
       /* 5. Sittings and notes */
@@ -361,11 +374,66 @@
     draw();
   };
 
+  /* ---------- Item review (for the research team) ----------
+     Every question of every story on one page: what is asked, the picture it is about, the choices with their sounds, the right
+     answer, and the result of the content check. A reviewer marks each one approved, needs revision or rejected; this is saved
+     on this device and can be downloaded. The same question definitions are used on screen and in the printed book. */
+  A.views.review = function (root) {
+    let b = A.BOOKS[0], skill = "naming", msg = "";
+    const RV = A.db.review = A.db.review || {};
+    const STATES = [["", "Not reviewed"], ["ok", "Approved"], ["fix", "Needs revision"], ["no", "Rejected"]];
+    const said = item => (/^"([^"]+)"/.exec(A.fill(A.TASKS[item.task].script, item)) || ["", ""])[1];
+    const about = item => item.task === "naming" || item.task === "sound" ? item.key : item.task === "blend" || item.task === "word" ? "" : (item.tpic || item.key);
+    const faultsOf = (book, n, task) => A.check(book).filter(m => m.indexOf("sentence " + (n + 1) + ": " + task + ":") === 0).map(m => m.replace(/^sentence \d+: \w+: /, ""));
+    function allRows() {
+      const rows = [["story", "sentence_no", "sentence", "skill", "practice", "question", "asked_about", "asked_about_sounds", "choices_left_to_right", "right_answer", "right_answer_sounds", "content_check", "review", "review_note"]];
+      A.BOOKS.forEach(book => A.SKILLS.forEach(task => book.pages.forEach((pg, n) => { const item = A.itemFor(task, n, book.id); if (!item) return; const f = faultsOf(book, n, task), rv = RV[item.id] || {};
+        rows.push([book.title, n + 1, pg.t, A.TASKS[task].name, item.teach ? "yes" : "no", said(item), about(item) || item.text || item.sounds || "", about(item) ? A.sounds(about(item)) : "", item.order.join(" "), item.target, item.choiceType === "pic" ? A.sounds(item.target) : A.soundOf(item.target), f.length ? f.join("; ") : "ok", (STATES.find(x => x[0] === (rv.state || "")) || STATES[0])[1], rv.note || ""]); })));
+      return rows.map(r => r.map(c => /[",\n]/.test(String(c)) ? '"' + String(c).replace(/"/g, '""') + '"' : c).join(",")).join("\n");
+    }
+    function download() {
+      const name = "item-review.csv", data = allRows();
+      if (A.downloads) { A.downloads.save({ filename: name, data: data }).then(() => { msg = "Saved " + name + "."; draw(); }, () => { msg = "The download was declined."; draw(); }); return; }
+      try { const a = h("a", { href: URL.createObjectURL(new Blob([data], { type: "text/csv" })), download: name }); document.body.append(a); a.click(); a.remove(); msg = "Downloaded " + name + "."; } catch (e) { msg = "The download was blocked."; }
+      draw();
+    }
+    function draw() {
+      const faults = A.check(b), count = { "": 0, ok: 0, fix: 0, no: 0 };
+      A.ITEMS.concat(A.PRACTICE).forEach(i => { count[(RV[i.id] || {}).state || ""]++; });
+      const tile = (item, ch) => h("span", { class: "rvtile" + (ch === item.target ? " ans" : "") }, item.choiceType === "pic" ? A.pic(ch) : h("span", { class: "letter" }, ch), h("b", null, ch), h("span", { class: "meta" }, item.choiceType === "pic" ? A.sounds(ch) : skill === "sound" ? A.soundOf(ch) : ""));
+      const rows = b.pages.map((pg, n) => ({ pg: pg, n: n, item: A.itemFor(skill, n, b.id) })).filter(x => x.item);
+      root.replaceChildren(page("Item review", { tab: "help", actions: [h("button", { class: "btn", onclick: () => A.go("help") }, "Back to Help"), h("button", { class: "btn primary", onclick: download }, "Download all (CSV)")] },
+        h("p", { class: "lede" }, "For the research team. Every question with the picture it is about, the choices as they are shown (left to right), the sounds of each word, the right answer (outlined in green) and the result of the automatic content check. Mark each question after reviewing it. Your marks are saved on this device."),
+        msg ? h("p", { class: "samplenote", role: "status" }, msg) : null,
+        h("p", { class: "meta" }, "All stories and skills: " + count.ok + " approved, " + count.fix + " need revision, " + count.no + " rejected, " + count[""] + " not reviewed."),
+        h("div", { class: "optrow" }, h("span", null, "Story"), A.uiSeg(A.BOOKS.map(x => [x.id, x.title]), b.id, v => { b = S.book(v); draw(); })),
+        h("div", { class: "optrow" }, h("span", null, "Skill"), A.uiSeg(A.SKILLS.map(k => [k, A.TASKS[k].short]), skill, v => { skill = v; draw(); })),
+        h("p", { class: faults.length ? "samplenote" : "meta" }, faults.length ? "Content check: " + faults.length + " problems in this story. It cannot be started until they are fixed." : "Content check: this story passes. Every question has one right answer by sound, and no practice answer is asked again as a scored question."),
+        h("div", { class: "sheet key" }, h("table", { class: "keytable rvtable" },
+          h("thead", null, h("tr", null, ["Part", "Sentence", "Question", "Asked about", "Choices, left to right", "Check", "Review"].map(x => h("th", null, x)))),
+          h("tbody", null, rows.map(x => { const item = x.item, f = faultsOf(b, x.n, skill), rv = RV[item.id] || (RV[item.id] = {}), ab = about(item);
+            const sel = h("select", { class: "sel", "aria-label": "Review of part " + (x.n + 1) }, STATES.map(o => h("option", { value: o[0] }, o[1]))); sel.value = rv.state || "";
+            sel.addEventListener("change", () => { rv.state = sel.value; A.save(); draw(); });
+            const note = h("input", { type: "text", class: "rvnote", placeholder: "Note", value: rv.note || "", "aria-label": "Note for part " + (x.n + 1) });
+            note.addEventListener("change", () => { rv.note = note.value; A.save(); });
+            return h("tr", { class: (x.pg.practice ? "teachrow" : "") + (f.length ? " rvbad" : "") },
+              h("td", null, h("b", null, x.n + 1), x.pg.practice ? h("span", { class: "meta block" }, "practice") : null),
+              h("td", null, x.pg.t),
+              h("td", null, said(item)),
+              h("td", null, ab ? h("span", { class: "rvtile" }, A.pic(ab), h("b", null, ab), h("span", { class: "meta" }, A.sounds(ab))) : item.text ? h("span", { class: "rvtile" }, h("b", null, "written: " + item.text)) : h("span", { class: "meta" }, item.sounds || "")),
+              h("td", null, h("div", { class: "rvrow" }, item.order.map(ch => tile(item, ch)))),
+              h("td", null, f.length ? f.map(m => h("span", { class: "meta block rvfault" }, m)) : "ok"),
+              h("td", null, sel, note)); }))))));
+    }
+    draw();
+  };
+
   /* ---------- Help ---------- */
   A.views.help = function (root) {
     const list = arr => h("ol", null, arr.map(x => h("li", null, x)));
     root.replaceChildren(page("Help", { tab: "help" },
       h("section", { class: "panel" }, h("h2", null, "Running a sitting"), list(A.HELP.setup)),
+      h("section", { class: "panel" }, h("h2", null, "For the research team: item review"), h("p", null, "Every question of every story with its pictures, sounds, right answer and automatic content check, to approve or send back."), h("button", { class: "btn", onclick: () => A.go("review") }, "Open item review")),
       h("section", { class: "panel" }, h("h2", null, "Showing the student how to answer"), list(A.HELP.modeling)),
       h("section", { class: "panel" }, h("h2", null, "Keeping attention"), list(A.HELP.distractions)),
       h("section", { class: "panel" }, h("h2", null, "Child lock and accidental touches"), h("p", null, A.HELP.lock)),

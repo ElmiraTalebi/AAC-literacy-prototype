@@ -68,15 +68,31 @@
       let t = null;
       const stop = () => { clearTimeout(t); t = null; b.classList.remove("holding"); };
       b.addEventListener("pointerdown", e => { if (e.button) return; b.classList.add("holding"); t = setTimeout(() => { stop(); fn(); }, A.SETTINGS.holdMs); });
-      ["pointerup", "pointerleave", "pointercancel"].forEach(ev => b.addEventListener(ev, stop));
+      ["pointerup", "pointerleave", "pointercancel"].forEach(ev => b.addEventListener(ev, () => { stop(); b.blur(); }));     // a short touch does nothing and leaves no focus behind
       b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(); } });
       offs.push(stop);
       return b;
     }
     const tbtn = (glyph, label, fn, cls) => press(h("button", { class: "tbtn " + (cls || "") }, glyph ? h("span", { class: "gl" }, glyph) : null, label), fn);
 
+    /* WITH SWITCH SCANNING, SPACE AND ENTER BELONG TO THE STUDENT. They pick the lit choice and do nothing else: they never
+       press a teacher button, even one that still has the keyboard focus after a touch. Teacher dialogs are the exception:
+       the teacher has opened those on purpose. */
+    function guardSwitch() {
+      const f = e => {
+        if (!isSwitchKey(e)) return;
+        const step = S.step(st);
+        if (ui.modal || ui.drawer || ui.ended || !step || step.kind === "check" || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+        e.preventDefault(); e.stopPropagation();
+        if (document.activeElement && document.activeElement.blur && document.activeElement !== document.body) document.activeElement.blur();
+        if (e.type === "keydown" && !e.repeat && ui.scanHit && ui.asking) ui.scanHit();
+      };
+      ["keydown", "keyup", "keypress"].forEach(t => { document.addEventListener(t, f, true); offs.push(() => document.removeEventListener(t, f, true)); });
+    }
     function build() {
       const step = ui.ended ? { kind: "end" } : S.step(st);
+      ui.scanHit = null;
+      if (c.format !== "paper" && p.method === "scan") guardSwitch();
       if (step.kind === "page" && itemOf(step) && !storyOn()) ui.asking = true;      // no story: the question is on screen straight away
       const wrap = h("div", { class: "session" + (c.format === "paper" ? " paper" : "") });
       wrap.append(topbar(), h("div", { class: "stage" },
@@ -226,7 +242,8 @@
         row.append(b);
       });
       const letters = item.task === "naming" || item.task === "sound";
-      const prompt = letters ? h("button", { class: "keycard", "aria-label": "The word " + item.key + ". Hear the question again", onclick: say }, A.pic(item.key), h("span", { class: "keyword" }, item.key), p.voice ? h("span", { class: "keyspk", html: ICON.speaker }) : null)
+      /* Scored letter questions show the picture only. The written word would let a child match its first letter by eye, without knowing the letter. */
+      const prompt = letters ? h("button", { class: "keycard" + (step.phase === "practice" ? "" : " nolabel"), "aria-label": "Hear the question again", onclick: say }, A.pic(item.key), step.phase === "practice" ? h("span", { class: "keyword" }, item.key) : null, p.voice ? h("span", { class: "keyspk", html: ICON.speaker }) : null)
         : T.prompt === "target" ? h("button", { class: "keycard nolabel", "aria-label": (item.tpic || item.key) + ". Hear the question again", onclick: say }, A.pic(item.tpic || item.key), p.voice ? h("span", { class: "keyspk", html: ICON.speaker }) : null)
         : T.prompt === "text" ? h("div", { class: "signpost" }, h("div", { class: "readword" }, item.text), h("span", { class: "post" }))
         : T.speak && p.voice ? h("button", { class: "speakbtn", "aria-label": "Hear the question again", html: ICON.speaker, onclick: say })
@@ -322,7 +339,7 @@
         }
         ui.locked = true;
         cell.classList.add(p.animations ? "picked" : "pickedstill");
-        S.answer(st, v, { rt: Math.round(performance.now() - ui.t0), n: cells.length, mode: modeNow(), assist: ui.assist });
+        S.answer(st, v, { rt: Math.round(performance.now() - ui.t0), n: cells.length, mode: modeNow(), assist: ui.assist, order: cells.map(x => x.getAttribute("data-v")) });
         ui.t0 = 0;
         goOn(celebrate(cell, A.SETTINGS.praise[c.scored % A.SETTINGS.praise.length] + " " + (item.page === step.page ? told(item.key) : told("balloon")), item.page === step.page ? true : "balloon"), after);
       }
@@ -332,7 +349,7 @@
         const tick = () => { cells.forEach(x => x.classList.remove("scan")); idx = (idx + 1) % cells.length; cells[idx].classList.add("scan"); };
         later(function loop() { if (!ui.locked && !ui.modal && !ui.drawer) tick(); later(loop, p.scanMs); }, 700);
         const hit = () => { if (idx >= 0) choose(cells[idx]); };
-        onKey(e => { if (isSwitchKey(e) && !typing(e)) { e.preventDefault(); hit(); } });
+        ui.scanHit = hit;                                         // the switch keys are handled in guardSwitch()
         return hit;
       }
       cells.forEach(cell => {
@@ -356,7 +373,7 @@
       const own = S.item(step, st).page === step.page;
       const bk = root.querySelector(".book"); if (bk) bk.classList.add("moving");
       giveBack();
-      S.answer(st, kind, { rt: null, n: ui.n, mode: modeNow() });
+      S.answer(st, kind, { rt: null, n: ui.n, mode: modeNow(), order: Array.from(root.querySelectorAll(".askpanel .choice")).map(x => x.getAttribute("data-v")) });
       ui.t0 = 0; if (own) ui.answeredAt = c.i;
       if (kind === "noresponse" && A.SETTINGS.showAfterNoResponse) { ui.revealItem = S.step(st) && A.itemById(c.lastItem); ui.reveal = true; draw(); ui.locked = true; later(after, 2400); return; }
       ui.locked = true; later(after, 250);
@@ -368,7 +385,9 @@
       return h("div", { class: "dialog checkdlg", role: "dialog", "aria-modal": "true" },
         h("span", { class: "eyebrow" }, "For the teacher"),
         h("h2", null, "Does " + st.name + " understand how to answer?"),
-        h("p", { class: "introtext" }, "The practice part is done" + (c.warmup.length ? ": " + got + " of " + c.warmup.length + " right at the first touch" : "") + ". From here the answer is not shown, and every answer gets a sticker."),
+        h("p", { class: "introtext" }, (function () { const all = c.steps.filter(x => x.kind === "page" && x.phase === "practice").length, tried = c.warmup.length;
+          return (tried >= all ? "All " + all + " practice questions were tried: " : tried ? tried + " of " + all + " practice questions were tried, " + (all - tried) + " skipped: " : "The practice questions were skipped: none was tried. ")
+            + (tried ? got + " right at the first touch. " : "") + "From here the answer is not shown."; })()),
         h("div", { class: "stack" },
           press(h("button", { class: "btn primary big" }, "Yes, start the questions"), advance),
           press(h("button", { class: "btn big" }, "Practise again"), () => { S.teachAgain(st); ui.asking = false; ui.said = {}; ui.shownAt = null; draw(); }),

@@ -41,15 +41,37 @@
   A.SKILLS = ["naming", "sound", "word", "rhyme", "first", "final", "blend"];
   const PICQ = { rhyme: 1, first: 1, final: 1, blend: 1, word: 1 };
   A.ITEMS = []; A.PRACTICE = [];
+  /* WHERE THE RIGHT ANSWER SITS. Over a story and skill, left, middle and right come up about equally often, in an order with no
+     pattern a child could learn (never three times running in one place, never simply left-middle-right). It is worked out from the
+     story and skill names, so a question always looks the same: when it is shown again, and on screen and on paper. */
+  function dice(seed) { let a = 7; for (let k = 0; k < seed.length; k++) a = (Math.imul(a, 31) + seed.charCodeAt(k)) | 0;
+    return function () { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function places(n, seed) {
+    const r = dice(seed); let seq = [];
+    for (let tries = 0; tries < 300; tries++) {
+      const off = Math.floor(r() * 3); seq = [];
+      for (let k = 0; k < n; k++) seq.push((k + off) % 3);
+      for (let k = n - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)), x = seq[k]; seq[k] = seq[j]; seq[j] = x; }
+      let ok = true, up = 0, down = 0;
+      for (let k = 2; k < n; k++) if (seq[k] === seq[k - 1] && seq[k] === seq[k - 2]) ok = false;
+      for (let k = 1; k < n; k++) { const d = (seq[k] - seq[k - 1] + 3) % 3; if (d === 1) up++; if (d === 2) down++; }
+      if (n > 3 && (up > n - 3 || down > n - 3)) ok = false;
+      if (ok) break;
+    }
+    return seq;
+  }
+  const placeOf = {};
   A.BOOKS.forEach(function (book, bi) {
     let n = 0, t = 0;
+    const count = { true: book.pages.filter(x => x.q && x.practice).length, false: book.pages.filter(x => x.q && !x.practice).length };
     book.pages.forEach(function (pg, pi) {
       if (!pg.q) return;
       const k = pg.practice ? ++t : ++n;
       A.SKILLS.forEach(function (task) {
         const q = pg.q[task]; if (!q) return;
-        const order = [null, null, null], rest = [q[1], q[2]];
-        order[(pi + A.SKILLS.indexOf(task)) % 3] = q[0];                    // the place of the correct answer moves from page to page
+        const seed = book.id + "/" + task + (pg.practice ? "/practice" : ""), seq = placeOf[seed] || (placeOf[seed] = places(count[!!pg.practice], seed));
+        const order = [null, null, null], rest = dice(seed + k)() < 0.5 ? [q[1], q[2]] : [q[2], q[1]];
+        order[seq[k - 1]] = q[0];
         for (let x = 0; x < 3; x++) if (order[x] === null) order[x] = rest.shift();
         const item = { id: task + (bi ? "-" + book.id : "") + (pg.practice ? "-t" : "-") + k, task: task, page: pi, n: k, book: book.id, target: q[0], similar: q[1], order: order, teach: !!pg.practice, key: pg.key || "" };
         if (PICQ[task]) item.choiceType = "pic";
@@ -76,9 +98,9 @@
       .replaceAll("{target}", item.target).replaceAll("{say}", item.say || item.target)
       .replaceAll("{sound}", item.snd ? "/" + item.snd + "/" : A.soundOf(item.target))
       .replaceAll("{sounds}", item.sounds || "").replaceAll("{word}", item.word || "")
-      .replaceAll("{names}", item.order.join(", ")).replaceAll("{spoken}", item.spoken || "").replaceAll("{key}", item.key || "");
+      .replaceAll("{names}", item.order.join(", ")).replaceAll("{spoken}", item.spoken || "").replaceAll("{key}", item.key || "").replaceAll("{tword}", item.tpic || item.key || "");
   };
-  A.choicesFor = function (item, n) {              // 2, 3 or 4 choices, always in the same left-to-right order
+  A.choicesFor = function (item, n) {              // 2 or 3 choices, always in the same left-to-right order. The right answer is never the one taken away.
     if (n <= 2) return item.order.filter(c => c === item.target || c === item.similar);
     if (n >= 4 && item.extra) return item.order.concat([item.extra]);
     return item.order.slice();
@@ -271,12 +293,13 @@
 
   /* ---------- Results as CSV text ---------- */
   A.csv = function (st) {
-    const rows = [["student", "assessment", "date", "item", "task", "target", "result", "chosen", "chose_look_or_sound_alike", "attempts", "response_ms", "answered_by", "format", "choices_shown", "flags", "corrected", "original_result"]];
+    const rows = [["student", "assessment", "date", "story", "item", "task", "asked_about", "target", "result", "with_help", "chosen", "chose_look_or_sound_alike", "choices_left_to_right", "place_chosen", "attempts", "response_ms", "answered_by", "format", "choices_shown", "flags", "corrected", "original_result"]];
     st.rounds.forEach(r => Object.keys(r.results).forEach(id => {
       const rec = r.results[id], item = A.itemById(id); if (!item) return;
       const a0 = rec.attempts[0] || {};
-      rows.push([st.name, r.label, (rec.date || "").slice(0, 10), A.code(item), item.task, item.target, rec.status, rec.chosen || "",
-        a0.chosen === item.similar ? "yes" : "no", rec.attempts.length, a0.rt || "", rec.mode || "", a0.format || "", a0.n || "",
+      const order = a0.order || A.choicesFor(item, rec.n || 3);
+      rows.push([st.name, r.label, (rec.date || "").slice(0, 10), item.book, A.code(item), item.task, item.tpic || item.key || "", item.target, rec.status, rec.status === "support" ? "yes" : "no", rec.chosen || "",
+        a0.chosen === item.similar ? "yes" : "no", order.join(" "), a0.chosen ? order.indexOf(a0.chosen) + 1 || "" : "", rec.attempts.length, a0.rt || "", rec.mode || "", a0.format || "", a0.n || "",
         (rec.flags || []).join(" "), rec.corrected ? "yes" : "no", rec.original ? rec.original.status : ""]);
     }));
     return rows.map(r => r.map(c => /[",\n]/.test(String(c)) ? '"' + String(c).replace(/"/g, '""') + '"' : c).join(",")).join("\n");

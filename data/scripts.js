@@ -30,10 +30,10 @@ AAC.TASKS = {
     script: "\"Which one rhymes with {word}?\" Then name the three things: {names}." },
   first: { name: "First sounds", short: "First", prompt: "target", named: true, ex: "\u201cWhich one starts with the same sound as cat?\u201d",
     speak: "Which one starts with the same sound as, {key}?",
-    script: "\"Which one starts with the same sound as {key}?\" Then name the three things: {names}." },
+    script: "\"Which one starts with the same sound as {tword}?\" Then name the three things: {names}." },
   final: { name: "Last sounds", short: "Last", prompt: "target", named: true, ex: "\u201cWhich one ends with the same sound as cat?\u201d",
     speak: "Which one ends with the same sound as, {key}?",
-    script: "\"Which one ends with the same sound as {key}?\" Then name the three things: {names}." },
+    script: "\"Which one ends with the same sound as {tword}?\" Then name the three things: {names}." },
   blend: { name: "Blending sounds", short: "Blend", prompt: "teacher", named: true, ex: "\u201c/d/ /o/ /g/. What word did you hear?\u201d",
     speak: "Listen. {spoken}. What word did you hear?",
     script: "\"Listen: {sounds}. What word did you hear?\" Then name the three things: {names}. Say the sounds slowly, one after the other." }

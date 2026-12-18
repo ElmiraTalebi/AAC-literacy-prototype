@@ -104,7 +104,8 @@
     if (step.phase === "practice") { c.warmup.push({ id: item.id, correct: correct }); A.save(); return { correct: correct }; }
     if (step.phase !== "test") return { correct: correct };
     const r = S.ensureRound(st);
-    const attempt = { chosen: special ? null : chosen, special: special ? chosen : null, correct: correct, rt: meta.rt, n: meta.n, mode: meta.mode, format: c.format, support: !!meta.assist, t: now };
+    const attempt = { chosen: special ? null : chosen, special: special ? chosen : null, correct: correct, rt: meta.rt, n: meta.n, mode: meta.mode, format: c.format, support: !!meta.assist, t: now,
+      order: meta.order || A.choicesFor(item, meta.n || 3) };                 // the choices as they were shown, left to right
     const rec = r.results[item.id] = { attempts: [attempt], flags: [], date: now, mode: meta.mode, n: meta.n, book: c.book };
     if (meta.n !== A.SETTINGS.choices) rec.flags.push("choices");
     if (meta.assist) rec.flags.push("assisted");

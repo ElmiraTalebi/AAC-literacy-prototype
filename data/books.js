@@ -30,14 +30,17 @@
                  naming  letters. "Can you find the letter c, like in cat?"
                  sound   letters. "Which letter says /k/, like in cat?"
                  rhyme   pictures; extra = the thing it must rhyme with, shown as a picture. "Which one rhymes with cat?" (hat)
-                 first   pictures. "Which one starts with the same sound as cat?" (cup). An extra, if given, replaces the key as the thing to compare with.
-                 final   pictures. "Which one ends with the same sound as cat?" (tent). An extra works the same way.
+                 first   pictures. "Which one starts with the same sound as cat?" (can). If the key has no partner picture, an extra
+                         names another word to compare with: that word is then both shown and said, never the key.
+                 final   pictures. "Which one ends with the same sound as cat?" (pot). An extra works the same way.
                  blend   pictures; extra = the sounds. "Listen: /d/ /o/ /g/. What word did you hear?"
                  word    pictures; the correct answer is also the written word shown.
                IMPORTANT: for rhyme, first, final, blend and word, the correct answer is never the thing the sentence is about.
                Otherwise a child could pick the thing the story has just shown, without reading or listening for sounds.
                Wrong answers for word and blend share a sound with the right one (cat: cup, hat), as in Light and McNaughton's tasks.
    For the sound skills the choices are pictures, never written words, so reading is not needed.
+   RULES THE CHECK ENFORCES (node tools/check_books.js, by sound, using data/words.js): one right answer and no second one;
+   the practice answers of a story are not asked again as scored questions in that story; no answer is right twice in a story and skill.
    The stories and the questions are first drafts and need review by the literacy team.  Check them with: node tools/check_books.js */
 window.AAC = window.AAC || {};
 
@@ -55,38 +58,38 @@ AAC.BOOKS = [
     { t: "The party is far away.", show: 4, act: ["hero:wiggle"] },
     { t: "Let's help Pip find presents!", show: 4, act: ["hero:spin", "hero:sound"] },
     { t: "Pip is a happy dog.", key: "dog", practice: true, act: ["hero:spin", "hero:hop"], q: {
-        naming: ["d", "b", "q"], sound: ["d", "t", "g"], rhyme: ["car", "sun", "dog", "star"], first: ["drum", "cat", "sun"],
-        final: ["pig", "drum", "sun"], blend: ["sun", "star", "pan", "s u n"], word: ["cat", "cup", "hat"] } },
+        naming: ["d", "b", "p"], sound: ["d", "b", "t"], rhyme: ["log", "leaf", "pig", "dog"], first: ["dish", "pan", "hat"],
+        final: ["bag", "ball", "sun"], blend: ["hen", "hat", "pen", "h e n"], word: ["hat", "hen", "cat"] } },
     { t: "Pig waits at the barn.", key: "pig", practice: true, think: "pig", act: ["hero:wiggle"], q: {
-        naming: ["p", "q", "b"], sound: ["p", "b", "t"], rhyme: ["cat", "heart", "sun", "hat"], first: ["pan", "dog", "hat"],
-        final: ["dog", "pan", "hat"], blend: ["cat", "cup", "hat", "k a t"], word: ["sun", "star", "pan"] } },
-    { t: "The sun is up. Let's go!", key: "sun", practice: true, act: ["sun:spin", "sun:pulse", "hero:hop"], q: {
-        naming: ["s", "z", "a"], sound: ["s", "z", "f"], rhyme: ["can", "pig", "map", "pan"], first: ["star", "cat", "map"],
-        final: ["pan", "star", "cat"], blend: ["hat", "heart", "cat", "h a t"], word: ["pig", "pan", "dog"] } },
+        naming: ["p", "q", "b"], sound: ["p", "b", "d"], rhyme: ["wig", "wall", "pan", "pig"], first: ["pen", "bell", "cat"],
+        final: ["flag", "fish", "cup"], blend: ["sun", "sock", "pan", "s u n"], word: ["map", "moon", "cap"] } },
+    { t: "Pip has his wagon. Let's go!", key: "wagon", practice: true, act: ["wagon:wiggle", "wagon:wiggle", "hero:hop"], q: {
+        naming: ["w", "m", "v"], sound: ["w", "y", "r"], rhyme: ["spoon", "sun", "star", "moon"], first: ["wig", "map", "van"],
+        final: ["sun", "wall", "bag"], blend: ["bag", "bell", "flag", "b a g"], word: ["bell", "ball", "bag"] } },
     { t: "A cat sat on the path.", key: "cat", enter: "walk", act: ["thing:sit", "thing:sound", "hero:hop"], q: {
-        naming: ["c", "e", "o"], sound: ["c", "g", "t"], rhyme: ["hat", "cup", "map", "cat"], first: ["cup", "tent", "map"],
-        final: ["tent", "cup", "dog"], blend: ["dog", "drum", "pig", "d o g"], word: ["sun", "star", "pan"] } },
+        naming: ["c", "e", "o"], sound: ["c", "g", "t"], rhyme: ["hat", "cup", "map", "cat"], first: ["can", "hen", "pig"],
+        final: ["pot", "pan", "cup"], blend: ["dog", "dish", "log", "d o g"], word: ["sun", "sock", "pan"] } },
     { t: "The cat can tap the map.", key: "map", act: ["cat:goto:thing", "cat:tap:thing", "cat:tap:thing", "cat:back"], q: {
-        naming: ["m", "n", "w"], sound: ["m", "n", "s"], rhyme: ["cap", "moon", "pan", "map"], first: ["moon", "pig", "hat"],
-        final: ["cup", "moon", "hat"], blend: ["hat", "heart", "cat", "h a t"], word: ["pig", "pan", "dog"] } },
+        naming: ["m", "n", "w"], sound: ["m", "n", "s"], rhyme: ["cap", "moon", "pan", "map"], first: ["moon", "pan", "cat"],
+        final: ["cap", "can", "moon"], blend: ["pen", "pan", "pig", "p e n"], word: ["pig", "pen", "wig"] } },
     { t: "They find a small ball.", key: "ball", enter: "roll", act: ["thing:hop", "thing:hop", "hero:hop"], q: {
-        naming: ["b", "d", "p"], sound: ["b", "p", "d"], rhyme: ["wall", "bell", "box", "ball"], first: ["box", "dog", "hat"],
-        final: ["bell", "box", "sun"], blend: ["sun", "star", "pan", "s u n"], word: ["cat", "cup", "hat"] } },
+        naming: ["b", "d", "p"], sound: ["b", "p", "d"], rhyme: ["wall", "bag", "bell", "ball"], first: ["bell", "dog", "wall"],
+        final: ["bell", "bag", "sun"], blend: ["jet", "jam", "hat", "j e t"], word: ["can", "cat", "pan"] } },
     { t: "Pip fills a cup up.", key: "cup", act: ["hero:goto:thing", "thing:pulse", "thing:stars", "hero:back"], q: {
-        naming: ["u", "n", "v"], sound: ["u", "o", "a"], rhyme: ["spoon", "map", "sun", "moon"], first: ["cat", "pan", "sun"],
-        final: ["map", "cat", "sun"], blend: ["pig", "pan", "dog", "p i g"], word: ["jam", "jet", "drum"] } },
+        naming: ["u", "n", "v"], sound: ["u", "o", "a"], rhyme: ["dish", "fox", "flag", "fish"], first: ["car", "pan", "sun"],
+        final: ["map", "moon", "cat"], blend: ["fish", "fox", "dish", "f i sh"], word: ["dog", "dish", "log"] } },
     { t: "Pip has a hat. Thanks, cat!", key: "hat", enter: "drop", act: ["cat:hop", "cat:sound", "thing:wiggle", "hero:hop"], q: {
-        naming: ["h", "n", "k"], sound: ["h", "w", "f"], rhyme: ["cat", "heart", "jam", "hat"], first: ["heart", "tent", "pig"],
-        final: ["jet", "heart", "pig"], blend: ["map", "moon", "cup", "m a p"], word: ["bell", "ball", "box"] } },
+        naming: ["h", "n", "k"], sound: ["h", "w", "f"], rhyme: ["cat", "hen", "can", "hat"], first: ["hen", "cat", "pan"],
+        final: ["jet", "jam", "hen"], blend: ["log", "leaf", "dog", "l o g"], word: ["fox", "flag", "box"] } },
     { t: "They can take a pan.", key: "pan", act: ["hero:goto:thing", "thing:wiggle", "hero:back", "cat:hop"], q: {
-        naming: ["n", "h", "m"], sound: ["n", "m", "d"], rhyme: ["can", "pig", "sun", "pan"], first: ["pig", "hat", "ball"],
-        final: ["sun", "pig", "ball"], blend: ["jam", "jet", "drum", "j a m"], word: ["cup", "cat", "map"] } },
+        naming: ["n", "h", "m"], sound: ["n", "m", "d"], rhyme: ["van", "pen", "pig", "pan"], first: ["pot", "cat", "bag"],
+        final: ["moon", "map", "pig"], blend: ["sock", "sun", "rock", "s o k"], word: ["rock", "ring", "sock"] } },
     { t: "Ham and jam for Pig!", key: "jam", enter: "drop", act: ["thing:spin", "thing:stars", "hero:hop"], q: {
-        naming: ["j", "i", "g"], sound: ["j", "z", "d"], rhyme: ["pan", "cup", "hat", "can"], first: ["jet", "map", "dog"],
-        final: ["drum", "jet", "cat"], blend: ["bell", "ball", "box", "b e l"], word: ["hat", "heart", "cat"] } },
+        naming: ["j", "i", "g"], sound: ["j", "z", "d"], rhyme: ["rock", "ring", "sun", "sock"], first: ["jet", "hat", "dog"],
+        final: ["drum", "dog", "jet"], blend: ["wig", "wall", "pig", "w i g"], word: ["van", "yak", "pan"] } },
     { t: "Not far now! A star!", key: "star", enter: "drop", act: ["thing:spin", "thing:stars", "hero:hop", "cat:hop"], q: {
-        naming: ["s", "z", "c"], sound: ["s", "z", "f"], rhyme: ["car", "sun", "jet", "star"], first: ["sun", "rock", "hat"],
-        final: ["car", "sun", "pig"], blend: ["cup", "cat", "map", "k u p"], word: ["dog", "drum", "pig"] } },
+        naming: ["s", "z", "c"], sound: ["s", "z", "f"], rhyme: ["car", "cat", "sun", "star"], first: ["sock", "tent", "cat"],
+        final: ["car", "cat", "sun"], blend: ["cup", "cat", "cap", "k u p"], word: ["hen", "hat", "pen"] } },
     { t: "Happy birthday, Pig!", act: ["friend:hop", "hero:spin", "cat:hop", "friend:stars"] }
   ]},
   { id: "beach", title: "Mo goes to the beach", about: "Mo the cat packs her wagon for Crab\u2019s beach party.",
@@ -102,41 +105,41 @@ AAC.BOOKS = [
     { t: "The beach is far away.", show: 4, act: ["hero:wiggle"] },
     { t: "Let's help Mo pack for the beach!", show: 4, act: ["hero:spin", "hero:sound"] },
     { t: "Mo is a happy cat.", key: "cat", practice: true, act: ["hero:spin", "hero:hop"], q: {
-        naming: ["c", "e", "o"], sound: ["c", "g", "t"], rhyme: ["hat", "cup", "map", "cat"], first: ["cup", "sun", "map"],
-        final: ["hat", "cup", "dog"], blend: ["dog", "dish", "sock", "d o g"], word: ["sun", "sock", "pan"] } },
+        naming: ["c", "e", "o"], sound: ["c", "g", "t"], rhyme: ["hat", "hen", "cup", "cat"], first: ["cup", "pan", "sun"],
+        final: ["pot", "pig", "can"], blend: ["dog", "dish", "log", "d o g"], word: ["sun", "sock", "pan"] } },
     { t: "Crab waits at the beach.", key: "crab", practice: true, think: "crab", act: ["hero:wiggle"], q: {
-        naming: ["b", "d", "p"], sound: ["b", "p", "d"], rhyme: ["can", "pig", "sun", "pan"], first: ["cup", "dog", "sun"],
-        final: ["pan", "star", "cat", "sun"], blend: ["hat", "heart", "map", "h a t"], word: ["pig", "pan", "wig"] } },
+        naming: ["b", "d", "p"], sound: ["b", "p", "d"], rhyme: ["log", "leaf", "pig", "dog"], first: ["can", "hat", "pig"],
+        final: ["pig", "pan", "cat", "dog"], blend: ["sun", "sock", "pan", "s u n"], word: ["pig", "pen", "wig"] } },
     { t: "The sun is up. Let's go!", key: "sun", practice: true, act: ["sun:spin", "sun:pulse", "hero:hop"], q: {
-        naming: ["s", "z", "a"], sound: ["s", "z", "f"], rhyme: ["cat", "heart", "jam", "hat"], first: ["star", "cat", "map"],
-        final: ["can", "star", "dog"], blend: ["pig", "pan", "pen", "p i g"], word: ["map", "moon", "cap"] } },
+        naming: ["s", "z", "a"], sound: ["s", "f", "m"], rhyme: ["spoon", "sock", "star", "moon"], first: ["sock", "map", "hat"],
+        final: ["moon", "map", "bag"], blend: ["hat", "hen", "cat", "h a t"], word: ["map", "moon", "cap"] } },
     { t: "Mo packs a tent.", key: "tent", act: ["hero:goto:thing", "thing:wiggle", "hero:back"], q: {
-        naming: ["t", "f", "l"], sound: ["t", "d", "p"], rhyme: ["car", "sun", "jet", "star"], first: ["tree", "cat", "map"],
-        final: ["hat", "tree", "sun"], blend: ["dog", "dish", "log", "d o g"], word: ["cat", "cup", "hat"] } },
+        naming: ["t", "f", "l"], sound: ["t", "d", "p"], rhyme: ["car", "cat", "sun", "star"], first: ["tree", "dog", "pan"],
+        final: ["jet", "jam", "pan"], blend: ["pig", "pen", "wig", "p i g"], word: ["cat", "cup", "hat"] } },
     { t: "A fish swims by.", key: "fish", enter: "walk", act: ["thing:hop", "thing:hop", "thing:sound"], q: {
-        naming: ["f", "t", "k"], sound: ["f", "v", "s"], rhyme: ["dish", "fox", "flag", "fish"], first: ["fox", "dog", "hat"],
-        final: ["dish", "fox", "sun"], blend: ["map", "moon", "cap", "m a p"], word: ["sock", "sun", "dog"] } },
+        naming: ["f", "t", "k"], sound: ["f", "v", "s"], rhyme: ["dish", "fox", "flag", "fish"], first: ["fox", "hat", "dog"],
+        final: ["dish", "dog", "fox"], blend: ["map", "moon", "cap", "m a p"], word: ["sock", "sun", "rock"] } },
     { t: "A hen hops in.", key: "hen", enter: "walk", act: ["thing:hop", "thing:sound", "hero:hop"], q: {
-        naming: ["e", "c", "a"], sound: ["e", "i", "a"], rhyme: ["pen", "hat", "pan", "hen"], first: ["heart", "pan", "dog"],
-        final: ["sun", "hat", "pig"], blend: ["pig", "pan", "wig", "p i g"], word: ["fox", "flag", "sock"] } },
+        naming: ["e", "c", "a"], sound: ["e", "i", "a"], rhyme: ["pen", "pan", "hat", "hen"], first: ["heart", "pan", "dog"],
+        final: ["pan", "pig", "hat"], blend: ["cup", "cat", "cap", "k u p"], word: ["fox", "flag", "box"] } },
     { t: "Mo grabs her bag.", key: "bag", enter: "drop", act: ["hero:goto:thing", "thing:pulse", "hero:back"], q: {
         naming: ["a", "o", "e"], sound: ["a", "e", "u"], rhyme: ["flag", "ball", "dog", "bag"], first: ["ball", "dog", "cup"],
-        final: ["dog", "ball", "sun"], blend: ["cup", "cat", "cap", "k u p"], word: ["pen", "pan", "pig"] } },
+        final: ["log", "leaf", "bell"], blend: ["jet", "jam", "hat", "j e t"], word: ["pen", "pan", "pig"] } },
     { t: "Mo hops on a rock.", key: "rock", act: ["hero:goto:thing", "hero:hop", "hero:hop", "hero:back"], q: {
-        naming: ["r", "n", "v"], sound: ["r", "l", "w"], rhyme: ["sock", "ring", "sun", "rock"], first: ["ring", "cat", "sun"],
-        final: ["sock", "ring", "pan"], blend: ["sun", "sock", "pan", "s u n"], word: ["jam", "jet", "map"] } },
+        naming: ["r", "n", "v"], sound: ["r", "l", "w"], rhyme: ["sock", "ring", "sun", "rock"], first: ["ring", "sun", "cat"],
+        final: ["sock", "sun", "ring"], blend: ["bell", "ball", "bag", "b e l"], word: ["hen", "hat", "pen"] } },
     { t: "A kite for the wind!", key: "kite", enter: "drop", act: ["thing:spin", "hen:hop", "hero:hop"], q: {
-        naming: ["k", "x", "h"], sound: ["k", "g", "t"], rhyme: ["spoon", "map", "sun", "moon"], first: ["cup", "tree", "moon"],
-        final: ["hat", "cup", "sun"], blend: ["hat", "heart", "cat", "h a t"], word: ["pot", "pan", "dog"] } },
+        naming: ["k", "x", "h"], sound: ["k", "g", "t"], rhyme: ["cap", "moon", "pan", "map"], first: ["car", "hat", "dog"],
+        final: ["hat", "hen", "cup"], blend: ["pan", "pen", "pig", "p a n"], word: ["bag", "bell", "flag"] } },
     { t: "Mo taps a drum.", key: "drum", act: ["hero:goto:thing", "hero:tap:thing", "hero:tap:thing", "hero:back"], q: {
-        naming: ["d", "b", "q"], sound: ["d", "t", "g"], rhyme: ["cap", "moon", "pan", "map"], first: ["dog", "map", "sun"],
-        final: ["jam", "dog", "sun"], blend: ["fox", "flag", "sock", "f o ks"], word: ["van", "can", "wig"] } },
+        naming: ["d", "b", "q"], sound: ["d", "t", "g"], rhyme: ["wig", "wall", "pan", "pig"], first: ["dog", "map", "sun"],
+        final: ["jam", "dog", "sun"], blend: ["fox", "flag", "sock", "f o ks"], word: ["dish", "dog", "fish"] } },
     { t: "Mo rings a bell.", key: "bell", enter: "drop", act: ["hero:goto:thing", "thing:wiggle", "thing:wiggle", "hero:back"], q: {
-        naming: ["l", "i", "t"], sound: ["l", "r", "w"], rhyme: ["wall", "box", "bag", "ball"], first: ["ball", "leaf", "dog"],
-        final: ["wall", "cat", "sun"], blend: ["pen", "pan", "pig", "p e n"], word: ["log", "leaf", "dog"] } },
+        naming: ["l", "i", "t"], sound: ["l", "r", "w"], rhyme: ["wall", "bag", "box", "ball"], first: ["barn", "leaf", "dog"],
+        final: ["wall", "cat", "sun"], blend: ["log", "leaf", "dog", "l o g"], word: ["van", "can", "wig"] } },
     { t: "A box of snacks!", key: "box", enter: "roll", act: ["thing:hop", "hen:hop", "hero:hop"], q: {
-        naming: ["x", "k", "z"], sound: ["x", "s", "z"], rhyme: ["fox", "ball", "sock", "box"], first: ["ball", "sock", "fox"],
-        final: ["fox", "ball", "sun"], blend: ["jet", "jam", "hat", "j e t"], word: ["wig", "wall", "pig"] } },
+        naming: ["x", "k", "z"], sound: ["x", "t", "z"], rhyme: ["fox", "ball", "sock", "box"], first: ["bag", "sock", "fox"],
+        final: ["fox", "ball", "sun"], blend: ["van", "yak", "pan", "v a n"], word: ["log", "leaf", "dog"] } },
     { t: "Beach party time!", act: ["friend:hop", "hero:spin", "hen:hop", "friend:stars"] }
   ]},
   { id: "castle", title: "Dot and the queen", about: "Dot the pig brings gifts to the queen\u2019s castle.",
@@ -151,21 +154,21 @@ AAC.BOOKS = [
     { t: "Dot has a wagon for gifts.", show: 3, act: ["wagon:wiggle", "hero:hop"] },
     { t: "The castle is far away.", show: 4, act: ["hero:wiggle"] },
     { t: "Let's help Dot get to the castle!", show: 4, act: ["hero:spin", "hero:sound"] },
-    { t: "Dot is a happy pig.", key: "pig", practice: true, act: ["hero:spin", "hero:hop"], q: {
-        naming: ["p", "q", "b"], sound: ["p", "b", "t"], rhyme: ["wig", "pan", "dog", "pig"], first: ["pan", "dog", "hat"],
-        final: ["dog", "pan", "hat"], blend: ["sun", "sock", "pan", "s u n"], word: ["cat", "cup", "hat"] } },
+    { t: "The sun is up.", key: "sun", practice: true, act: ["sun:spin", "sun:pulse", "hero:hop"], q: {
+        naming: ["s", "z", "a"], sound: ["s", "f", "m"], rhyme: ["hat", "hen", "cup", "cat"], first: ["sock", "map", "hat"],
+        final: ["pan", "pig", "hat"], blend: ["cat", "cup", "hat", "k a t"], word: ["dog", "dish", "log"] } },
     { t: "The queen waits at the castle.", key: "queen", practice: true, think: "queen", act: ["hero:wiggle"], q: {
-        naming: ["n", "h", "m"], sound: ["n", "m", "d"], rhyme: ["hat", "cup", "map", "cat"], first: ["drum", "cat", "sun", "dog"],
-        final: ["sun", "cat", "map"], blend: ["hat", "heart", "cat", "h a t"], word: ["dog", "dish", "sock"] } },
-    { t: "The sun is up. Let's go!", key: "sun", practice: true, act: ["sun:spin", "sun:pulse", "hero:hop"], q: {
-        naming: ["s", "z", "a"], sound: ["s", "z", "f"], rhyme: ["can", "map", "cup", "pan"], first: ["star", "cat", "map"],
-        final: ["pan", "star", "cat"], blend: ["dog", "dish", "sock", "d o g"], word: ["map", "moon", "cap"] } },
+        naming: ["n", "h", "m"], sound: ["n", "m", "d"], rhyme: ["car", "cat", "sun", "star"], first: ["drum", "cat", "sun", "dog"],
+        final: ["moon", "map", "bag"], blend: ["dog", "dish", "log", "d o g"], word: ["cat", "cup", "hat"] } },
+    { t: "Dot sees a tree. Let's go!", key: "tree", practice: true, act: ["tree:wiggle", "tree:wiggle", "hero:hop"], q: {
+        naming: ["t", "f", "l"], sound: ["t", "d", "p"], rhyme: ["dish", "fox", "flag", "fish"], first: ["tent", "dog", "pan"],
+        final: ["hat", "hen", "cup", "cat"], blend: ["pig", "pen", "wig", "p i g"], word: ["map", "moon", "cap"] } },
     { t: "A van zips by.", key: "van", enter: "roll", act: ["thing:hop", "thing:sound", "hero:hop"], q: {
-        naming: ["v", "w", "y"], sound: ["v", "f", "z"], rhyme: ["can", "wall", "cat", "van"], first: ["fox", "dog", "hat", "fish"],
-        final: ["sun", "wall", "cat"], blend: ["cat", "cup", "hat", "k a t"], word: ["hen", "hat", "pen"] } },
+        naming: ["v", "w", "y"], sound: ["v", "f", "z"], rhyme: ["pan", "pen", "pig", "van"], first: ["fox", "dog", "hat", "fish"],
+        final: ["hen", "hat", "pig"], blend: ["sun", "sock", "pan", "s u n"], word: ["hen", "hat", "pen"] } },
     { t: "A yak wants to come.", key: "yak", enter: "walk", act: ["thing:hop", "thing:sound", "hero:hop"], q: {
-        naming: ["y", "v", "g"], sound: ["y", "w", "l"], rhyme: ["dish", "fox", "flag", "fish"], first: ["yarn", "cat", "sun"],
-        final: ["sock", "yarn", "sun"], blend: ["sun", "sock", "pan", "s u n"], word: ["box", "bell", "fox"] } },
+        naming: ["y", "v", "g"], sound: ["y", "w", "l"], rhyme: ["sock", "ring", "sun", "rock"], first: ["yarn", "cat", "sun"],
+        final: ["sock", "sun", "yarn"], blend: ["hat", "hen", "cat", "h a t"], word: ["box", "bell", "fox"] } },
     { t: "A zebra jumps in too.", key: "zebra", enter: "walk", act: ["thing:hop", "thing:hop", "yak:hop"], q: {
         naming: ["z", "s", "x"], sound: ["z", "s", "j"], rhyme: ["pen", "hat", "pan", "hen"], first: ["map", "pan", "hat", "moon"],
         final: ["ball", "bag", "sun", "bell"], blend: ["bag", "bell", "flag", "b a g"], word: ["fish", "fox", "dish"] } },
@@ -173,20 +176,20 @@ AAC.BOOKS = [
         naming: ["w", "v", "m"], sound: ["w", "y", "r"], rhyme: ["pig", "wall", "bag", "wig"], first: ["wall", "pan", "dog"],
         final: ["dog", "wall", "sun"], blend: ["hen", "hat", "pen", "h e n"], word: ["cup", "cat", "cap"] } },
     { t: "A pot of soup is hot.", key: "pot", act: ["thing:wiggle", "hero:goto:thing", "thing:stars", "hero:back"], q: {
-        naming: ["p", "q", "b"], sound: ["p", "b", "t"], rhyme: ["sock", "sun", "cat", "rock"], first: ["pen", "cat", "sun"],
-        final: ["cat", "pen", "sun"], blend: ["map", "moon", "cap", "m a p"], word: ["sock", "sun", "dog"] } },
+        naming: ["p", "q", "b"], sound: ["p", "b", "t"], rhyme: ["spoon", "sock", "star", "moon"], first: ["pen", "cat", "sun"],
+        final: ["jet", "jam", "pen"], blend: ["map", "moon", "cap", "m a p"], word: ["sock", "sun", "rock"] } },
     { t: "They hop over a log.", key: "log", enter: "roll", act: ["hero:goto:thing", "hero:hop", "hero:hop", "hero:back"], q: {
         naming: ["o", "a", "c"], sound: ["o", "u", "a"], rhyme: ["dog", "leaf", "bag", "log"], first: ["leaf", "dog", "sun"],
-        final: ["bag", "leaf", "sun"], blend: ["fox", "flag", "sock", "f o ks"], word: ["jam", "jet", "map"] } },
+        final: ["bag", "leaf", "sun"], blend: ["fox", "flag", "sock", "f o ks"], word: ["jam", "jet", "pan"] } },
     { t: "Dot gets a gift.", key: "gift", enter: "drop", act: ["thing:pulse", "thing:stars", "hero:hop"], q: {
-        naming: ["g", "q", "y"], sound: ["g", "k", "d"], rhyme: ["fox", "ball", "sock", "box"], first: ["tree", "cat", "map", "tent"],
-        final: ["hat", "dog", "sun"], blend: ["dish", "dog", "fish", "d i sh"], word: ["bell", "ball", "wall"] } },
+        naming: ["g", "q", "y"], sound: ["g", "k", "d"], rhyme: ["fox", "ball", "sock", "box"], first: ["hen", "cat", "pan", "hat"],
+        final: ["kite", "cup", "dog"], blend: ["dish", "dog", "fish", "d i sh"], word: ["bell", "ball", "wall"] } },
     { t: "A ring for the queen!", key: "ring", enter: "drop", act: ["thing:spin", "thing:stars", "hero:hop"], q: {
         naming: ["i", "l", "j"], sound: ["i", "e", "a"], rhyme: ["flag", "ball", "dog", "bag"], first: ["rock", "sun", "cat"],
         final: ["jam", "dog", "sun", "drum"], blend: ["jet", "jam", "hat", "j e t"], word: ["can", "cat", "pan"] } },
     { t: "Look! It is the queen!", key: "queen", enter: "walk", act: ["thing:hop", "hero:hop", "yak:hop", "zebra:hop"], q: {
-        naming: ["q", "p", "g"], sound: ["q", "k", "g"], rhyme: ["car", "sun", "jet", "star"], first: ["jet", "map", "dog", "jam"],
-        final: ["sun", "cat", "dog"], blend: ["cup", "cat", "cap", "k u p"], word: ["dog", "dish", "sock"] } },
+        naming: ["q", "p", "g"], sound: ["q", "b", "g"], rhyme: ["wall", "bag", "box", "ball"], first: ["jet", "map", "dog", "jam"],
+        final: ["can", "cat", "cup"], blend: ["cup", "cat", "cap", "k u p"], word: ["pig", "pen", "wig"] } },
     { t: "Hooray for the queen!", act: ["friend:hop", "hero:spin", "yak:hop", "zebra:hop", "friend:stars"] }
   ]}
 ];
