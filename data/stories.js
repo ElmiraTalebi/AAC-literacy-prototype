@@ -36,6 +36,7 @@ AAC.PICS = {
   box:  '<path d="M14 40l36-14 36 14v38L50 92 14 78z" fill="#d9a866"/><path d="M14 40l36 14 36-14" fill="none" stroke="#a9773a" stroke-width="3"/><path d="M50 54v38" stroke="#a9773a" stroke-width="3"/><path d="M32 33l36 14" stroke="#f3dfb5" stroke-width="6"/>',
   kite: '<path d="M50 6l30 34-30 44-30-44z" fill="#d9483b"/><path d="M50 6v78M20 40h60" stroke="#fdfbf3" stroke-width="3"/><path d="M50 84q-10 6 0 10" fill="none" stroke="#2f7fb8" stroke-width="3" stroke-linecap="round"/><path d="M44 90l12 4M46 96l10-6" stroke="#f2b632" stroke-width="3" stroke-linecap="round"/>',
   star: '<path d="M50 8l12 27 30 3-22 20 7 30-27-16-27 16 7-30L8 38l30-3z" fill="#f7c331" stroke="#e8a51c" stroke-width="3" stroke-linejoin="round"/>',
+  basket: '<path d="M14 44h72l-9 44q-1 6-8 6H31q-7 0-8-6z" fill="#c98f4f"/><path d="M20 58h60M23 72h54" stroke="#a9773a" stroke-width="4"/><path d="M36 46v46M50 46v48M64 46v46" stroke="#a9773a" stroke-width="3"/><rect x="8" y="38" width="84" height="12" rx="6" fill="#b27a3c"/>',
   splat:'<path d="M50 12q10 12 22 6t8 12q14 2 8 14t4 20q-12 4-14 16t-18 4q-10 12-20 2t-20-8q4-12-6-20t6-18q-2-14 10-14t20-14z" fill="#9a4f93"/><circle cx="42" cy="40" r="5" fill="#b872b1"/>'
 };
 
@@ -54,7 +55,7 @@ AAC.BODY = {
    keeps its place through the story, and a picture that was not there a moment ago (not in "before") hops in.
    Without a stage, the pictures stand in a row. Each picture can be touched.
    Every picture is wrapped twice: the outer group (.tp) hops in and reacts to touch; the inner one (.idle) moves gently all the time. */
-AAC.scene = function (page, stage, before) {
+AAC.scene = function (page, stage, before, apples) {
   const bg = page.bg || "farm";
   const ext = { park: ["#cfe8fb", "#8fcb72", 84], farm: ["#cfe8fb", "#c9dd9a", 78], pond: ["#cfe8fb", "#9fd486", 66], beach: ["#cfe8fb", "#f5e0a8", 74], kitchen: ["#fdebc8", "#c98f5a", 88] }[bg];
   let s = (ext ? '<rect x="-300" width="800" height="120" fill="' + ext[0] + '"/><rect x="-300" y="' + ext[2] + '" width="800" height="' + (120 - ext[2]) + '" fill="' + ext[1] + '"/>' : "") + (AAC.BGS[bg] || "");   // sky and ground carry on past the edges
@@ -73,5 +74,13 @@ AAC.scene = function (page, stage, before) {
     s += '<g transform="translate(' + x.toFixed(1) + " " + y + ") scale(" + (size / 100) + ')"><g class="tp' + (fresh ? " enter" : "") + '" data-pic="' + n + '"><g class="idle i' + (k % 3) + '">'
       + (stage && AAC.BODY[n] ? AAC.BODY[n] : "") + (AAC.PICS[n] || "") + "</g></g></g>";
   });
+  /* The reward is part of the story: Pip's basket stands in the scene and gets one more apple for every answer. */
+  if (stage && stage.basket && apples != null) {
+    const b = stage.basket, spots = [[30, 34], [52, 30], [72, 35], [40, 18], [62, 16], [24, 20], [78, 20], [51, 4], [34, 2], [68, 1], [20, 6], [82, 6]];
+    let a = "";
+    for (let k = 0; k < Math.min(apples, spots.length); k++)
+      a += '<g class="bapple' + (k === apples - 1 ? " newest" : "") + '" transform="translate(' + (spots[k][0] - 13) + " " + (spots[k][1] - 10) + ') scale(.26)">' + AAC.PICS.apple + "</g>";
+    s += '<g transform="translate(' + b[0] + " " + b[1] + ") scale(" + (b[2] / 100) + ')"><g class="tp" data-pic="basket">' + a + AAC.PICS.basket + "</g></g>";
+  }
   return '<svg viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + s + "</svg>";
 };

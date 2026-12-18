@@ -2,6 +2,9 @@
    One story on one screen. It plays by itself, one sentence after another, and the picture changes as it goes:
    there are no pages to turn. After a sentence, a question pops up. The teacher chooses which skills are asked.
 
+   The reward belongs to the story: Pip has a basket in the scene, and every answer (right or wrong) puts one more apple in it.
+   At the end the friends share the apples.
+
    stage     where each picture stands in the scene: [x, y, size] on a 200 x 120 picture. A picture keeps its place for the whole story.
    Each part of the story ("pages" below, one sentence each):
      t         the sentence (3 to 6 words)
@@ -21,7 +24,7 @@ window.AAC = window.AAC || {};
 
 AAC.BOOKS = [
   { id: "farm", title: "Pip at the farm", hero: "dog", bg: "farm",
-    stage: { barn: [84, 20, 62], tent: [86, 28, 60], sun: [164, 18, 28], dog: [8, 50, 44], hat: [14, 33, 32], cat: [54, 58, 38], pig: [148, 54, 42], ball: [42, 100, 16], map: [96, 96, 20], pan: [122, 98, 22], fish: [125, 82, 17] },
+    stage: { barn: [84, 20, 62], tent: [86, 28, 60], sun: [164, 18, 28], dog: [8, 50, 44], hat: [14, 33, 32], cat: [54, 58, 38], pig: [148, 54, 42], ball: [42, 100, 16], map: [96, 96, 20], pan: [122, 98, 22], fish: [125, 82, 17], basket: [188, 88, 26] },
     pages: [
     { t: "Pip is a dog.", pics: "dog", practice: true, q: {
         naming: ["g", "q", "y"], sound: ["g", "k", "d"], rhyme: ["dog", "sun", "hat", "fog"], first: ["dog", "sun", "hat", "d"],
@@ -57,7 +60,7 @@ AAC.BOOKS = [
     { t: "They sit by a tent.", pics: "tent sun dog hat cat pig", q: {
         naming: ["t", "f", "l"], sound: ["t", "d", "p"], rhyme: ["tent", "jam", "dog", "went"], first: ["tent", "cup", "fish", "t"],
         final: ["rock", "tent", "pig", "k"], blend: ["jam", "map", "cup", "j a m"], word: ["fish", "hat", "jam"] } },
-    { t: "What a fun day. The end.", pics: "tent sun dog hat cat pig ball" }
+    { t: "Apples for all! The end.", pics: "tent sun dog hat cat pig ball" }
   ]}
 ];
 

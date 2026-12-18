@@ -76,7 +76,7 @@
     }
 
     /* ----- the cover ----- */
-    const stageSvg = (pg, before) => { const d = h("div", { class: "scene", html: A.scene({ bg: book.bg, pics: pg.pics }, book.stage, before), role: "img", "aria-label": "Story picture" }); const svg = d.querySelector("svg"); svg.setAttribute("preserveAspectRatio", "xMidYMax meet"); svg.setAttribute("viewBox", "0 14 200 106"); return d; };
+    const stageSvg = (pg, before) => { const d = h("div", { class: "scene", html: A.scene({ bg: book.bg, pics: pg.pics }, book.stage, before, p.progress && !p.simple ? c.stickers : null), role: "img", "aria-label": "Story picture" }); const svg = d.querySelector("svg"); svg.setAttribute("preserveAspectRatio", "xMidYMax meet"); svg.setAttribute("viewBox", "0 14 200 106"); return d; };
     function cover() {
       speakOnce("cover", book.title);
       return h("div", { class: "book cover" }, stageSvg({ pics: book.hero }),
@@ -166,16 +166,22 @@
       const r = cell.getBoundingClientRect();
       burst(r.left + r.width / 2, r.top + r.height / 2, 14);
       if (p.animations) root.querySelectorAll(".scene .tp").forEach((g, k) => { g.classList.remove("boing", "enter", "spin", "wiggle"); void g.getBoundingClientRect(); g.style.animationDelay = (k * 0.07) + "s"; g.classList.add("boing"); });
-      const panel = root.querySelector(".askpanel");
-      if (panel) panel.append(h("div", { class: "cheer", role: "status" }, h("span", { class: "cheerstar", "aria-hidden": "true" }, "\u2605"), words));
-      const slot = root.querySelector(".slot.now");
+      /* the reward happens inside the story: Pip does a happy jump, and an apple flies into his basket */
+      const hero = root.querySelector('.scene [data-pic="' + book.hero + '"]');
+      if (hero && p.animations) { hero.classList.remove("boing"); void hero.getBoundingClientRect(); hero.style.animationDelay = "0s"; hero.classList.add("happy"); }
+      const slot = root.querySelector('.scene [data-pic="basket"]') || root.querySelector(".slot.now");
       if (!withSticker || !p.progress || !slot) return;
       const fly = h("span", { class: "flysticker", "aria-hidden": "true" }, A.pic(stickerName(Math.max(0, c.stickers - 1))));
       fly.style.left = (r.left + r.width / 2 - 45) + "px"; fly.style.top = (r.top + r.height / 2 - 45) + "px";
       document.body.append(fly);
       const s2 = slot.getBoundingClientRect();
-      setTimeout(() => { fly.style.transform = "translate(" + (s2.left + s2.width / 2 - (r.left + r.width / 2)) + "px, " + (s2.top + s2.height / 2 - (r.top + r.height / 2)) + "px) scale(.42) rotate(360deg)"; }, 500);
-      setTimeout(() => { fly.remove(); slot.classList.add("got", "justgot"); slot.replaceChildren(A.pic(stickerName(Math.max(0, c.stickers - 1)))); }, 1250);
+      setTimeout(() => { fly.style.transform = "translate(" + (s2.left + s2.width / 2 - (r.left + r.width / 2)) + "px, " + (s2.top + s2.height / 2 - (r.top + r.height / 2)) + "px) scale(.3) rotate(360deg)"; }, 500);
+      setTimeout(() => {
+        fly.remove(); burst(s2.left + s2.width / 2, s2.top + s2.height / 3, 8);
+        const scene = root.querySelector(".scene"), old = scene && scene.querySelector("svg");
+        if (old) { const fresh = stageSvg(book.pages[S.step(st).page] || {}, null).querySelector("svg"); old.replaceWith(fresh); }      // the basket now shows one more apple
+        const now = root.querySelector(".slot.now"); if (now) { now.classList.add("got", "justgot"); now.replaceChildren(A.pic(stickerName(0))); }
+      }, 1250);
     }
     function wire(step, item, row) {
       const method = c.format === "paper" ? "partner" : p.method;
@@ -375,15 +381,16 @@
         S.close(st, "completed");
         if (p.reward !== "none" && !p.simple) {
           if (p.sounds) A.audio.tune(A.SETTINGS.fanfare, "triangle", 0.15);
-          if (p.voice) later(() => A.audio.speak("You did it, " + st.name + "! The end."), 1300);
+          if (p.voice) later(() => A.audio.speak("Apples for all! You did it, " + st.name + "!"), 1300);
         }
       }
       const e = ui.ended, party = p.reward !== "none" && !p.simple;
       const confetti = party ? h("div", { class: "confetti", "aria-hidden": "true" }, Array.from({ length: 36 }, (_, i) => h("i", { style: { left: (i * 37 % 100) + "%", background: COLORS[i % COLORS.length], animationDelay: (i % 9) * 0.14 + "s" } }))) : null;
       const balloons = party ? h("div", { class: "balloons", "aria-hidden": "true" }, [8, 22, 78, 92].map((x, i) => h("i", { style: { left: x + "%", background: COLORS[(i + 1) % COLORS.length], animationDelay: i * 0.5 + "s" } }))) : null;
-      const friends = party ? h("div", { class: "friends", "aria-hidden": "true" }, ["cat", "dog", "pig"].map((n, i) => h("span", { class: "friend", style: { animationDelay: i * 0.15 + "s" } }, A.pic(n)))) : null;
+      /* the end of the story: the friends share the apples from Pip's basket */
+      const friends = party ? h("div", { class: "friends", "aria-hidden": "true" }, ["cat", "dog", "pig"].map((n, i) => h("span", { class: "friend", style: { animationDelay: i * 0.15 + "s" } }, A.pic(n), e.stickers ? h("span", { class: "munch", style: { animationDelay: (1 + i * 0.3) + "s" } }, A.pic("apple")) : null))) : null;
       return h("div", { class: "endcard" + (party ? " party" : "") }, confetti, balloons,
-        h("h2", { class: "alldone" }, party ? "You did it, " + st.name + "!" : "The end"),
+        h("h2", { class: "alldone" }, party ? "Apples for all!" : "The end"),
         friends,
         e.stickers && !p.simple ? h("div", { class: "stickbook", "aria-label": e.stickers + " stickers" }, Array.from({ length: e.stickers }, (_, i) => h("span", { class: "bigsticker", style: { animationDelay: (0.6 + i * 0.18) + "s" } }, A.pic(stickerName(i))))) : null,
         h("div", { class: "endteacher" },

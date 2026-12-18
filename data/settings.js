@@ -12,7 +12,7 @@ AAC.SETTINGS = {
   fanfare: [523, 659, 784, 1047, 784, 1047, 1319],   // the notes at the end of the story
   touchSounds: { dog: [[330, 262], "square"], cat: [[784, 988, 784], "sine"], pig: [[196, 175, 196], "sawtooth"], sun: [[880, 1175, 1568], "sine"], ball: [[440, 330, 440, 330], "triangle"], barn: [[262, 330], "triangle"], tent: [[392, 494], "triangle"], fish: [[988, 1319], "sine"], hat: [[523, 392], "triangle"] },
   praise: ["Great try!", "Thank you!"],   // said after every answer, right or wrong
-  stickers: ["star", "ball", "sun", "apple", "fish", "kite", "hat", "cup", "egg", "crab"],
+  stickers: ["apple"],        // what is collected for every answer. In this story: apples for Pip's basket
   dwellMs: 1000,              // default dwell time. Studies with adults rate about 250-1000 ms as usable; children may need longer
   scanMs: 1600,               // default time each choice stays highlighted in switch scanning
   rtFlag: null,               // OFF. Response times are recorded, but nothing is flagged until thresholds are agreed.
