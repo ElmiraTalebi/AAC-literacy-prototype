@@ -580,3 +580,21 @@ mark.hl { background: var(--sun); color: var(--ink); border-radius: .18em; paddi
 .signpost { display: flex; flex-direction: column; align-items: center; align-self: center; }
 .signpost .readword { background: #f3dfb5; border: 5px solid #a9773a; border-radius: 14px; box-shadow: 0 6px 0 #8a5a36; padding: .1em .55em .18em; }
 .signpost .post { width: 14px; height: 3.2vh; background: #8a5a36; border-radius: 0 0 4px 4px; }
+
+/* ----- three stories: how a thing comes into the picture, how one stays behind, the thought bubble, the story cards ----- */
+.scene .enter { transform-box: fill-box; transform-origin: 50% 100%; }
+.scene .enter.pop { animation: arrive .9s cubic-bezier(.3,1.5,.6,1) both; }
+.scene .enter.walk { animation: enterwalk 1s linear both; } @keyframes enterwalk { 0% { transform: translate(90px,0); } 17% { transform: translate(75px,-7px); } 33% { transform: translate(60px,0); } 50% { transform: translate(45px,-7px); } 67% { transform: translate(30px,0); } 83% { transform: translate(15px,-7px); } 100% { transform: none; } }
+.scene .enter.roll { transform-origin: 50% 50%; animation: enterroll 1s cubic-bezier(.2,.7,.3,1) both; } @keyframes enterroll { from { transform: translateX(90px) rotate(400deg); } }
+.scene .enter.drop { animation: enterdrop .95s cubic-bezier(.4,0,.6,1) both; } @keyframes enterdrop { 0% { transform: translateY(-90px); } 55% { transform: translateY(0) scale(1.08,.9); } 75% { transform: translateY(-9px); } 100% { transform: none; } }
+.scene .passby { animation: passby 1.25s cubic-bezier(.4,0,.6,1) both; } @keyframes passby { to { transform: translateX(-215px); } }
+.scene .think { animation: thinkin .6s cubic-bezier(.3,1.5,.6,1) .5s both; transform-box: fill-box; transform-origin: 0% 100%; } @keyframes thinkin { from { transform: scale(.2); opacity: 0; } }
+.scene .think .idle { animation: none; }
+.app.noanim .scene .enter, .app.noanim .scene .passby, .app.noanim .scene .think { animation: none; }
+.app.noanim .scene .passby { display: none; }
+.storycards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin-top: 12px; }
+.storycard { background: var(--card, #fff); border: 2px solid var(--line, #d9dfec); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.storycard .scene { flex: none; aspect-ratio: 200 / 92; border-radius: 12px; overflow: hidden; } .storycard .scene svg { width: 100%; height: 100%; display: block; }
+.storycard h3 { margin: 4px 0 0; font-size: 19px; }
+.storycard .letters { font-size: 15px; letter-spacing: .12em; color: var(--muted, #55607d); margin: 0; }
+.storycard .btn { margin-top: auto; }

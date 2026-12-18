@@ -41,7 +41,7 @@
   A.SKILLS = ["naming", "sound", "word", "rhyme", "first", "final", "blend"];
   const PICQ = { rhyme: 1, first: 1, final: 1, blend: 1, word: 1 };
   A.ITEMS = []; A.PRACTICE = [];
-  A.BOOKS.forEach(function (book) {
+  A.BOOKS.forEach(function (book, bi) {
     let n = 0, t = 0;
     book.pages.forEach(function (pg, pi) {
       if (!pg.q) return;
@@ -51,13 +51,13 @@
         const order = [null, null, null], rest = [q[1], q[2]];
         order[(pi + A.SKILLS.indexOf(task)) % 3] = q[0];                    // the place of the correct answer moves from page to page
         for (let x = 0; x < 3; x++) if (order[x] === null) order[x] = rest.shift();
-        const item = { id: task + (pg.practice ? "-t" : "-") + k, task: task, page: pi, n: k, book: book.id, target: q[0], similar: q[1], order: order, teach: !!pg.practice, key: pg.key || "" };
+        const item = { id: task + (bi ? "-" + book.id : "") + (pg.practice ? "-t" : "-") + k, task: task, page: pi, n: k, book: book.id, target: q[0], similar: q[1], order: order, teach: !!pg.practice, key: pg.key || "" };
         if (PICQ[task]) item.choiceType = "pic";
         if (task === "naming") item.say = A.LETTERNAME[q[0]];
         if (task === "sound") item.spoken = A.SOUNDSAY[q[0]] || q[0];
         if (task === "blend") item.spoken = q[3].split(" ").map(function (x) { return A.SOUNDSAY[x] || x; }).join(". ");
         if (task === "rhyme") { item.word = q[3]; item.tpic = q[3]; }
-        if (task === "first" || task === "final") item.tpic = pg.key;
+        if (task === "first" || task === "final") item.tpic = q[3] || pg.key;
         if (task === "blend") item.sounds = q[3].split(" ").map(function (x) { return "/" + x + "/"; }).join(" ");
         if (task === "word") item.text = q[0];
         (pg.practice ? A.PRACTICE : A.ITEMS).push(item);
@@ -66,7 +66,7 @@
   });
   A.itemsOf = task => A.ITEMS.filter(i => i.task === task);
   A.itemById = id => A.ITEMS.find(i => i.id === id) || A.PRACTICE.find(i => i.id === id);
-  A.itemFor = (task, page) => A.ITEMS.find(i => i.task === task && i.page === page) || A.PRACTICE.find(i => i.task === task && i.page === page);
+  A.itemFor = (task, page, book) => { book = book || A.BOOKS[0].id; const f = i => i.task === task && i.page === page && i.book === book; return A.ITEMS.find(f) || A.PRACTICE.find(f); };
   A.code = item => item.task + (item.teach ? " practice " : " ") + item.n;
   A.label = item => item.task === "naming" || item.task === "sound" || item.choiceType === "pic" ? item.target : item.target;
   const SOUND = { c: "k", q: "kw", x: "ks", a: "ă", e: "ĕ", i: "ĭ", o: "ŏ", u: "ŭ" };
@@ -170,11 +170,11 @@
     });
     return st;
   }
-  A.resetDemo = function () { A.store.clear(); A.db = { version: 1, seed: 4, lockOff: true, students: [seedSample()] }; A.save(); };
+  A.resetDemo = function () { A.store.clear(); A.db = { version: 1, seed: 5, lockOff: true, students: [seedSample()] }; A.save(); };
   A.db = A.store.load();
-  if (!A.db || !A.db.students) { A.db = { version: 1, seed: 4, students: [seedSample()] }; A.save(); }
-  if (A.db.seed !== 4) {      // refresh only the sample student when the rules change; real students are untouched
-    A.db.students = A.db.students.filter(s => !s.sample); A.db.students.unshift(seedSample()); A.db.seed = 4; A.save();
+  if (!A.db || !A.db.students) { A.db = { version: 1, seed: 5, students: [seedSample()] }; A.save(); }
+  if (A.db.seed !== 5) {      // refresh only the sample student when the rules change; real students are untouched
+    A.db.students = A.db.students.filter(s => !s.sample); A.db.students.unshift(seedSample()); A.db.seed = 5; A.save();
   }
   A.db.students.forEach(s => { if (s.sample && s.name === "Sam") s.name = "Elmira"; });   // the sample student was renamed
   if (!A.db.lockOff) { A.db.students.forEach(s => { s.profile.lock = false; }); A.db.lockOff = true; }   // the child lock is now off unless the teacher turns it on

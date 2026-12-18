@@ -12,18 +12,18 @@ Results are saved in that browser only (local storage). Nothing is sent anywhere
 
 ## How a sitting works
 
-There is **one story on one screen** (`data/books.js`). It plays by itself, one sentence after another, and the picture changes as it goes. There are no pages to turn.
+There are **three short stories** (`data/books.js`): *Pip and the birthday party*, *Mo goes to the beach*, *Dot and the queen*. Together they ask about all 26 letters (8 + 9 + 9), so a letter check is spread over several short sittings. Each story is one continuous scene on one screen. It plays by itself, one sentence after another, and **the characters act out each sentence**: the cat walks to the map and taps it, Mo hops on the rock, the bell wiggles. There are no pages to turn.
 
 | Group | Skills | Choices |
 |---|---|---|
 | Letters and words | Letter names, letter sounds, word reading | Letters (pictures for word reading) |
 | Sounds in words (phonological awareness) | Rhyming, first sounds, last sounds, blending sounds | Pictures only, so reading is not needed |
 
-1. The teacher ticks the skills to ask about: **one skill, or several mixed**. With several, they take turns from sentence to sentence. The default is letter names and letter sounds going back and forth: each letter is asked one way in its own sentence and the other way two sentences later ("Remember the cat?"). The skills can be changed during the story.
-2. The teacher sits next to the student and presses **Start the story**. The story begins without questions: it shows who Pip is, that it is Pig's birthday, the wagon, and the path with the presents, one thing at a time.
-3. The picture stays calm: Pip and his wagon, and **one thing ahead on the road**, the thing the sentence is about (a cat, a map, a ball). A question about that same thing pops up under the picture, with three choices. The thing itself comes down from the picture to sit next to the choices (the sun leaves the sky, the cat leaves the road) and goes back after the answer, so there is never a second copy of it. While a question is up, nothing in the picture moves.
+1. The teacher picks a story and ticks the skills to ask about: **one skill, or several mixed**. With several, they take turns from sentence to sentence. The default is letter names and letter sounds going back and forth: each letter is asked one way in its own sentence and the other way two sentences later ("Remember the cat?"). The skills can be changed during the story.
+2. The teacher sits next to the student and presses **Start the story**. The story begins without questions: it shows who the hero is, who the friend is, that there is a party, the wagon, and the road, one thing at a time.
+3. The picture stays calm: the hero and the wagon, and **one thing ahead on the road**, the thing the sentence is about (a cat, a map, a ball). A question about that same thing pops up under the picture, with three choices. The thing itself comes down from the picture to sit next to the choices (the sun leaves the sky, the cat leaves the road) and goes back after the answer, so there is never a second copy of it. While a question is up, nothing in the picture moves.
 4. The first 3 questions are **practice**: a hand shows the answer. The teacher then chooses: start the questions, practise again, or stop for today.
-5. Every answer, right or wrong, makes the road roll by: Pip reaches the thing and it goes into the wagon. A "Remember the ...?" answer ties a balloon to the wagon. Then the story goes on by itself. The party appears when Pip arrives.
+5. Every answer, right or wrong, makes the road roll by: the hero reaches the thing. It goes into the wagon, hops in as a friend, is put on (a hat, a wig), or stays behind (the van zooms away). A "Remember the ...?" answer ties a balloon to the wagon. Then the story goes on by itself. The party appears when the hero arrives.
 6. **Pause** holds the story at any moment (the student can still touch the pictures). **Stop** ends for today and keeps every answer.
 7. Other teacher controls: **With help**, **Unclear**, **No response** (shows the answer, saved as no response), **Skip**, **Fix** (the first answer is kept).
 8. Buttons work with one quick tap. An optional **child lock** (off by default) makes teacher buttons need a half-second hold.
@@ -34,7 +34,7 @@ These choices come from the 15 December meeting with Andrea Barton-Hulsey and Sl
 
 | To change | Edit |
 |---|---|
-| The story, and the question for each skill on each page | `data/books.js` (then run `node tools/check_books.js`) |
+| The stories, how the characters act out each sentence (`act`), and the question for each skill | `data/books.js` (then run `node tools/check_books.js`). To add a story, copy one and change it |
 | What the teacher is told to say, skill names, help text | `data/scripts.js` |
 | Backgrounds and pictures | `data/stories.js` |
 | Number of choices, how long a sentence stays up, praise words, stickers, hold time, dwell and scan times | `data/settings.js` |
@@ -56,10 +56,11 @@ Practice pages are never scored. Results are descriptive counts, not validated s
 
 | Feature | State |
 |---|---|
-| One continuous story with 8 scored questions and 3 practice questions, seven skills | Working. Content is a first draft |
+| Three stories (8, 9 and 9 scored sentences, 3 practice questions each), seven skills, all 26 letters | Working. Content is a first draft |
+| Characters act out each sentence (walk to a thing, tap it, hop, spin), and each thing comes into the picture its own way (walks, rolls, drops in) | Working. Off when Animations is off |
 | The story plays by itself; questions pop up under the picture | Working |
 | Engagement: characters that move all the time, a move and a sound for each picture when touched, words that light up as the sentence comes | Working |
-| The reward is the story moving on: Pip is walking to Pig's birthday party along a path of stones. Every answer (right or wrong) sends him a star and he walks one stone closer, picking up a friend and presents on the way. The party is the ending | Working. "Calm" on the Profile page, or Animations and Selection sound off, tones it down |
+| The reward is the story moving on: the hero is on the way to a friend's party. Every answer (right or wrong) sends the hero a star and the road rolls on to the next thing, picking up friends and presents on the way. The party is the ending | Working. "Calm" on the Profile page, or Animations and Selection sound off, tones it down |
 | Touch, switch scanning (Space or Enter), dwell, teacher-recorded answers | Working |
 | With help, unclear, no response, skip, fix, notes, pause with a reason | Working |
 | One skill or several mixed, changeable during the story; pause and stop at any moment | Working |

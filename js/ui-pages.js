@@ -114,21 +114,24 @@
     if (!st) { A.go("home"); return; }
     if (st.current) { st.current = null; A.save(); }      // nothing is ever locked: answers are saved one by one
     let format = "screen", fresh = false;
-    const book = A.BOOKS[0];
     function draw() {
-      const leftAll = picked.reduce((n, t) => n + S.left(st, t, fresh).length, 0);
       const toggle = t => { picked = picked.indexOf(t) >= 0 ? picked.filter(x => x !== t) : A.SKILLS.filter(x => x === t || picked.indexOf(x) >= 0); draw(); };
-      root.replaceChildren(page("Start the story", { tab: "menu", actions: [h("span", { class: "meta" }, "Use"), A.uiSeg([["screen", "Screen"], ["paper", "Printed book"]], format, v => { format = v; draw(); })] },
-        h("div", { class: "bookhero" },
-          h("div", { class: "scene", html: A.journey(book, 3, false) }),
-          h("div", { class: "bhtext" },
-            h("span", { class: "eyebrow" }, "The story"),
-            h("h2", null, book.title),
-            h("p", null, "Pip is on his way to Pig\u2019s birthday party. Every answer takes him one stone closer, and he picks up a friend and presents on the way. The story plays by itself; you can pause or stop at any moment."),
-            h("button", { class: "btn primary big", disabled: !picked.length || !leftAll,
+      root.replaceChildren(page("Choose a story", { tab: "menu", actions: [h("span", { class: "meta" }, "Use"), A.uiSeg([["screen", "Screen"], ["paper", "Printed book"]], format, v => { format = v; draw(); })] },
+        h("p", { class: "lede" }, "Three short stories. Together they ask about all 26 letters. In each one the hero is on the way to a party: every answer takes the hero one step closer, and the characters act out each sentence. A story plays by itself; you can pause or stop at any moment."),
+        h("div", { class: "storycards" }, A.BOOKS.map(book => {
+          const J = book.journey, all = picked.reduce((n, t) => n + A.itemsOf(t).filter(i => i.book === book.id).length, 0), left = picked.reduce((n, t) => n + S.left(st, t, fresh, book.id).length, 0);
+          const letters = book.pages.filter(x => x.q && !x.practice).map(x => x.q.naming[0]).join(" ");
+          return h("div", { class: "storycard" },
+            h("div", { class: "scene", "aria-hidden": "true", html: A.journey(book, 0, false, { level: 3 }) }),
+            h("h3", null, book.title),
+            h("p", { class: "meta" }, book.about),
+            h("p", { class: "letters" }, "Letters: " + letters),
+            h("p", { class: "meta" }, !picked.length ? "" : left === all ? "Not asked yet" : left ? (all - left) + " of " + all + " answered" : "All " + all + " answered"),
+            h("button", { class: "btn primary big", disabled: !picked.length || !left,
               onclick: () => { S.start(st, book.id, { skills: picked, format: format, fresh: fresh }); A.go("session"); } },
-              !picked.length ? "Tick at least one skill" : !leftAll ? "Everything ticked is answered" : "Start the story"),
-            h("p", { class: "meta" }, picked.indexOf("naming") >= 0 && picked.indexOf("sound") >= 0 ? "Letter names and letter sounds go back and forth: each letter is asked one way, and the other way two sentences later." + (picked.length > 2 ? " The other ticked skills take turns with them." : "") : picked.length > 1 ? picked.length + " skills ticked: they take turns from sentence to sentence." : "One skill for the whole story. Tick more to mix skills."))),
+              !picked.length ? "Tick at least one skill" : !left ? "Everything ticked is answered" : "Start this story"));
+        })),
+        h("p", { class: "meta" }, picked.indexOf("naming") >= 0 && picked.indexOf("sound") >= 0 ? "Letter names and letter sounds go back and forth: each letter is asked one way, and the other way two sentences later." + (picked.length > 2 ? " The other ticked skills take turns with them." : "") : picked.length > 1 ? picked.length + " skills ticked: they take turns from sentence to sentence." : picked.length ? "One skill for the whole story. Tick more to mix skills." : ""),
         (function () {
           const r = A.round(st);
           if (!Object.keys(r.results).length) return null;
@@ -151,7 +154,7 @@
                   h("div", { class: "pbar", role: "img", "aria-label": status }, h("span", { style: { width: (done / all * 100) + "%" } })),
                   h("span", { class: "meta" }, status)));
             }))))),
-        h("p", { class: "hint" }, "You can change the skills during the story, under More. The story starts with " + book.pages.filter(x => x.practice).length + " practice questions, where the answer is shown. The story and questions are first drafts: edit data/books.js.")));
+        h("p", { class: "hint" }, "You can change the skills during a story, under More. Every story starts with 3 practice questions, where the answer is shown. The stories and questions are first drafts: edit data/books.js.")));
     }
     draw();
   };
@@ -318,17 +321,18 @@
 
   /* ---------- Printed book (the paper twin): the teacher script with a record form, the answer strips, and the pages ---------- */
   A.views.print = function (root) {
-    const b = A.BOOKS[0];
+    let b = A.BOOKS[0];
     let skill = "naming", dark = false;
     function draw() {
       const T = A.TASKS[skill];
       const face = (item, ch) => item.choiceType === "pic" ? A.pic(ch) : h("span", { class: "letter" }, ch);
-      const rows = b.pages.map((pg, n) => ({ pg: pg, n: n, item: A.itemFor(skill, n) }));
+      const rows = b.pages.map((pg, n) => ({ pg: pg, n: n, item: A.itemFor(skill, n, b.id) }));
       const say = item => (/^"([^"]+)"/.exec(A.fill(T.script, item)) || ["", ""])[1];
       root.replaceChildren(page("Printed book", { tab: "print", actions: [h("button", { class: "btn primary", onclick: () => { try { window.print(); } catch (e) {} } }, "Print")] },
         h("div", { class: "noprint" },
           h("p", { class: "lede" }, "The same story on paper, for one skill: your script with a record form, the answer strips, and the pictures. Read each sentence together and lay down the strip when you ask. Afterwards, enter the answers with Printed book selected on Assess."),
           A.hosted ? h("p", { class: "samplenote" }, "Printing is blocked inside this shared link. Open the website version to print.") : null,
+          h("div", { class: "optrow" }, h("span", null, "Story"), A.uiSeg(A.BOOKS.map(x => [x.id, x.title]), b.id, v => { b = S.book(v); draw(); })),
           h("div", { class: "optrow" }, h("span", null, "Skill"), A.uiSeg(A.SKILLS.map(k => [k, A.TASKS[k].short]), skill, v => { skill = v; draw(); })),
           h("div", { class: "optrow" }, h("button", { class: "sw" + (dark ? " on" : ""), role: "switch", "aria-checked": dark ? "true" : "false", onclick: () => { dark = !dark; draw(); } }, h("span", { class: "knob" }), "High-contrast strips (dark background)"))),
         h("div", { class: "sheet key" },
@@ -352,7 +356,7 @@
         h("div", { class: "sheet pagesheet" },
           h("h2", { class: "sheeth" }, b.title + ": the pictures"),
           h("div", { class: "ppages" }, b.pages.map((pg, n) => h("div", { class: "ppage" },
-            h("div", { class: "scene", html: A.journey(b, Math.max(0, n - 2), false) }), h("p", { class: "ptext2" }, pg.t), h("span", { class: "pageno" }, n + 1)))))));
+            h("div", { class: "scene", html: A.journey(b, pg.q && !pg.practice ? b.pages.slice(0, n).filter(x => x.q && !x.practice).length : pg.q || pg.show != null ? 0 : b.journey.gifts.length, false, { level: pg.show == null ? 4 : pg.show, think: pg.think, thing: !!(pg.q && !pg.practice) }) }), h("p", { class: "ptext2" }, pg.t), h("span", { class: "pageno" }, n + 1)))))));
     }
     draw();
   };

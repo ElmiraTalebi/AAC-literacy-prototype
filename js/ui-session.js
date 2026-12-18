@@ -96,7 +96,7 @@
         const pos = posNow(), n = J.gifts.length;
         bar.append(h("div", { class: "stickrow", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": n, "aria-valuenow": pos, "aria-label": "Steps to the party" },
           Array.from({ length: n }, (_, i) => h("span", { class: "slot" + (i < pos ? " got" : i === pos ? " now" : "") }, i < pos ? A.pic(giftName(i)) : null)),
-          h("span", { class: "slot goal" + (pos >= n ? " got" : "") }, A.pic("pig"))));
+          h("span", { class: "slot goal" + (pos >= n ? " got" : "") }, A.pic(J.friend))));
       }
       return bar;
     }
@@ -106,13 +106,60 @@
     const J = book.journey;
     const hasQ = x => x.kind === "page" && x.phase === "test" && !x.last;
     const posNow = () => { const st2 = S.step(st); return c.steps.slice(0, c.i).filter(hasQ).length + (st2 && hasQ(st2) && ui.answeredAt === c.i ? 1 : 0); };
-    const giftName = i => (J.gifts[i] && J.gifts[i] !== "cat" ? J.gifts[i] : J.gifts[i] === "cat" ? "cat" : "star");
+    const giftName = i => J.gifts[i] || "star";
     /* how much of the picture the story has shown so far: the beginning builds it up bit by bit */
     const levelNow = () => { const st2 = S.step(st); if (!st2 || st2.kind === "cover") return 0; const pg = st2.kind === "page" ? book.pages[st2.page] : null; return pg && pg.show != null ? pg.show : 4; };
     const stageSvg = (walk, newBalloon) => { const st2 = S.step(st), lv = levelNow(), grew = ui.level != null && lv > ui.level && p.animations; ui.level = lv;
-      return h("div", { class: "scene", html: A.journey(book, posNow(), !!walk && p.animations, { level: lv, newLevel: grew ? lv : null, hide: ui.hideKey, balloons: c.extras, newBalloon: !!newBalloon, thing: !!(st2 && hasQ(st2) && ui.answeredAt !== c.i), newThing: !!(st2 && hasQ(st2) && ui.thingAt !== c.i && p.animations && !ui.asking) }), role: "img", "aria-label": "Story picture" }); };
+      const pg2 = st2 && st2.kind === "page" ? book.pages[st2.page] : null;
+      return h("div", { class: "scene", html: A.journey(book, posNow(), !!walk && p.animations, { level: lv, newLevel: grew ? lv : null, hide: ui.hideKey, balloons: c.extras, newBalloon: !!newBalloon, think: pg2 && pg2.think, enter: pg2 && pg2.enter, thing: !!(st2 && hasQ(st2) && ui.answeredAt !== c.i), newThing: !!(st2 && hasQ(st2) && ui.thingAt !== c.i && p.animations && !ui.asking) }), role: "img", "aria-label": "Story picture" }); };
     /* what the voice says when Pip picks something up, so the child hears what he is doing */
-    const told = thing => { const T = J.said || {}; return (T[thing] || T.any || "").replace("{thing}", thing); };
+    const told = thing => { const T = J.said || {}; return (T[thing] || T[(J.kinds || {})[thing] || "carry"] || T.carry || "").replace("{thing}", thing); };
+
+    /* THE CHARACTERS ACT OUT THE SENTENCE. page.act (data/books.js) is a list of "who:what" steps, done one after the other
+       while the sentence is read: the cat walks to the map and taps it, the hero hops on the rock, the bell wiggles.
+       Returns a promise that settles when the acting is over; the question waits for it. Off when animations are off. */
+    function actOut(scene, pg, flow) {
+      if (!pg.act || !p.animations || !scene.animate) return Promise.resolve();
+      const live = () => flow === ui.flow && scene.isConnected;
+      const alias = { hero: J.hero, friend: J.friend, thing: pg.key };
+      const find = who => scene.querySelector('[data-pic="' + (alias[who] || who) + '"]');
+      const at = new Map(), made = [];                              // at: how far each one has walked from its place
+      const play = (el, frames, ms, easing) => new Promise(res => { const a = el.animate(frames, { duration: ms, easing: easing || "ease-in-out", fill: "forwards" }); made.push(a); a.onfinish = res; a.oncancel = res; setTimeout(res, ms + 250); });
+      const unit = el => { const m = el.parentNode.getScreenCTM(); return m ? m.a : 1; };          // screen pixels for one of its own units
+      const T = (x, more) => "translateX(" + x + "px) " + (more || "");
+      const walk = (el, to, ms) => { const x = at.get(el) || 0, hops = Math.max(2, Math.round(Math.abs(to - x) / 60)), fr = [];
+        for (let k = 0; k <= hops * 2; k++) fr.push({ transform: T(x + (to - x) * k / (hops * 2), "translateY(" + (k % 2 ? -22 : 0) + "px)") });
+        at.set(el, to); return play(el, fr, ms, "linear"); };
+      const DO = {
+        hop: el => { const x = at.get(el) || 0; return play(el, [{ transform: T(x) }, { transform: T(x, "translateY(-30px) scale(1.04,.97)") }, { transform: T(x) }], 430); },
+        spin: el => { const x = at.get(el) || 0; el.style.transformOrigin = "50% 50%"; return play(el, [{ transform: T(x, "rotate(0deg)") }, { transform: T(x, "translateY(-14px) rotate(180deg)") }, { transform: T(x, "rotate(360deg)") }], 700).then(() => { el.style.transformOrigin = ""; }); },
+        wiggle: el => { const x = at.get(el) || 0; return play(el, [0, -9, 9, -7, 7, 0].map(d => ({ transform: T(x, "rotate(" + d + "deg)") })), 650); },
+        pulse: el => { const x = at.get(el) || 0; return play(el, [1, 1.25, 1, 1.2, 1].map(k => ({ transform: T(x, "scale(" + k + ")") })), 750); },
+        sit: el => { const x = at.get(el) || 0; return play(el, [{ transform: T(x) }, { transform: T(x, "scale(1.06,.86)") }, { transform: T(x, "scale(1.06,.86)") }, { transform: T(x) }], 800); },
+        sound: (el, arg, who) => { const snd = A.SETTINGS.touchSounds[alias[who] || who]; if (p.sounds) { if (snd) A.audio.tune(snd[0], snd[1], 0.11); else A.audio.blip(); } return DO.pulse(el); },
+        stars: el => { const r = el.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 9); if (p.sounds) A.audio.tune([784, 1047], "sine", 0.08); return wait(350); },
+        goto: (el, arg) => { const to = find(arg); if (!to) return Promise.resolve();
+          const a = el.getBoundingClientRect(), b = to.getBoundingClientRect(), right = b.left >= a.left;
+          const dx = right ? b.left - a.right + Math.min(a.width, b.width) * 0.18 : b.right - a.left - Math.min(a.width, b.width) * 0.18;
+          return walk(el, (at.get(el) || 0) + dx / unit(el), 850); },
+        back: el => walk(el, 0, 750),
+        tap: (el, arg) => { const to = find(arg), x = at.get(el) || 0; if (!to) return Promise.resolve();
+          setTimeout(() => { if (!live()) return; const r = to.getBoundingClientRect(); burst(r.left + r.width * 0.3, r.top + r.height * 0.5, 5); if (p.sounds) A.audio.blip();
+            const a = to.animate([0, 8, -6, 0].map(d => ({ transform: "rotate(" + d + "deg)" })), { duration: 320 }); made.push(a); }, 170);
+          return play(el, [{ transform: T(x) }, { transform: T(x + 16, "rotate(8deg)") }, { transform: T(x) }], 420); }
+      };
+      return (async () => {
+        await wait(950);                                            // first the thing comes into the picture
+        for (const stepText of pg.act) {
+          if (!live()) return;
+          const part = stepText.split(":"), el = find(part[0]), fn = DO[part[1]];
+          if (el && fn) await fn(el, part[2], part[0]);
+          await wait(110);
+        }
+        for (const [el, x] of at) if (x && live()) await walk(el, 0, 500);       // everyone ends up where they started
+        made.forEach(a => { try { a.cancel(); } catch (e) {} });
+      })();
+    }
     function cover() {
       speakOnce("cover", book.title);
       return h("div", { class: "book cover" }, stageSvg(false),
@@ -132,7 +179,7 @@
         if (!asking) {
           scene.addEventListener("click", e => {                 // touching a picture makes it jump
             const g = e.target.closest ? e.target.closest(".tp") : null; if (!g || !p.animations) return;
-            const n = g.getAttribute("data-pic"), move = { sun: "spin", ball: "spin", pig: "wiggle", cat: "wiggle", wagon: "wiggle", jam: "spin" }[n] || "boing";
+            const n = g.getAttribute("data-pic"), move = { sun: "spin", ball: "spin", pig: "wiggle", cat: "wiggle", wagon: "wiggle", jam: "spin", bell: "wiggle", kite: "spin", ring: "spin", van: "wiggle" }[n] || "boing";
             g.classList.remove("boing", "spin", "wiggle", "enter"); void g.getBoundingClientRect(); g.classList.add(move);
             const snd = A.SETTINGS.touchSounds[n]; if (p.sounds) { if (snd) A.audio.tune(snd[0], snd[1], 0.11); else A.audio.blip(); }
             burst(e.clientX, e.clientY, 6);
@@ -142,6 +189,9 @@
       }
       if (!asking) {
         const spoken = still ? null : speakOnce("p" + c.i, plain(pg.t));
+        const sceneEl = el.querySelector(".scene"), flowA = ui.flow;
+        const acted = !still && sceneEl && ui.actedAt !== c.i && !ui.paused ? wait(0).then(() => actOut(sceneEl, pg, flowA)) : Promise.resolve();
+        if (!still && !ui.paused) ui.actedAt = c.i;
         el.append(h("div", { class: "booktext" }, h("p", { class: "storytext caption" + (ui.textSeen === c.i ? "" : " fadein") }, ui.textSeen === c.i ? pg.t.split(" ").map(w => [h("span", { class: w.replace(/[^a-z]/gi, "").toLowerCase() === pg.key ? "kw" : "" }, w), " "]) : pg.t.split(" ").map((w, k) => [h("span", { class: "w" + (w.replace(/[^a-z]/gi, "").toLowerCase() === pg.key ? " kw" : ""), style: { animationDelay: (0.5 + k * 0.42) + "s" } }, w), " "]))));
         ui.textSeen = c.i;
         /* the story goes on by itself: after the sentence, the question pops up, or the next sentence comes */
@@ -149,7 +199,7 @@
           /* It waits until the sentence has been said in full, and at least as long as it takes to read it. */
           const flow = ui.flow, shown = ui.shownAt && ui.shownAt[0] === c.i ? ui.shownAt[1] : Date.now();
           ui.shownAt = [c.i, shown];
-          spoken.then(() => wait(Math.max(900, shown + (p.voice && !A.audio.fail ? 2200 : readTime(pg)) - Date.now()))).then(() => {
+          Promise.all([spoken, acted]).then(() => wait(Math.max(900, shown + (p.voice && !A.audio.fail ? 2200 : readTime(pg)) - Date.now()))).then(() => {
             if (flow !== ui.flow) return;                       // the screen changed meanwhile (pause, a dialog, a new sentence)
             if (item) { borrow(); ui.asking = true; ui.t0 = 0; draw(); } else advance();
           });
@@ -231,7 +281,7 @@
       burst(r.left + r.width / 2, r.top + r.height / 2, 14);
       if (p.animations) root.querySelectorAll(".scene .tp").forEach((g, k) => { g.classList.remove("boing", "enter", "spin", "wiggle"); void g.getBoundingClientRect(); g.style.animationDelay = (k * 0.07) + "s"; g.classList.add("boing"); });
       /* the reward moves the story on: a star flies to Pip, and he walks one stone closer to the party, picking up what waits there */
-      const target = root.querySelector('.scene [data-pic="dog"]');
+      const target = root.querySelector('.scene [data-pic="' + J.hero + '"]');
       if (withSticker === "balloon") {
         const barn = root.querySelector('.scene [data-pic="wagon"]'); if (!barn) return said;
         const fl = h("span", { class: "flysticker flyballoon", "aria-hidden": "true" });
@@ -463,12 +513,13 @@
       const e = ui.ended, party = p.reward !== "none" && !p.simple;
       const confetti = party ? h("div", { class: "confetti", "aria-hidden": "true" }, Array.from({ length: 36 }, (_, i) => h("i", { style: { left: (i * 37 % 100) + "%", background: COLORS[i % COLORS.length], animationDelay: (i % 9) * 0.14 + "s" } }))) : null;
       const balloons = party ? h("div", { class: "balloons", "aria-hidden": "true" }, [8, 22, 78, 92].map((x, i) => h("i", { style: { left: x + "%", background: COLORS[(i + 1) % COLORS.length], animationDelay: i * 0.5 + "s" } }))) : null;
-      /* the end of the story: the friends share the apples from Pip's basket */
-      const friends = party ? h("div", { class: "friends", "aria-hidden": "true" }, ["cat", "dog", "pig"].map((n, i) => h("span", { class: "friend", style: { animationDelay: i * 0.15 + "s" } }, A.pic(n), n === "pig" ? h("span", { class: "munch", style: { animationDelay: "1s" } }, A.pic("hat")) : null))) : null;
+      /* the end of the story: everyone is at the party, with the things from the wagon */
+      const kindOf = g => (J.kinds || {})[g] || "carry", crew = J.gifts.filter(g => kindOf(g) === "ride" && g !== J.friend).concat([J.hero, J.friend]);
+      const friends = party ? h("div", { class: "friends", "aria-hidden": "true" }, crew.map((n, i) => h("span", { class: "friend", style: { animationDelay: i * 0.15 + "s" } }, A.pic(n)))) : null;
       return h("div", { class: "endcard" + (party ? " party" : "") }, confetti, balloons,
         h("h2", { class: "alldone" }, party ? J.goal : "The end"),
         friends,
-        !p.simple ? h("div", { class: "stickbook", "aria-label": "Presents for Pig" }, J.gifts.filter(g => g && g !== "cat" && g !== "hat").map((g, i) => h("span", { class: "bigsticker", style: { animationDelay: (0.6 + i * 0.25) + "s" } }, A.pic(g)))) : null,
+        !p.simple ? h("div", { class: "stickbook", "aria-label": "In the wagon" }, J.gifts.filter(g => kindOf(g) === "carry" || kindOf(g) === "wear").map((g, i) => h("span", { class: "bigsticker", style: { animationDelay: (0.6 + i * 0.25) + "s" } }, A.pic(g)))) : null,
         h("div", { class: "endteacher" },
           h("span", { class: "eyebrow" }, "For the teacher"),
           h("p", null, e.scored + " answers recorded today from \u201c" + book.title + "\u201d." + (e.warmTotal ? " Practice: " + e.warm + " of " + e.warmTotal + " right at the first touch." : "")),

@@ -6,8 +6,8 @@
 
   S.book = id => A.BOOKS.find(b => b.id === id);
   /* Pages of the book whose question for this skill is not answered yet in this assessment. */
-  S.left = function (st, task, fresh) {
-    const r = A.round(st), all = A.itemsOf(task);
+  S.left = function (st, task, fresh, bookId) {
+    const r = A.round(st), all = A.itemsOf(task).filter(i => !bookId || i.book === bookId);
     return fresh ? all : all.filter(i => !r.results[i.id]);
   };
   /* A new assessment is created only when its first answer or note is saved, so no empty assessments are left behind. */
@@ -33,7 +33,7 @@
       s.queue = [];
       if (!s.last) {
         for (let m = 0; m < c.skills.length; m++) {               // the next chosen skill that this sentence has not been asked yet
-          const sk = c.skills[(k + m) % c.skills.length], item = A.itemFor(sk, s.page);
+          const sk = c.skills[(k + m) % c.skills.length], item = A.itemFor(sk, s.page, c.book);
           if (open(item)) { s.queue.push(item.id); s.first = sk; k += m + 1; break; }
         }
         if (!s.queue.length) s.first = null;
@@ -41,11 +41,11 @@
       if (both) (s.last ? [n - 2, n - 1] : [n - 2]).forEach(b => {      // the same letter the other way, a little later
         const prev = story[b]; if (!prev || prev.last) return;
         const other = prev.first === "naming" ? "sound" : prev.first === "sound" ? "naming" : null;
-        const item = other && A.itemFor(other, prev.page);
+        const item = other && A.itemFor(other, prev.page, c.book);
         if (open(item)) { s.queue.push(item.id); c.echo[item.id] = true; }
       });
     });
-    c.steps.forEach((s, idx) => { if (s.phase === "practice" && idx >= c.from) s.queue = [A.itemFor(c.skills[t++ % c.skills.length], s.page).id]; });
+    c.steps.forEach((s, idx) => { if (s.phase === "practice" && idx >= c.from) s.queue = [A.itemFor(c.skills[t++ % c.skills.length], s.page, c.book).id]; });
   };
   S.start = function (st, bookId, opts) {
     opts = opts || {};
