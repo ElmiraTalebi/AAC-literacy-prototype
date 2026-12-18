@@ -20,7 +20,8 @@ There are **three short stories** (`data/books.js`): *Pip and the birthday party
 | Sounds in words (phonological awareness) | Rhyming, first sounds, last sounds, blending sounds | Pictures only, so reading is not needed |
 
 1. The teacher picks a story and ticks the skills to ask about: **one skill, or several mixed**. With several, they take turns from sentence to sentence. The default is letter names and letter sounds going back and forth: each letter is asked one way in its own sentence and the other way two sentences later ("Remember the cat?"). The skills can be changed during the story.
-2. The teacher sits next to the student and presses **Start the story**. The story begins without questions: it shows who the hero is, who the friend is, that there is a party, the wagon, and the road, one thing at a time.
+2. **The teacher moves the story on** (teacher-guided, the default): **Ask the question** when the student is ready, **Next** to go on, **Back** for the sentence before (an answer already given is kept and not asked again), **Read again** to repeat a sentence. Nothing moves on by itself. **Automatic** can be chosen instead: the story then plays by itself and a question pops up after each sentence. **Hide** closes the teacher panel (student view): only the story, the question and the choices are left, with two small arrows and a Teacher handle that must be held to open the panel.
+2a. The teacher sits next to the student and presses **Start the story**. The story begins without questions: it shows who the hero is, who the friend is, that there is a party, the wagon, and the road, one thing at a time.
 3. The picture stays calm: the hero and the wagon, and **one thing ahead on the road**, the thing the sentence is about (a cat, a map, a ball). A question about that same thing pops up under the picture, with three choices. The thing itself comes down from the picture to sit next to the choices (the sun leaves the sky, the cat leaves the road) and goes back after the answer, so there is never a second copy of it. While a question is up, nothing in the picture moves.
 4. The first 3 questions are **practice**: a hand shows the answer. The teacher then chooses: start the questions, practise again, or stop for today.
 5. Every answer, right or wrong, makes the road roll by: the hero reaches the thing. It goes into the wagon, hops in as a friend, is put on (a hat, a wig), or stays behind (the van zooms away). A "Remember the ...?" answer ties a balloon to the wagon. Then the story goes on by itself. The party appears when the hero arrives.
@@ -70,7 +71,8 @@ Practice pages are never scored. Results are descriptive counts, not validated s
 |---|---|
 | Three stories (8, 9 and 9 scored sentences, 3 practice questions each), seven skills, all 26 letters | Working. Content is a first draft |
 | Characters act out each sentence (walk to a thing, tap it, hop, spin), and each thing comes into the picture its own way (walks, rolls, drops in) | Working. Off when Animations is off |
-| The story plays by itself; questions pop up under the picture | Working |
+| Teacher-guided mode (Ask the question, Next, Back, Read again) and Automatic mode | Working. Teacher-guided is the default |
+| Student view: teacher panel hidden behind a hold-to-open handle | Working |
 | Engagement: characters that move all the time, a move and a sound for each picture when touched, words that light up as the sentence comes | Working |
 | The reward is the story moving on: the hero is on the way to a friend's party. Every answer (right or wrong) sends the hero a star and the road rolls on to the next thing, picking up friends and presents on the way. The party is the ending | Working. "Calm" on the Profile page, or Animations and Selection sound off, tones it down |
 | Touch, switch scanning (Space or Enter), dwell, teacher-recorded answers | Working |

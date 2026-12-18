@@ -95,7 +95,9 @@
                 h("button", { class: "btn", onclick: () => A.audio.speak("Pip is a dog. Great try!") }, "Hear it")) : null,
               h("div", { class: "optrow" }, h("span", null, "Reward at the end"), A.uiSeg([["confetti", "Party"], ["none", "Calm"]], p.reward === "none" ? "none" : "confetti", v => set("reward", v)))),
             h("section", { class: "panel" }, h("h2", null, "Teacher controls"),
-              sw("Child lock", "lock", "Teacher buttons must be held for half a second, so a stray touch does nothing."))),
+              sw("Child lock", "lock", "Teacher buttons must be held for half a second, so a stray touch does nothing."),
+              h("div", { class: "optrow" }, h("span", null, "Teacher panel during a story"), A.uiSeg([["open", "Shown"], ["closed", "Hidden (student view)"]], p.panel || "open", v => set("panel", v))),
+              h("p", { class: "hint" }, "Hidden: the screen shows only the story, the question and the choices. A small Teacher handle in the corner opens the panel when it is held, and the T key does the same."))),
           h("aside", { class: "previewbox" },
             h("h2", null, "Preview"),
             h("div", { class: "preview app" + (p.contrast ? " hc" : "") + (p.simple ? " simple" : "") + " ts-" + p.textSize },
@@ -114,10 +116,13 @@
     if (!st) { A.go("home"); return; }
     if (st.current) { st.current = null; A.save(); }      // nothing is ever locked: answers are saved one by one
     let format = "screen", fresh = false;
+    if (st.profile.guided == null) st.profile.guided = true;
     function draw() {
       const toggle = t => { picked = picked.indexOf(t) >= 0 ? picked.filter(x => x !== t) : A.SKILLS.filter(x => x === t || picked.indexOf(x) >= 0); draw(); };
       root.replaceChildren(page("Choose a story", { tab: "menu", actions: [h("span", { class: "meta" }, "Use"), A.uiSeg([["screen", "Screen"], ["paper", "Printed book"]], format, v => { format = v; draw(); })] },
-        h("p", { class: "lede" }, "Three short stories. Together they ask about all 26 letters. In each one the hero is on the way to a party: every answer takes the hero one step closer, and the characters act out each sentence. A story plays by itself; you can pause or stop at any moment."),
+        h("p", { class: "lede" }, "Three short stories. Together they ask about all 26 letters. In each one the hero is on the way to a party: every answer takes the hero one step closer, and the characters act out each sentence."),
+        h("div", { class: "optrow" }, h("span", null, "Who moves the story on"), A.uiSeg([[true, "Teacher (recommended)"], [false, "Automatic"]], !!st.profile.guided, v => { st.profile.guided = v; A.save(); draw(); }),
+          h("span", { class: "hint" }, st.profile.guided ? "You read each sentence together, press Ask the question when the student is ready, and Next to go on. You can go back." : "The story plays by itself: after each sentence a question pops up. You can pause.")),
         h("div", { class: "storycards" }, A.BOOKS.map(book => {
           const J = book.journey, all = picked.reduce((n, t) => n + A.itemsOf(t).filter(i => i.book === book.id).length, 0), left = picked.reduce((n, t) => n + S.left(st, t, fresh, book.id).length, 0);
           const letters = book.pages.filter(x => x.q && !x.practice).map(x => x.q.naming[0]).join(" "), faults = A.check(book).length;

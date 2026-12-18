@@ -84,11 +84,15 @@
   const skip = (st, s) => s && !S.storyOn(st) && (s.kind === "cover" || (s.kind === "page" && !S.item(s, st)));
   S.next = function (st) {
     const c = st.current;
-    do { c.i++; } while (skip(st, c.steps[c.i]));
+    if (c.steps[c.i].kind === "check") c.checkDone = true;
+    do { c.i++; } while (skip(st, c.steps[c.i]) || (c.steps[c.i].kind === "check" && c.checkDone));     // the teacher is asked about the practice only once
     A.save();
   };
+  /* Back to the sentence before (teacher-guided mode). Answers already given stay as they are: a question that is answered is not asked again. */
+  S.prevIndex = function (st) { const c = st.current; let k = c.i - 1; while (k > 0 && (c.steps[k].kind !== "page" || skip(st, c.steps[k]))) k--; return k > 0 ? k : -1; };
+  S.prev = function (st) { const k = S.prevIndex(st); if (k < 0) return false; st.current.i = k; A.save(); return true; };
   S.skipInitial = function (st) { const c = st.current; while (skip(st, c.steps[c.i])) c.i++; };
-  S.teachAgain = function (st) { const c = st.current; c.i = c.steps.findIndex(s => s.phase === "practice"); A.save(); };
+  S.teachAgain = function (st) { const c = st.current; c.checkDone = false; c.i = c.steps.findIndex(s => s.phase === "practice"); A.save(); };
   S.skipTest = function (st) { const c = st.current, it = S.item(S.step(st), st); if (it) c.done[it.id] = true; A.save(); };
   S.progress = function (st) {
     const c = st.current;

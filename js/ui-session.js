@@ -18,6 +18,12 @@
     const st = A.cur();
     if (!st || !st.current || !st.current.book) { if (st) { st.current = null; A.save(); } A.go(st ? "menu" : "home"); return; }
     const c = st.current, p = st.profile, book = S.book(c.book);
+    if (p.guided == null) p.guided = true;
+    if (!p.panel) p.panel = "open";
+    /* TEACHER-GUIDED or AUTOMATIC. Guided (the default): nothing moves on by itself. The teacher reads and talks about the
+       sentence, presses Ask the question when the student is ready, and Next to go on; Back shows the sentence before.
+       Automatic: the story plays by itself and a question pops up after each sentence. */
+    const guided = () => !!p.guided;
     const itemOf = step => S.item(step, st);
     let timers = [], offs = [];
     const ui = { flow: 0, said: {}, drawer: false, modal: null, locked: false, asking: false, assist: false, paused: false, seen: -1, before: null, reveal: false, missed: false, spoken: "", t0: 0, n: 3, ended: null };
@@ -44,9 +50,20 @@
       const a = pic.animate([{ transform: "none" }, { transform: "translate(" + (from.left + from.width / 2 - r.left - r.width / 2) + "px," + (from.top + from.height / 2 - r.top - r.height / 2) + "px) scale(" + k + ")" }], { duration: 520, easing: "cubic-bezier(.4,0,.3,1)", fill: "forwards" });
       return new Promise(res => { const done = () => { show(); pic.style.visibility = "hidden"; res(); }; a.onfinish = done; setTimeout(done, 700); });
     }
-    function advance() { ui.hideKey = null; ui.borrowed = null; ui.asking = false; ui.reveal = false; ui.missed = false; ui.assist = false; S.next(st); draw(); }
+    const calm = () => { ui.hideKey = null; ui.borrowed = null; ui.asking = false; ui.reveal = false; ui.missed = false; ui.assist = false; };
+    const fresh = () => { delete ui.said["p" + c.i]; ui.actedAt = null; ui.textSeen = null; ui.shownAt = null; };      // a sentence shown again is read and acted out again
+    function advance() { calm(); S.next(st); fresh(); draw(); }
+    function back() { if (ui.locked || S.prevIndex(st) < 0) return; calm(); S.prev(st); fresh(); draw(); }
+    function ask() { const step = S.step(st); if (ui.asking || ui.locked || step.kind !== "page" || !itemOf(step)) return; ui.reveal = false; ui.assist = false; ui.t0 = 0; borrow(); ui.asking = true; draw(); }
+    function readAgain() { if (ui.asking || ui.locked) return; fresh(); draw(); }
+    /* is there a question waiting on this sentence? (a practice question that was just done counts as done) */
+    const waiting = step => step.kind === "page" && !!itemOf(step) && !(step.phase === "practice" && ui.doneAt === c.i);
+    function stepOn() { const step = S.step(st); if (ui.asking || ui.locked || ui.modal || ui.drawer || step.kind === "check" || step.kind === "end") return; if (waiting(step)) ask(); else advance(); }
+    /* guided: after an answer the picture stays as it is until the teacher goes on */
+    const settle = () => { calm(); draw(); };
     /* after an answer the story goes on; if this sentence has one more question ("Remember the cat?"), that comes first */
-    const after = () => { if (S.item(S.step(st), st) && S.step(st).phase === "test") { ui.reveal = false; ui.assist = false; ui.t0 = 0; borrow(); ui.asking = true; draw(); } else advance(); };
+    const after = () => { if (guided()) return settle(); if (S.item(S.step(st), st) && S.step(st).phase === "test") { ui.reveal = false; ui.assist = false; ui.t0 = 0; borrow(); ui.asking = true; draw(); } else advance(); };
+    const afterPractice = () => { if (guided()) { ui.doneAt = c.i; settle(); } else advance(); };
     function onKey(fn) { const f = e => fn(e); document.addEventListener("keydown", f); offs.push(() => document.removeEventListener("keydown", f)); }
     const isSwitchKey = e => e.key === " " || e.key === "Enter";
     const typing = e => /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName) && !e.target.classList.contains("choice");
@@ -62,12 +79,13 @@
     const plain = t => t.replace(/[“”"]/g, "");
 
     /* A teacher button. With the child lock on it must be held, so a stray touch does nothing. Keyboard presses always work. */
-    function press(b, fn) {
-      if (!p.lock) { b.addEventListener("click", fn); return b; }
-      b.classList.add("hold"); b.style.setProperty("--hold", A.SETTINGS.holdMs + "ms");
+    function press(b, fn, holdMs) {
+      if (!p.lock && !holdMs) { b.addEventListener("click", fn); return b; }
+      const ms = holdMs || A.SETTINGS.holdMs;
+      b.classList.add("hold"); b.style.setProperty("--hold", ms + "ms");
       let t = null;
       const stop = () => { clearTimeout(t); t = null; b.classList.remove("holding"); };
-      b.addEventListener("pointerdown", e => { if (e.button) return; b.classList.add("holding"); t = setTimeout(() => { stop(); fn(); }, A.SETTINGS.holdMs); });
+      b.addEventListener("pointerdown", e => { if (e.button) return; b.classList.add("holding"); t = setTimeout(() => { stop(); fn(); }, ms); });
       ["pointerup", "pointerleave", "pointercancel"].forEach(ev => b.addEventListener(ev, () => { stop(); b.blur(); }));     // a short touch does nothing and leaves no focus behind
       b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(); } });
       offs.push(stop);
@@ -94,11 +112,12 @@
       ui.scanHit = null;
       if (c.format !== "paper" && p.method === "scan") guardSwitch();
       if (step.kind === "page" && itemOf(step) && !storyOn()) ui.asking = true;      // no story: the question is on screen straight away
-      const wrap = h("div", { class: "session" + (c.format === "paper" ? " paper" : "") });
+      const wrap = h("div", { class: "session" + (c.format === "paper" ? " paper" : "") + (p.panel === "closed" && step.kind !== "end" ? " student" : "") });
       wrap.append(topbar(), h("div", { class: "stage" },
         step.kind === "cover" ? cover() : step.kind === "end" ? endCard() : step.kind === "check" ? pageView(c.steps[c.i - 1], true) : pageView(step)));
       if (step.kind === "check") wrap.append(h("div", { class: "scrim center" }, checkCard()));
-      if (step.kind !== "end" && step.kind !== "check") wrap.append(tbar(step));
+      if (step.kind !== "end" && step.kind !== "check") wrap.append(p.panel === "closed" ? mini(step) : tbar(step));
+      teacherKeys();
       if (ui.drawer) wrap.append(drawer(step));
       if (ui.modal) wrap.append(modal(step));
       return wrap;
@@ -205,13 +224,14 @@
       }
       if (!asking) {
         const spoken = still ? null : speakOnce("p" + c.i, plain(pg.t));
+        const happened = guided() && !still && ui.answeredAt === c.i && !item && pg.key ? told(pg.key) : "";       // after the answer the caption says what happened
         const sceneEl = el.querySelector(".scene"), flowA = ui.flow;
         const acted = !still && sceneEl && ui.actedAt !== c.i && !ui.paused ? wait(0).then(() => actOut(sceneEl, pg, flowA)) : Promise.resolve();
         if (!still && !ui.paused) ui.actedAt = c.i;
-        el.append(h("div", { class: "booktext" }, h("p", { class: "storytext caption" + (ui.textSeen === c.i ? "" : " fadein") }, ui.textSeen === c.i ? pg.t.split(" ").map(w => [h("span", { class: w.replace(/[^a-z]/gi, "").toLowerCase() === pg.key ? "kw" : "" }, w), " "]) : pg.t.split(" ").map((w, k) => [h("span", { class: "w" + (w.replace(/[^a-z]/gi, "").toLowerCase() === pg.key ? " kw" : ""), style: { animationDelay: (0.5 + k * 0.42) + "s" } }, w), " "]))));
+        el.append(h("div", { class: "booktext" }, h("p", { class: "storytext caption" + (ui.textSeen === c.i ? "" : " fadein") }, happened ? happened : ui.textSeen === c.i ? pg.t.split(" ").map(w => [h("span", { class: w.replace(/[^a-z]/gi, "").toLowerCase() === pg.key ? "kw" : "" }, w), " "]) : pg.t.split(" ").map((w, k) => [h("span", { class: "w" + (w.replace(/[^a-z]/gi, "").toLowerCase() === pg.key ? " kw" : ""), style: { animationDelay: (0.5 + k * 0.42) + "s" } }, w), " "]))));
         ui.textSeen = c.i;
         /* the story goes on by itself: after the sentence, the question pops up, or the next sentence comes */
-        if (!still && !ui.paused && !ui.modal && !ui.drawer) {
+        if (!still && !ui.paused && !ui.modal && !ui.drawer && !guided()) {
           /* It waits until the sentence has been said in full, and at least as long as it takes to read it. */
           const flow = ui.flow, shown = ui.shownAt && ui.shownAt[0] === c.i ? ui.shownAt[1] : Date.now();
           ui.shownAt = [c.i, shown];
@@ -334,7 +354,7 @@
           if (v !== item.target) { ui.missed = true; cell.classList.add("nudge"); const hd = row.querySelector(".hand"); if (hd) { hd.classList.remove("again"); void hd.offsetWidth; hd.classList.add("again"); } return; }
           ui.locked = true;
           cell.classList.add(p.animations ? "picked" : "pickedstill");
-          goOn(celebrate(cell, "You found it!", false), advance);
+          goOn(celebrate(cell, "You found it!", false), afterPractice);
           return;
         }
         ui.locked = true;
@@ -397,14 +417,15 @@
 
     /* ----- teacher bar ----- */
     function lines(step) {                   // [[tag, words, tip], ...] for the dark bar
-      if (step.kind === "cover") return [["The story", book.title, "Press Start the story. It then plays by itself; you can pause at any moment."]];
+      if (step.kind === "cover") return [["The story", book.title, guided() ? "Press Start the story. You move it on yourself: Ask the question, Next, Back." : "Press Start the story. It then plays by itself; you can pause at any moment."]];
       const pg = book.pages[step.page], item = ui.reveal ? ui.revealItem : itemOf(step);
       if (ui.reveal && item) return [["You say", "Here it is: " + item.target + ".", "Saved as no response. The story goes on."]];
       if (ui.asking && item) {
         const m = /^"([^"]+)"\s*(.*)$/.exec(A.fill(A.TASKS[item.task].script, item));
         return [["You say", (item.page !== step.page ? "Remember the " + item.key + "? " : "") + m[1] + (step.phase === "practice" ? " Here it is." : ""), step.phase === "practice" ? "The hand shows the answer. Let " + st.name + " touch it. " + m[2] : m[2] + " Give plenty of wait time: the story waits."]];
       }
-      if (ui.answeredAt === c.i && !item) return [["The story says", told(pg.key), ""]];
+      if (ui.answeredAt === c.i && !item) return [["The story says", told(pg.key), guided() ? "Press Next when you are ready." : ""]];
+      if (guided()) return [["Read together", plain(pg.t), waiting(step) ? "Read the sentence and talk about the picture for as long as you like. Press Ask the question when " + st.name + " is ready." : "Press Next when you are ready."]];
       return [["The story says", plain(pg.t), ui.paused ? "Paused. Talk about the picture, let " + st.name + " touch things, then press Continue." : item ? "A question comes next." : ""]];
     }
     function modeSelect() {
@@ -415,8 +436,10 @@
     }
     function tbar(step) {
       const item = itemOf(step), asking = ui.asking && item && !ui.reveal, scored = step.phase === "test" && asking;
+      const g = guided() && step.kind === "page", wait = g && waiting(step), busy = ui.reveal || asking;
       const main = step.kind === "cover" ? tbtn("\u25b6", "Start the story", advance, "main")
-        : ui.reveal || asking ? null
+        : busy ? null
+        : g ? (wait ? tbtn("?", "Ask the question", ask, "main") : tbtn("\u25b6", "Next", advance, "main"))
         : ui.paused ? tbtn("\u25b6", "Continue", () => { ui.paused = false; draw(); }, "main")
         : tbtn("\u275a\u275a", "Pause", () => { ui.paused = true; draw(); }, "main");
       return h("div", { class: "tbar" },
@@ -426,15 +449,44 @@
           p.voice ? h("span", { id: "voice-fail", class: "voicefail", hidden: !A.audio.fail }, "The voice is not playing. Say this aloud yourself.") : null),
         h("div", { class: "tbtns" },
           (p.method === "partner" || c.format === "paper") && asking ? modeSelect() : null,
+          g && !busy ? (function () { const b = tbtn("\u25c0", "Back", back); if (S.prevIndex(st) < 0) b.disabled = true; return b; })() : null,
+          g && !busy ? tbtn("\u21bb", "Read again", readAgain) : null,
           main,
+          g && !busy && wait ? tbtn("\u25b6", "Next", advance) : null,
+          g && !busy && !wait && step.phase === "practice" && itemOf(step) ? tbtn("?", "Ask again", () => { ui.doneAt = null; ask(); }) : null,
+          asking && p.voice ? tbtn("\u266a", "Say it again", () => { const b = root.querySelector(".keycard, .speakbtn"); if (b) b.click(); else A.audio.speak((item.page !== step.page ? "Remember the " + item.key + "? " : "") + A.fill(A.TASKS[item.task].speak, item)); }) : null,
           scored ? press(h("button", { class: "tbtn" + (ui.assist ? " on" : ""), "aria-pressed": ui.assist ? "true" : "false" }, h("span", { class: "gl" }, "\u270b"), "With help"), () => { ui.assist = !ui.assist; draw(); }) : null,
           scored ? tbtn("?", "Unclear", () => special("unclear")) : null,
           scored ? tbtn("\u2013", "No response", () => special("noresponse")) : null,
-          asking ? tbtn("\u21b7", "Skip", () => { if (step.phase === "test") { const own = item.page === step.page; S.skipTest(st); if (own) ui.answeredAt = c.i; after(); } else advance(); }) : null,
+          asking ? tbtn("\u21b7", "Skip", () => { if (step.phase === "test") { const own = item.page === step.page; S.skipTest(st); if (own) ui.answeredAt = c.i; after(); } else afterPractice(); }) : null,
           c.lastItem && !ui.asking ? tbtn("\u21ba", "Fix", () => { ui.modal = "fix"; draw(); }) : null,
           tbtn("\u25a0", "Stop", () => { ui.modal = "pause"; draw(); }),
-          tbtn("\u2261", "More", () => { ui.drawer = true; draw(); }, "more")),
+          tbtn("\u2261", "More", () => { ui.drawer = true; draw(); }, "more"),
+          tbtn("\u25bc", "Hide", () => { p.panel = "closed"; A.save(); draw(); }, "hide")),
         p.lock ? h("span", { class: "lockhint" }, "Child lock: hold a button to press it") : null);
+    }
+
+    /* ----- STUDENT VIEW: the teacher panel is closed. Nothing for the teacher is on screen except a small handle, which must be
+       held to open the panel, and (in teacher-guided mode) two small arrows to step through the story. ----- */
+    function mini(step) {
+      const g = guided() && step.kind === "page", busy = ui.asking || ui.reveal;
+      const open = press(h("button", { class: "minibtn handle" + (p.voice && A.audio.fail ? " alert" : ""), "aria-label": "Teacher panel. Hold to open" }, h("span", { class: "gl" }, "\u25b2"), "Teacher"), () => { p.panel = "open"; A.save(); draw(); }, 700);
+      const backB = g && !busy ? press(h("button", { class: "minibtn", "aria-label": "Back" }, "\u25c0"), back) : null;
+      if (backB && S.prevIndex(st) < 0) backB.disabled = true;
+      const go = step.kind === "cover" ? press(h("button", { class: "minibtn go", "aria-label": "Start the story" }, "\u25b6"), advance)
+        : g && !busy ? press(h("button", { class: "minibtn go", "aria-label": waiting(step) ? "Ask the question" : "Next" }, waiting(step) ? "?" : "\u25b6"), stepOn) : null;
+      return h("div", { class: "tmini" }, backB, go, open);
+    }
+    /* Keys for a teacher with a keyboard: T opens and closes the teacher panel; in teacher-guided mode the right arrow goes on
+       (asks the question if one is waiting, otherwise the next sentence) and the left arrow goes back. */
+    function teacherKeys() {
+      onKey(e => {
+        if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || ui.modal || ui.drawer || ui.ended) return;
+        const step = S.step(st); if (!step || step.kind === "check") return;
+        if (e.key === "t" || e.key === "T") { p.panel = p.panel === "closed" ? "open" : "closed"; A.save(); draw(); }
+        else if (guided() && e.key === "ArrowRight") { e.preventDefault(); stepOn(); }
+        else if (guided() && e.key === "ArrowLeft") { e.preventDefault(); back(); }
+      });
     }
 
     /* ----- teacher drawer ----- */
@@ -451,6 +503,9 @@
             h("div", { class: "skillgrid" }, A.SKILLS.map(k => { const on = c.skills.indexOf(k) >= 0; return h("button", { class: "chip" + (on ? " on" : ""), "aria-pressed": on ? "true" : "false",
               onclick: () => { const next = on ? c.skills.filter(x => x !== k) : A.SKILLS.filter(x => x === k || c.skills.indexOf(x) >= 0); if (next.length) { S.setSkills(st, next); draw(); } } }, A.TASKS[k].name); })),
             h("p", { class: "hint" }, "One skill, or several: with several, they take turns from sentence to sentence. A change applies to the sentences still to come.")),
+          h("section", null, h("h4", null, "Who moves the story on"),
+            seg([[true, "Teacher"], [false, "Automatic"]], !!p.guided, v => { p.guided = v; ui.paused = false; A.save(); draw(); }),
+            h("p", { class: "hint" }, p.guided ? "You press Ask the question and Next. Nothing moves on by itself, and Back shows the sentence before." : "The story plays by itself: after each sentence a question pops up. You can pause at any moment.")),
           h("section", null, h("h4", null, "How the student answers"),
             seg(Object.keys(A.METHODS).map(k => [k, A.METHODS[k].label]), p.method, v => { p.method = v; c.mode = null; A.save(); draw(); }),
             h("p", { class: "hint" }, A.METHODS[p.method].help),
