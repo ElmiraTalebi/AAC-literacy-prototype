@@ -37,6 +37,7 @@ AAC.PICS = {
   kite: '<path d="M50 6l30 34-30 44-30-44z" fill="#d9483b"/><path d="M50 6v78M20 40h60" stroke="#fdfbf3" stroke-width="3"/><path d="M50 84q-10 6 0 10" fill="none" stroke="#2f7fb8" stroke-width="3" stroke-linecap="round"/><path d="M44 90l12 4M46 96l10-6" stroke="#f2b632" stroke-width="3" stroke-linecap="round"/>',
   star: '<path d="M50 8l12 27 30 3-22 20 7 30-27-16-27 16 7-30L8 38l30-3z" fill="#f7c331" stroke="#e8a51c" stroke-width="3" stroke-linejoin="round"/>',
   basket: '<path d="M14 44h72l-9 44q-1 6-8 6H31q-7 0-8-6z" fill="#c98f4f"/><path d="M20 58h60M23 72h54" stroke="#a9773a" stroke-width="4"/><path d="M36 46v46M50 46v48M64 46v46" stroke="#a9773a" stroke-width="3"/><rect x="8" y="38" width="84" height="12" rx="6" fill="#b27a3c"/>',
+  wagon: '<path d="M6 40h76l-8 30H14z" fill="#d9483b"/><path d="M6 40h76" stroke="#a8322a" stroke-width="6" stroke-linecap="round"/><path d="M82 44l14-14" stroke="#5a3d25" stroke-width="5" stroke-linecap="round"/><circle cx="26" cy="78" r="12" fill="#3b3a36"/><circle cx="26" cy="78" r="5" fill="#cfc8b6"/><circle cx="64" cy="78" r="12" fill="#3b3a36"/><circle cx="64" cy="78" r="5" fill="#cfc8b6"/>',
   splat:'<path d="M50 12q10 12 22 6t8 12q14 2 8 14t4 20q-12 4-14 16t-18 4q-10 12-20 2t-20-8q4-12-6-20t6-18q-2-14 10-14t20-14z" fill="#9a4f93"/><circle cx="42" cy="40" r="5" fill="#b872b1"/>'
 };
 
@@ -83,4 +84,44 @@ AAC.scene = function (page, stage, before, apples) {
     s += '<g transform="translate(' + b[0] + " " + b[1] + ") scale(" + (b[2] / 100) + ')"><g class="tp" data-pic="basket">' + a + AAC.PICS.basket + "</g></g>";
   }
   return '<svg viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + s + "</svg>";
+};
+
+/* THE JOURNEY PICTURE for a story with a goal (see data/books.js).
+   pos   how many stones Pip has reached (0 = at the start, gifts.length = at the party)
+   walk  true when Pip has just moved one stone: he hops over from the stone before, and what he picked up pops in. */
+AAC.journey = function (book, pos, walk) {
+  const J = book.journey, n = J.gifts.length, P = AAC.PICS, B = AAC.BODY;
+  pos = Math.max(0, Math.min(n, pos));
+  const sx = i => 40 + i * 14.5, GY = 104, X0 = 24;                    // where the stones are
+  const put = (name, x, y, size, cls, body) => '<g transform="translate(' + x.toFixed(1) + " " + y.toFixed(1) + ") scale(" + (size / 100) + ')"><g class="tp ' + (cls || "") + '" data-pic="' + name + '"><g class="idle">' + (body && B[name] ? B[name] : "") + P[name] + "</g></g></g>";
+  let s = '<rect x="-300" width="800" height="120" fill="#cfe8fb"/><rect x="-300" y="78" width="800" height="42" fill="#c9dd9a"/>'
+    + '<ellipse cx="40" cy="80" rx="70" ry="10" fill="#b9d489"/><ellipse cx="150" cy="80" rx="60" ry="8" fill="#b9d489"/>'
+    + '<g class="cloud c1"><ellipse cx="20" cy="44" rx="17" ry="6" fill="#fff"/><ellipse cx="32" cy="40" rx="11" ry="6" fill="#fff"/></g><g class="cloud c2"><ellipse cx="110" cy="50" rx="13" ry="5" fill="#fff" opacity=".85"/></g>'
+    + '<g class="flowers"><circle cx="-40" cy="96" r="3" fill="#ff7a59"/><circle cx="-18" cy="112" r="3" fill="#ffc233"/><circle cx="-70" cy="110" r="3" fill="#c2579b"/><circle cx="232" cy="98" r="3" fill="#ffc233"/><circle cx="250" cy="112" r="3" fill="#ff7a59"/><circle cx="276" cy="100" r="3" fill="#c2579b"/><circle cx="70" cy="90" r="2" fill="#fff"/><circle cx="118" cy="88" r="2" fill="#ffc233"/></g>';
+  s += put("sun", 62, 34, 20);
+  /* the party at the end of the path: the barn with flags and balloons, and Pig waiting */
+  s += put("barn", 152, 26, 58)
+    + '<path d="M150 44q30 10 62 0" fill="none" stroke="#5a3d25" stroke-width=".8"/>' + [0, 1, 2, 3, 4, 5].map(k => '<path d="M' + (156 + k * 9) + " " + (46.5 + Math.sin((k + 0.5) / 6 * Math.PI) * 3.6) + 'l6 0l-3 7z" fill="' + ["#ffc233", "#ff7a59", "#5b4bdb", "#2f9e6e", "#2b8fc4", "#c2579b"][k] + '"/>').join("")
+    + '<g class="balloon2"><path d="M204 60v22" stroke="#5a3d25" stroke-width=".7"/><ellipse cx="204" cy="52" rx="6" ry="8" fill="#ff7a59"/></g><g class="balloon2 b2"><path d="M212 64v18" stroke="#5a3d25" stroke-width=".7"/><ellipse cx="212" cy="57" rx="5.5" ry="7.5" fill="#5b4bdb"/></g>'
+    + put("pig", 176, 64, 28, pos >= n ? "boing" : "", true);
+  /* the path: a stone for every answer. Stones already reached are gold; the next one glows */
+  s += '<path d="M' + X0 + " " + (GY + 1) + "H" + (sx(n - 1) + 14) + '" stroke="#e7d9a8" stroke-width="9" stroke-linecap="round" opacity=".9"/>';
+  for (let i = 0; i < n; i++)
+    s += '<ellipse class="stone' + (i < pos ? " done" : i === pos ? " next" : "") + '" cx="' + sx(i) + '" cy="' + (GY + 1) + '" rx="6" ry="2.6"/>';
+  /* what still waits on the stones ahead */
+  J.gifts.forEach((g, i) => { if (!g || i < pos) return; s += g === "cat" ? put("cat", sx(i) - 9, GY - 26, 18, "", true) : put(g, sx(i) - 7, GY - 16, 14, "waiting"); });
+  /* Pip, the friends who walk with him, and the wagon with the presents */
+  const got = J.gifts.slice(0, pos), X = pos === 0 ? X0 : sx(pos - 1), newest = walk ? J.gifts[pos - 1] : null;
+  const fresh = g => (g === newest ? "newgift" : "");
+  let w = "";
+  /* the cat rides in the wagon, with the presents around her */
+  if (got.indexOf("cat") >= 0) w += put("cat", -34, GY - 24, 15, fresh("cat"));
+  const inWagon = got.filter(g => g && g !== "cat" && g !== "hat");
+  inWagon.forEach((g, k) => { w += put(g, -37 + k * 4.4, GY - 20 - (k % 2) * 2, 9, fresh(g)); });
+  w += put("wagon", -39, GY - 16.5, 21);
+  w += put("dog", -15, GY - 38, 28, "", true);
+  if (got.indexOf("hat") >= 0) w += put("hat", -11, GY - 49, 20, fresh("hat"));
+  const dx = pos === 0 ? 0 : (pos === 1 ? X0 : sx(pos - 2)) - X;
+  s += '<g transform="translate(' + X + ' 0)"><g class="' + (walk && dx ? "walk" : "") + '" style="--dx:' + dx.toFixed(1) + 'px">' + w + "</g></g>";
+  return '<svg viewBox="0 30 220 90" preserveAspectRatio="xMidYMax meet" aria-hidden="true">' + s + "</svg>";
 };

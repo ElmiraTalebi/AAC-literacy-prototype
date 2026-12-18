@@ -23,7 +23,7 @@ There is **one story on one screen** (`data/books.js`). It plays by itself, one 
 2. The teacher sits next to the student and presses **Start the story**.
 3. After a sentence, a question pops up under the picture with three choices. The story waits for the answer.
 4. The first 3 questions are **practice**: a hand shows the answer. The teacher then chooses: start the questions, practise again, or stop for today.
-5. Every answer, right or wrong, puts an apple in Pip's basket in the picture, and Pip jumps for joy. Then the story goes on by itself.
+5. Every answer, right or wrong, takes Pip one stone closer to the party, where he picks up what waits on that stone. Then the story goes on by itself.
 6. **Pause** holds the story at any moment (the student can still touch the pictures). **Stop** ends for today and keeps every answer.
 7. Other teacher controls: **With help**, **Unclear**, **No response** (shows the answer, saved as no response), **Skip**, **Fix** (the first answer is kept).
 8. Buttons work with one quick tap. An optional **child lock** (off by default) makes teacher buttons need a half-second hold.
@@ -59,7 +59,7 @@ Practice pages are never scored. Results are descriptive counts, not validated s
 | One continuous story with 8 scored questions and 3 practice questions, seven skills | Working. Content is a first draft |
 | The story plays by itself; questions pop up under the picture | Working |
 | Engagement: characters that move all the time, a move and a sound for each picture when touched, words that light up as the sentence comes | Working |
-| Rewards that belong to the story: after every answer (right or wrong) Pip does a happy jump and an apple flies into his basket in the picture; at the end the friends share the apples | Working. "Calm" on the Profile page, or Animations and Selection sound off, tones it down |
+| The reward is the story moving on: Pip is walking to Pig's birthday party along a path of stones. Every answer (right or wrong) sends him a star and he walks one stone closer, picking up a friend and presents on the way. The party is the ending | Working. "Calm" on the Profile page, or Animations and Selection sound off, tones it down |
 | Touch, switch scanning (Space or Enter), dwell, teacher-recorded answers | Working |
 | With help, unclear, no response, skip, fix, notes, pause with a reason | Working |
 | One skill or several mixed, changeable during the story; pause and stop at any moment | Working |

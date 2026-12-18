@@ -120,11 +120,11 @@
       const toggle = t => { picked = picked.indexOf(t) >= 0 ? picked.filter(x => x !== t) : A.SKILLS.filter(x => x === t || picked.indexOf(x) >= 0); draw(); };
       root.replaceChildren(page("Start the story", { tab: "menu", actions: [h("span", { class: "meta" }, "Use"), A.uiSeg([["screen", "Screen"], ["paper", "Printed book"]], format, v => { format = v; draw(); })] },
         h("div", { class: "bookhero" },
-          h("div", { class: "scene", html: A.scene({ bg: book.bg, pics: "barn sun dog hat cat pig" }, book.stage) }),
+          h("div", { class: "scene", html: A.journey(book, 3, false) }),
           h("div", { class: "bhtext" },
             h("span", { class: "eyebrow" }, "The story"),
             h("h2", null, book.title),
-            h("p", null, "One story on one screen. It plays by itself, and a question pops up after a sentence, with three choices. You can pause or stop at any moment."),
+            h("p", null, "Pip is on his way to Pig\u2019s birthday party. Every answer takes him one stone closer, and he picks up a friend and presents on the way. The story plays by itself; you can pause or stop at any moment."),
             h("button", { class: "btn primary big", disabled: !picked.length || !leftAll,
               onclick: () => { S.start(st, book.id, { skills: picked, format: format, fresh: fresh }); A.go("session"); } },
               !picked.length ? "Tick at least one skill" : !leftAll ? "Everything ticked is answered" : "Start the story"),
@@ -352,7 +352,7 @@
         h("div", { class: "sheet pagesheet" },
           h("h2", { class: "sheeth" }, b.title + ": the pictures"),
           h("div", { class: "ppages" }, b.pages.map((pg, n) => h("div", { class: "ppage" },
-            h("div", { class: "scene", html: A.scene({ bg: b.bg, pics: pg.pics }, b.stage) }), h("p", { class: "ptext2" }, pg.t), h("span", { class: "pageno" }, n + 1)))))));
+            h("div", { class: "scene", html: A.journey(b, Math.max(0, n - 2), false) }), h("p", { class: "ptext2" }, pg.t), h("span", { class: "pageno" }, n + 1)))))));
     }
     draw();
   };

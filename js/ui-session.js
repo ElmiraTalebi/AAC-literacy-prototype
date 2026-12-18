@@ -64,22 +64,27 @@
     }
 
     /* ----- the sticker row along the top: one place for every question, filled when it is answered ----- */
-    const stickerName = n => A.SETTINGS.stickers[n % A.SETTINGS.stickers.length];
-    function topbar() {
+    const stickerName = n => giftName(n);
+    function topbar() {                       // the way to the party: one place for every stone, filled with what Pip picked up there
       const bar = h("div", { class: "topbar" });
-      const pr = ui.ended ? { done: 0, total: 0 } : S.progress(st);
-      if (p.progress && !p.simple && pr.total) {
-        bar.append(h("div", { class: "stickrow", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": pr.total, "aria-valuenow": pr.done, "aria-label": "Questions answered" },
-          Array.from({ length: pr.total }, (_, i) => h("span", { class: "slot" + (i < pr.done ? " got" : i === pr.done ? " now" : "") }, i < pr.done ? A.pic(stickerName(i)) : null))));
+      if (p.progress && !p.simple && !ui.ended) {
+        const pos = posNow(), n = J.gifts.length;
+        bar.append(h("div", { class: "stickrow", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": n, "aria-valuenow": pos, "aria-label": "Steps to the party" },
+          Array.from({ length: n }, (_, i) => h("span", { class: "slot" + (i < pos ? " got" : i === pos ? " now" : "") }, i < pos ? A.pic(giftName(i)) : null)),
+          h("span", { class: "slot goal" + (pos >= n ? " got" : "") }, A.pic("pig"))));
       }
       return bar;
     }
 
     /* ----- the cover ----- */
-    const stageSvg = (pg, before) => { const d = h("div", { class: "scene", html: A.scene({ bg: book.bg, pics: pg.pics }, book.stage, before, p.progress && !p.simple ? c.stickers : null), role: "img", "aria-label": "Story picture" }); const svg = d.querySelector("svg"); svg.setAttribute("preserveAspectRatio", "xMidYMax meet"); svg.setAttribute("viewBox", "0 14 200 106"); return d; };
+    /* How far Pip is: one stone for every story sentence already passed (plus one once this sentence's question is answered). */
+    const J = book.journey;
+    const posNow = () => { const st2 = S.step(st); return c.steps.slice(0, c.i).filter(x => x.phase === "test").length + (st2 && st2.phase === "test" && ui.answeredAt === c.i ? 1 : 0) + (ui.ended || (st2 && st2.kind === "end") ? 0 : 0); };
+    const giftName = i => (J.gifts[i] && J.gifts[i] !== "cat" ? J.gifts[i] : J.gifts[i] === "cat" ? "cat" : "star");
+    const stageSvg = (walk) => h("div", { class: "scene", html: A.journey(book, posNow(), !!walk && p.animations), role: "img", "aria-label": "Story picture" });
     function cover() {
       speakOnce("cover", book.title);
-      return h("div", { class: "book cover" }, stageSvg({ pics: book.hero }),
+      return h("div", { class: "book cover" }, stageSvg(false),
         h("div", { class: "booktext" }, h("p", { class: "covertitle" }, book.title.split("").map((ch, k) => ch === " " ? " " : h("span", { class: "cl", style: { animationDelay: (k * 0.07) + "s" } }, ch)))));
     }
     /* How long a sentence stays up before the story moves on. */
@@ -90,14 +95,13 @@
       const asking = ui.asking && !still;
       const el = h("div", { class: "book" + (asking ? " asking" : "") + (storyOn() ? "" : " nostory") });
       if (storyOn()) {
-        /* a picture that was not in the scene a moment ago pops in; nothing else moves, so the story is one continuous scene */
-        if (ui.seen !== c.i && !still) { const prev = c.steps.slice(0, c.i).reverse().find(x => x.kind === "page"); ui.before = prev ? book.pages[prev.page].pics.split(" ") : []; ui.seen = c.i; ui.fresh = true; }
-        const scene = stageSvg(pg, ui.fresh && p.animations ? ui.before : null);
-        ui.fresh = false;
+        /* one continuous scene: only Pip's place on the path changes */
+        const pos = posNow(), walk = ui.lastPos != null && pos > ui.lastPos && !still; ui.lastPos = Math.max(ui.lastPos || 0, pos);
+        const scene = stageSvg(walk);
         if (!asking) {
           scene.addEventListener("click", e => {                 // touching a picture makes it jump
             const g = e.target.closest ? e.target.closest(".tp") : null; if (!g || !p.animations) return;
-            const n = g.getAttribute("data-pic"), move = { sun: "spin", ball: "spin", pig: "wiggle", cat: "wiggle", fish: "spin" }[n] || "boing";
+            const n = g.getAttribute("data-pic"), move = { sun: "spin", ball: "spin", pig: "wiggle", cat: "wiggle", wagon: "wiggle", jam: "spin" }[n] || "boing";
             g.classList.remove("boing", "spin", "wiggle", "enter"); void g.getBoundingClientRect(); g.classList.add(move);
             const snd = A.SETTINGS.touchSounds[n]; if (p.sounds) { if (snd) A.audio.tune(snd[0], snd[1], 0.11); else A.audio.blip(); }
             burst(e.clientX, e.clientY, 6);
@@ -107,7 +111,7 @@
       }
       if (!asking) {
         if (!still) speakOnce("p" + c.i, plain(pg.t));
-        el.append(h("div", { class: "booktext" }, h("p", { class: "storytext" + (ui.textSeen === c.i ? "" : " fadein") }, ui.textSeen === c.i ? pg.t : pg.t.split(" ").map((w, k) => [h("span", { class: "w", style: { animationDelay: (0.5 + k * 0.42) + "s" } }, w), " "]))));
+        el.append(h("div", { class: "booktext" }, h("p", { class: "storytext caption" + (ui.textSeen === c.i ? "" : " fadein") }, ui.textSeen === c.i ? pg.t : pg.t.split(" ").map((w, k) => [h("span", { class: "w", style: { animationDelay: (0.5 + k * 0.42) + "s" } }, w), " "]))));
         ui.textSeen = c.i;
         /* the story goes on by itself: after the sentence, the question pops up, or the next sentence comes */
         if (!still && !ui.paused && !ui.modal && !ui.drawer)
@@ -166,22 +170,21 @@
       const r = cell.getBoundingClientRect();
       burst(r.left + r.width / 2, r.top + r.height / 2, 14);
       if (p.animations) root.querySelectorAll(".scene .tp").forEach((g, k) => { g.classList.remove("boing", "enter", "spin", "wiggle"); void g.getBoundingClientRect(); g.style.animationDelay = (k * 0.07) + "s"; g.classList.add("boing"); });
-      /* the reward happens inside the story: Pip does a happy jump, and an apple flies into his basket */
-      const hero = root.querySelector('.scene [data-pic="' + book.hero + '"]');
-      if (hero && p.animations) { hero.classList.remove("boing"); void hero.getBoundingClientRect(); hero.style.animationDelay = "0s"; hero.classList.add("happy"); }
-      const slot = root.querySelector('.scene [data-pic="basket"]') || root.querySelector(".slot.now");
-      if (!withSticker || !p.progress || !slot) return;
-      const fly = h("span", { class: "flysticker", "aria-hidden": "true" }, A.pic(stickerName(Math.max(0, c.stickers - 1))));
+      /* the reward moves the story on: a star flies to Pip, and he walks one stone closer to the party, picking up what waits there */
+      const target = root.querySelector('.scene [data-pic="dog"]');
+      if (!withSticker || !target) { if (target && p.animations) { target.classList.remove("boing"); void target.getBoundingClientRect(); target.classList.add("happy"); } return; }
+      const fly = h("span", { class: "flysticker", "aria-hidden": "true" }, A.pic("star"));
       fly.style.left = (r.left + r.width / 2 - 45) + "px"; fly.style.top = (r.top + r.height / 2 - 45) + "px";
       document.body.append(fly);
-      const s2 = slot.getBoundingClientRect();
-      setTimeout(() => { fly.style.transform = "translate(" + (s2.left + s2.width / 2 - (r.left + r.width / 2)) + "px, " + (s2.top + s2.height / 2 - (r.top + r.height / 2)) + "px) scale(.3) rotate(360deg)"; }, 500);
+      const s2 = target.getBoundingClientRect();
+      setTimeout(() => { fly.style.transform = "translate(" + (s2.left + s2.width / 2 - (r.left + r.width / 2)) + "px, " + (s2.top + s2.height / 2 - (r.top + r.height / 2)) + "px) scale(.3) rotate(360deg)"; }, 400);
       setTimeout(() => {
         fly.remove(); burst(s2.left + s2.width / 2, s2.top + s2.height / 3, 8);
-        const scene = root.querySelector(".scene"), old = scene && scene.querySelector("svg");
-        if (old) { const fresh = stageSvg(book.pages[S.step(st).page] || {}, null).querySelector("svg"); old.replaceWith(fresh); }      // the basket now shows one more apple
-        const now = root.querySelector(".slot.now"); if (now) { now.classList.add("got", "justgot"); now.replaceChildren(A.pic(stickerName(0))); }
-      }, 1250);
+        ui.answeredAt = c.i; ui.lastPos = posNow();
+        const old = root.querySelector(".scene"); if (old) old.replaceWith(stageSvg(true));
+        const bar = root.querySelector(".topbar"); if (bar) bar.replaceWith(topbar());
+        if (p.sounds) A.audio.tune([392, 523, 659], "sine", 0.1);
+      }, 1100);
     }
     function wire(step, item, row) {
       const method = c.format === "paper" ? "partner" : p.method;
@@ -232,7 +235,7 @@
       if (ui.locked || step.phase !== "test" || !ui.asking) return;
       ui.drawer = false;
       S.answer(st, kind, { rt: null, n: ui.n, mode: modeNow() });
-      ui.t0 = 0;
+      ui.t0 = 0; ui.answeredAt = c.i;
       if (kind === "noresponse" && A.SETTINGS.showAfterNoResponse) { ui.revealItem = S.step(st) && A.itemById(c.lastItem); ui.reveal = true; draw(); ui.locked = true; later(after, 2400); return; }
       ui.locked = true; later(after, 250);
     }
@@ -381,18 +384,18 @@
         S.close(st, "completed");
         if (p.reward !== "none" && !p.simple) {
           if (p.sounds) A.audio.tune(A.SETTINGS.fanfare, "triangle", 0.15);
-          if (p.voice) later(() => A.audio.speak("Apples for all! You did it, " + st.name + "!"), 1300);
+          if (p.voice) later(() => A.audio.speak(J.goal + " You did it, " + st.name + "!"), 1300);
         }
       }
       const e = ui.ended, party = p.reward !== "none" && !p.simple;
       const confetti = party ? h("div", { class: "confetti", "aria-hidden": "true" }, Array.from({ length: 36 }, (_, i) => h("i", { style: { left: (i * 37 % 100) + "%", background: COLORS[i % COLORS.length], animationDelay: (i % 9) * 0.14 + "s" } }))) : null;
       const balloons = party ? h("div", { class: "balloons", "aria-hidden": "true" }, [8, 22, 78, 92].map((x, i) => h("i", { style: { left: x + "%", background: COLORS[(i + 1) % COLORS.length], animationDelay: i * 0.5 + "s" } }))) : null;
       /* the end of the story: the friends share the apples from Pip's basket */
-      const friends = party ? h("div", { class: "friends", "aria-hidden": "true" }, ["cat", "dog", "pig"].map((n, i) => h("span", { class: "friend", style: { animationDelay: i * 0.15 + "s" } }, A.pic(n), e.stickers ? h("span", { class: "munch", style: { animationDelay: (1 + i * 0.3) + "s" } }, A.pic("apple")) : null))) : null;
+      const friends = party ? h("div", { class: "friends", "aria-hidden": "true" }, ["cat", "dog", "pig"].map((n, i) => h("span", { class: "friend", style: { animationDelay: i * 0.15 + "s" } }, A.pic(n), n === "pig" ? h("span", { class: "munch", style: { animationDelay: "1s" } }, A.pic("hat")) : null))) : null;
       return h("div", { class: "endcard" + (party ? " party" : "") }, confetti, balloons,
-        h("h2", { class: "alldone" }, party ? "Apples for all!" : "The end"),
+        h("h2", { class: "alldone" }, party ? J.goal : "The end"),
         friends,
-        e.stickers && !p.simple ? h("div", { class: "stickbook", "aria-label": e.stickers + " stickers" }, Array.from({ length: e.stickers }, (_, i) => h("span", { class: "bigsticker", style: { animationDelay: (0.6 + i * 0.18) + "s" } }, A.pic(stickerName(i))))) : null,
+        !p.simple ? h("div", { class: "stickbook", "aria-label": "Presents for Pig" }, J.gifts.filter(g => g && g !== "cat" && g !== "hat").map((g, i) => h("span", { class: "bigsticker", style: { animationDelay: (0.6 + i * 0.25) + "s" } }, A.pic(g)))) : null,
         h("div", { class: "endteacher" },
           h("span", { class: "eyebrow" }, "For the teacher"),
           h("p", null, e.scored + " answers recorded today from \u201c" + book.title + "\u201d." + (e.warmTotal ? " Practice: " + e.warm + " of " + e.warmTotal + " right at the first touch." : "")),
