@@ -27,3 +27,20 @@
 
   A.go("home");
 })();
+
+/* ALWAYS THE NEWEST VERSION. A website keeps the start page in the browser's memory for a while, so after an update the browser
+   may go on showing the version before. On the website (not inside Claude) this asks the site which version is the newest,
+   and reloads the page once if the one on screen is older. */
+(function () {
+  try {
+    if (!/^https?:$/.test(location.protocol) || !/github\.io$/.test(location.hostname)) return;
+    const mine = (Array.from(document.scripts).map(function (s) { return (/[?&]v=([0-9a-z]+)/.exec(s.src) || [])[1]; }).filter(Boolean)[0]) || "";
+    window.AAC.version = mine;
+    fetch(location.pathname + "?check=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (t) {
+      const newest = (/[?&]v=([0-9a-z]+)/.exec(t) || [])[1];
+      if (!newest || newest === mine) return;
+      let tried = ""; try { tried = sessionStorage.getItem("aac-reloaded-for") || ""; sessionStorage.setItem("aac-reloaded-for", newest); } catch (e) {}
+      if (tried !== newest) location.replace(location.pathname + "?v=" + newest + location.hash);
+    }).catch(function () {});
+  } catch (e) {}
+})();
