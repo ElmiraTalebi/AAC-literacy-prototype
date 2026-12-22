@@ -721,3 +721,16 @@ button.brand.brandbtn { background: none; border: 0; padding: 0; font: inherit; 
 .pagelead { margin: 0 0 14px; color: var(--muted, #5b6478); max-width: 70ch; }
 
 .freshrow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 4px 0 10px; } .freshlabel { font-weight: 700; }
+
+/* THE SETTINGS DRAWER: slides in from the right under the top bar; the page behind dims */
+.setmenu.sidepanel { position: fixed; right: 0; top: 64px; bottom: 0; left: auto; width: min(440px, 92vw); overflow-y: auto; overscroll-behavior: contain; border: 0; border-left: 2px solid var(--line, #d9dfec); border-radius: 22px 0 0 0; padding: 18px 20px 28px; box-shadow: -18px 0 44px rgba(28,37,65,.2); z-index: 30; }
+.setmenu.sidepanel.opening { animation: drawerin .26s cubic-bezier(.2,.8,.2,1) both; } .setmenu.sidepanel.closing { animation: drawerout .22s ease-in both; }
+@keyframes drawerin { from { transform: translateX(104%); } } @keyframes drawerout { to { transform: translateX(104%); } }
+.setback { top: 64px; background: rgba(28,37,65,.32); } .setback.opening { animation: dimin .26s ease-out both; } .setback.closing { animation: dimout .22s ease-in both; }
+@keyframes dimin { from { opacity: 0; } } @keyframes dimout { to { opacity: 0; } }
+.setmenu .setgroup { margin: 20px 0 0; padding-top: 14px; border-top: 2px solid var(--line, #e3e8f2); font-size: .8em; letter-spacing: .06em; text-transform: uppercase; color: var(--muted, #5b6478); }
+.setmenu .sethead + .setgroup { margin-top: 12px; }
+.setmenu.sidepanel .sethead b { font-size: 1.3em; }
+.who .bars.x { font-size: 16px; font-weight: 700; }
+.app.noanim .setmenu.sidepanel, .app.noanim .setback { animation: none; }
+@media (prefers-reduced-motion: reduce) { .setmenu.sidepanel, .setback { animation: none !important; } }

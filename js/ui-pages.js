@@ -10,28 +10,45 @@
   }
   /* What the teacher has chosen on the Assess page, kept while the settings menu is opened and closed. Cleared when an
      assessment starts and when another student is chosen, so nothing carries over. */
-  let sel = null, menuOpen = false;
+  let sel = null, menuOpen = false, menuAnim = false, menuScroll = 0;
+  /* THE SETTINGS DRAWER slides in from the right when it is opened and out again when it is closed. Changing a setting redraws the page
+     with the drawer still open: then it does not slide again and keeps its scroll place. */
+  function openMenu() { menuOpen = true; menuAnim = true; menuScroll = 0; A.go(A.route.view); }
+  function closeMenu() {
+    if (!menuOpen) return;
+    const d = document.querySelector(".setmenu"), b = document.querySelector(".setback"), still = document.querySelector(".app.noanim");
+    const done = () => { if (!menuOpen) return; menuOpen = false; A.go(A.route.view); };
+    if (!d || still) { done(); return; }
+    d.classList.remove("opening"); d.classList.add("closing"); if (b) { b.classList.remove("opening"); b.classList.add("closing"); }
+    setTimeout(done, 230);
+  }
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && menuOpen) closeMenu(); });
   const SEL = st => (sel && sel.student === st.id ? sel : (sel = { student: st.id, picked: [], bookId: null, format: "screen", fresh: false }));
   /* THE SETTINGS MENU (three lines beside the student's name): everything optional about an assessment. */
   function settingsMenu(st) {
-    const p = st.profile, o = SEL(st), again = () => A.go(A.route.view);
+    const p = st.profile, o = SEL(st), again = () => { const d = document.querySelector(".setmenu"); menuScroll = d ? d.scrollTop : 0; A.go(A.route.view); };
     const set = (k, v) => { p[k] = v; A.save(); again(); };
     const row = (label, seg, hint) => h("div", { class: "optrow" }, h("span", null, label), seg, hint ? h("span", { class: "hint" }, hint) : null);
     const r = A.round(st), has = Object.keys(r.results).length > 0, warm = p.practice || 0;
-    const el = h("div", { class: "setmenu", role: "dialog", "aria-label": "Assessment settings" },
+    const group = t => h("h3", { class: "setgroup" }, t);
+    const el = h("div", { class: "setmenu sidepanel" + (menuAnim ? " opening" : ""), role: "dialog", "aria-label": "This assessment" },
       h("div", { class: "sethead" }, h("b", null, "This assessment"), h("span", { class: "hint" }, "How the next story runs for " + st.name + ". Change any time.")),
+      group("This time"),
       /* first of all: go on with the assessment that is open, or begin a new one */
       has ? row("Continue or start new", A.uiSeg([[false, "Continue " + r.label + " (started " + A.fmtDate(r.startedAt) + ")"], [true, "Start a new assessment"]], o.fresh, v => { o.fresh = v; again(); }), o.fresh ? "A new assessment is opened when you press Start. Every question is asked again. The old answers are kept in Results." : "Answers are added to " + r.label + ". Questions already answered are not asked again.")
           : row("Continue or start new", h("span", { class: "hint" }, "No answers yet, so this is a new assessment (" + r.label + ")."), null),
       row("Practice questions first", A.uiSeg([[0, "None"], [1, "1"], [2, "2"], [3, "3"]], warm, v => set("practice", v)), warm ? "They look like the real questions but do not count." : "The real questions start at once."),
-      row("Who moves the story on", A.uiSeg([[true, "Teacher"], [false, "Automatic"]], !!p.guided, v => set("guided", v)), p.guided ? "You press Ask the question and Next." : "The story plays by itself. You can pause."),
       row("Skills in one story", A.uiSeg([[false, "One skill"], [true, "Mix several skills"]], !!p.mix, v => set("mix", v)), p.mix ? "Tick several skills in step 1. They take turns from sentence to sentence." : "Every question is about the skill you chose."),
       row("Where the child answers", A.uiSeg([["screen", "On this screen"], ["paper", "On paper: record a paper-based assessment"]], o.format, v => { o.format = v; again(); }), o.format === "paper" ? "The child points on the printed pages (see Print materials) and you record each answer here." : ""),
+      group("How the story runs"),
+      row("Who moves the story on", A.uiSeg([[true, "Teacher"], [false, "Automatic"]], !!p.guided, v => set("guided", v)), p.guided ? "You press Ask the question and Next." : "The story plays by itself. You can pause."),
       row("Voice: pause after the question", A.uiSeg([[400, "0.4 s"], [800, "0.8 s"], [1300, "1.3 s"], [2000, "2 s"]], p.pauseQ || 800, v => set("pauseQ", v)), "Before the first choice is named."),
       row("Voice: pause between choices", A.uiSeg([[400, "0.4 s"], [700, "0.7 s"], [1000, "1 s"], [1500, "1.5 s"]], p.pauseC || 700, v => set("pauseC", v)), "After each choice is named."),
       h("p", { class: "hint" }, "How " + st.name + " sees, hears and answers (voice, sounds, response method, child lock) is on the Child\u2019s settings tab."));
-    /* the menu opens just under the name button, wherever the top bar has put it */
-    requestAnimationFrame(() => { const b = document.querySelector(".appbar .who"), s = el.parentNode; if (b && s) el.style.top = Math.round(b.getBoundingClientRect().bottom - s.getBoundingClientRect().top + 8) + "px"; });
+    /* the drawer hangs under the top bar, so the bar and its \u2715 stay in reach */
+    const anim = menuAnim, top = () => { const bar = document.querySelector(".appbar"), y = bar ? Math.max(0, Math.round(bar.getBoundingClientRect().bottom)) : 0; el.style.top = y + "px"; const bk = document.querySelector(".setback"); if (bk) { bk.style.top = y + "px"; if (anim) bk.classList.add("opening"); } };
+    menuAnim = false;
+    requestAnimationFrame(() => { top(); if (menuScroll) el.scrollTop = menuScroll; });
     return el;
   }
   /* Every teacher page: a top bar with the tabs, then the page. opts = { tab, actions } */
@@ -42,10 +59,10 @@
       h("header", { class: "appbar" },
         A.hist.length ? h("button", { class: "tab backbtn", "aria-label": "Back", title: "Back to the page before", onclick: () => { menuOpen = false; A.back(); } }, "\u2190") : null,
         h(inside ? "button" : "span", inside ? { class: "brand brandbtn", title: "All students", "aria-label": "Literacy check: go to the list of students", onclick: () => { menuOpen = false; A.go("home"); } } : { class: "brand" }, h("span", { class: "logo" }, "Aa"), h("span", { class: "brandname" }, "Literacy check")),
-        inside ? h("nav", { class: "tabs", "aria-label": "Sections" }, TABS.map(t => h("button", { class: "tab" + (opts.tab === t[0] ? " on" : ""), "aria-current": opts.tab === t[0] ? "page" : null, onclick: () => A.go(t[0]) }, t[1]))) : h("span", { class: "grow" }),
-        inside ? h("button", { class: "who" + (menuOpen ? " on" : ""), "aria-expanded": menuOpen ? "true" : "false", title: "Student and assessment settings", onclick: () => { menuOpen = !menuOpen; A.go(A.route.view); } }, avatar(st), h("span", null, st.name), h("span", { class: "bars", "aria-hidden": "true" }, "\u2630")) : h("button", { class: "tab" + (opts.tab === "help" ? " on" : ""), onclick: () => A.go("help") }, "Help"),
+        inside ? h("nav", { class: "tabs", "aria-label": "Sections" }, TABS.map(t => h("button", { class: "tab" + (opts.tab === t[0] ? " on" : ""), "aria-current": opts.tab === t[0] ? "page" : null, onclick: () => { menuOpen = false; A.go(t[0]); } }, t[1]))) : h("span", { class: "grow" }),
+        inside ? h("button", { class: "who" + (menuOpen ? " on" : ""), "aria-expanded": menuOpen ? "true" : "false", title: "Student and assessment settings", onclick: () => { if (menuOpen) closeMenu(); else openMenu(); } }, avatar(st), h("span", null, st.name), h("span", { class: "bars" + (menuOpen ? " x" : ""), "aria-hidden": "true" }, menuOpen ? "\u2715" : "\u2630")) : h("button", { class: "tab" + (opts.tab === "help" ? " on" : ""), onclick: () => A.go("help") }, "Help"),
         inside && false ? h("button", { class: "menubtn" + (menuOpen ? " on" : ""), "aria-label": "Assessment settings", "aria-expanded": menuOpen ? "true" : "false", title: "Assessment settings", onclick: () => { menuOpen = !menuOpen; A.go(A.route.view); } }, "\u2630") : null),
-      inside && menuOpen ? h("div", { class: "setback", "aria-hidden": "true", onclick: () => { menuOpen = false; A.go(A.route.view); } }) : null,
+      inside && menuOpen ? h("div", { class: "setback", "aria-hidden": "true", onclick: closeMenu }) : null,
       inside && menuOpen ? settingsMenu(st) : null,
       h("main", { class: "page" },
         h("div", { class: "ptitle" }, h("h1", null, title), h("div", { class: "pactions" }, opts.actions || [])),
