@@ -231,6 +231,53 @@
         });
       } catch (e) {}
     },
+    /* CARTOON SOUND EFFECTS, made in the browser (no sound files): boing, pop, plop, whoosh, slide whistle, thud, twinkle, knock,
+       rattle, patter (little steps), zip, honk, splash, tada. A.audio.fx("boing"). Edit or add one in the FX list below. */
+    fx(name, when) {
+      try {
+        this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)();
+        const ctx = this.ctx, t0 = ctx.currentTime + (when || 0), self = this;
+        /* a tone that slides from one pitch to others: pts = [[seconds, hertz], ...] */
+        const tone = function (type, pts, vol, dur, at, wob) {
+          const o = ctx.createOscillator(), g = ctx.createGain(), t = t0 + (at || 0);
+          o.type = type; o.frequency.setValueAtTime(pts[0][1], t);
+          pts.slice(1).forEach(function (q) { o.frequency.exponentialRampToValueAtTime(q[1], t + q[0]); });
+          if (wob) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = wob[0]; lg.gain.setValueAtTime(wob[1], t); lg.gain.exponentialRampToValueAtTime(1, t + dur); l.connect(lg).connect(o.frequency); l.start(t); l.stop(t + dur); }
+          g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + dur + 0.02);
+        };
+        /* a burst of hiss through a filter that sweeps: for whooshes, splashes, taps */
+        const hiss = function (kind, f0, f1, vol, dur, at) {
+          const n = Math.floor(ctx.sampleRate * dur), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+          for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+          const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), t = t0 + (at || 0);
+          src.buffer = buf; f.type = kind; f.Q.value = 1.2; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+          g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.03, dur / 3)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          src.connect(f).connect(g).connect(ctx.destination); src.start(t); src.stop(t + dur + 0.02);
+        };
+        const FX = {
+          boing: function () { tone("triangle", [[0, 170], [0.07, 560], [0.5, 210]], 0.2, 0.5, 0, [26, 90]); },
+          hop: function () { tone("sine", [[0, 320], [0.12, 760]], 0.13, 0.14); },
+          pop: function () { tone("sine", [[0, 950], [0.07, 180]], 0.22, 0.09); hiss("highpass", 3000, 6000, 0.05, 0.03); },
+          plop: function () { tone("sine", [[0, 520], [0.13, 130]], 0.2, 0.16); tone("sine", [[0, 620], [0.05, 900]], 0.1, 0.07, 0.15); },
+          whoosh: function () { hiss("bandpass", 350, 3200, 0.2, 0.22); hiss("bandpass", 3200, 500, 0.14, 0.25, 0.18); },
+          slideup: function () { tone("sine", [[0, 300], [0.34, 1500]], 0.15, 0.36, 0, [7, 14]); },
+          slidedown: function () { tone("sine", [[0, 1500], [0.42, 240]], 0.15, 0.45, 0, [7, 14]); },
+          thud: function () { tone("sine", [[0, 150], [0.16, 48]], 0.3, 0.2); hiss("lowpass", 500, 120, 0.12, 0.1); },
+          twinkle: function () { [1320, 1760, 1568, 2093, 1760, 2637].forEach(function (f, i) { tone("sine", [[0, f], [0.1, f]], 0.09, 0.16, i * 0.065); }); },
+          knock: function () { [0, 0.13].forEach(function (at) { tone("sine", [[0, 820], [0.05, 520]], 0.2, 0.06, at); hiss("bandpass", 1800, 900, 0.08, 0.04, at); }); },
+          rattle: function () { for (let i = 0; i < 6; i++) hiss("bandpass", 2400 + (i % 2) * 900, 1800, 0.09, 0.035, i * 0.07); },
+          patter: function () { for (let i = 0; i < 4; i++) tone("sine", [[0, i % 2 ? 460 : 380], [0.04, 240]], 0.12, 0.06, i * 0.13); },
+          zip: function () { tone("sawtooth", [[0, 180], [0.24, 1100]], 0.08, 0.26); hiss("bandpass", 600, 3500, 0.1, 0.26); },
+          honk: function () { [0, 0.22].forEach(function (at) { tone("square", [[0, 330], [0.16, 330]], 0.07, 0.17, at); tone("square", [[0, 415], [0.16, 415]], 0.07, 0.17, at); }); },
+          splash: function () { hiss("highpass", 900, 4500, 0.2, 0.3); tone("sine", [[0, 480], [0.14, 120]], 0.16, 0.16); },
+          drum: function () { [0, 0.16, 0.32].forEach(function (at) { tone("sine", [[0, 190], [0.1, 70]], 0.3, 0.13, at); hiss("lowpass", 900, 200, 0.08, 0.06, at); }); },
+          ding: function () { tone("sine", [[0, 1568], [0.5, 1568]], 0.16, 0.6); tone("sine", [[0, 3136], [0.3, 3136]], 0.05, 0.35); },
+          tada: function () { [523, 659, 784].forEach(function (f, i) { tone("triangle", [[0, f], [0.1, f]], 0.14, 0.14, i * 0.11); }); [523, 659, 784, 1047].forEach(function (f) { tone("triangle", [[0, f], [0.6, f]], 0.1, 0.75, 0.36); }); self.fx("twinkle", (when || 0) + 0.55); }
+        };
+        if (FX[name]) FX[name]();
+      } catch (e) {}
+    },
     /* Reads text aloud in an American English voice, a little slower than normal speech.
        Inside the shared Claude link it uses a Claude voice (chosen on the Profile page).
        Anywhere else it uses the device's own voices and prefers the warmer American ones. */

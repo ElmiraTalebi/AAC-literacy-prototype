@@ -53,11 +53,10 @@
     const calm = () => { ui.hideKey = null; ui.borrowed = null; ui.asking = false; ui.reveal = false; ui.missed = false; ui.assist = false; };
     const fresh = () => { delete ui.said["p" + c.i]; ui.actedAt = null; ui.textSeen = null; ui.shownAt = null; };      // a sentence shown again is read and acted out again
     function joinSound(thing) { if (!p.sounds || !thing) return; const kind = (J.kinds || {})[thing] || "carry", own = A.SETTINGS.touchSounds[thing];
-      if (kind === "ride" && own) A.audio.tune(own[0], own[1], 0.11);
-      else if (kind === "ride") A.audio.tune([523, 659, 784], "triangle", 0.09);
-      else if (kind === "wear") A.audio.tune([440, 554, 659, 880], "sine", 0.07);
-      else if (kind === "pass") A.audio.tune([392, 330], "sine", 0.1);
-      else A.audio.tune([659, 880], "triangle", 0.09); }
+      if (kind === "ride") { A.audio.fx("boing"); if (own) setTimeout(() => A.audio.tune(own[0], own[1], 0.11), 420); }       // an animal springs into the wagon, then makes its own sound
+      else if (kind === "wear") { A.audio.fx("slideup"); A.audio.fx("pop", 0.36); }
+      else if (kind === "pass") A.audio.fx(thing === "fish" ? "splash" : thing === "van" ? "honk" : "whoosh");
+      else A.audio.fx("plop"); }
     function advance() {
       const step = S.step(st);
       if (step && hasQ(step) && ui.answeredAt !== c.i && !ui.locked && p.story !== false) {      // no question was answered here: the hero still goes on to the thing
@@ -186,32 +185,35 @@
         for (let k = 0; k <= hops * 2; k++) fr.push({ transform: T(x + (to - x) * k / (hops * 2), "translateY(" + (k % 2 ? -22 : 0) + "px)") });
         at.set(el, to); return play(el, fr, ms, "linear"); };
       const DO = {
-        jump: el => { if (p.sounds) A.audio.tune([330, 523], "sine", 0.07); return DO.hop(el); },
+        jump: el => { if (p.sounds) A.audio.fx("boing"); return DO.hop(el, null, null, true); },
         say: (el, arg) => Promise.all([DO.pulse(el), p.voice ? A.audio.speak(arg) : wait(600)]),
         /* the present opens: a heart pops out of it */
         open: el => { const r = el.getBoundingClientRect(), s = h("span", { class: "surprise" }, A.pic("heart"));
           s.style.left = (r.left + r.width / 2 - 28) + "px"; s.style.top = (r.top - 10) + "px"; document.body.append(s);
-          burst(r.left + r.width / 2, r.top + r.height / 3, 10); if (p.sounds) A.audio.tune([523, 659, 784, 1047], "triangle", 0.09);
+          burst(r.left + r.width / 2, r.top + r.height / 3, 10); if (p.sounds) { A.audio.fx("pop"); A.audio.fx("twinkle", 0.1); }
           const a = s.animate([{ transform: "translateY(30px) scale(.2)", opacity: 0 }, { transform: "translateY(-50px) scale(1.2)", opacity: 1, offset: 0.35 }, { transform: "translateY(-60px) scale(1)", opacity: 1, offset: 0.8 }, { transform: "translateY(-80px) scale(.8)", opacity: 0 }], { duration: 1700, easing: "ease-out" });
           a.onfinish = () => s.remove(); setTimeout(() => s.remove(), 2000); return Promise.all([DO.wiggle(el), wait(1500)]); },
-        hop: el => { const x = at.get(el) || 0; return play(el, [{ transform: T(x) }, { transform: T(x, "translateY(-30px) scale(1.04,.97)") }, { transform: T(x) }], 430); },
-        spin: el => { const x = at.get(el) || 0; el.style.transformOrigin = "50% 50%"; return play(el, [{ transform: T(x, "rotate(0deg)") }, { transform: T(x, "translateY(-14px) rotate(180deg)") }, { transform: T(x, "rotate(360deg)") }], 700).then(() => { el.style.transformOrigin = ""; }); },
-        wiggle: el => { const x = at.get(el) || 0; return play(el, [0, -9, 9, -7, 7, 0].map(d => ({ transform: T(x, "rotate(" + d + "deg)") })), 650); },
+        hop: (el, arg, who, quiet) => { const x = at.get(el) || 0; if (p.sounds && !quiet) A.audio.fx("hop"); return play(el, [{ transform: T(x) }, { transform: T(x, "translateY(-30px) scale(1.04,.97)") }, { transform: T(x) }], 430); },
+        spin: el => { const x = at.get(el) || 0; if (p.sounds) A.audio.fx("slideup"); el.style.transformOrigin = "50% 50%"; return play(el, [{ transform: T(x, "rotate(0deg)") }, { transform: T(x, "translateY(-14px) rotate(180deg)") }, { transform: T(x, "rotate(360deg)") }], 700).then(() => { el.style.transformOrigin = ""; }); },
+        wiggle: el => { const x = at.get(el) || 0; if (p.sounds) A.audio.fx("rattle"); return play(el, [0, -9, 9, -7, 7, 0].map(d => ({ transform: T(x, "rotate(" + d + "deg)") })), 650); },
         pulse: el => { const x = at.get(el) || 0; return play(el, [1, 1.25, 1, 1.2, 1].map(k => ({ transform: T(x, "scale(" + k + ")") })), 750); },
         sit: el => { const x = at.get(el) || 0; return play(el, [{ transform: T(x) }, { transform: T(x, "scale(1.06,.86)") }, { transform: T(x, "scale(1.06,.86)") }, { transform: T(x) }], 800); },
         sound: (el, arg, who) => { const snd = A.SETTINGS.touchSounds[alias[who] || who]; if (p.sounds) { if (snd) A.audio.tune(snd[0], snd[1], 0.11); else A.audio.blip(); } return DO.pulse(el); },
-        stars: el => { const r = el.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 9); if (p.sounds) A.audio.tune([784, 1047], "sine", 0.08); return wait(350); },
+        stars: el => { const r = el.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 9); if (p.sounds) A.audio.fx("twinkle"); return wait(350); },
         goto: (el, arg) => { const to = find(arg); if (!to) return Promise.resolve();
           const a = el.getBoundingClientRect(), b = to.getBoundingClientRect(), right = b.left >= a.left;
           const dx = right ? b.left - a.right + Math.min(a.width, b.width) * 0.18 : b.right - a.left - Math.min(a.width, b.width) * 0.18;
           return walk(el, (at.get(el) || 0) + dx / unit(el), 850); },
         back: el => walk(el, 0, 750),
         tap: (el, arg) => { const to = find(arg), x = at.get(el) || 0; if (!to) return Promise.resolve();
-          setTimeout(() => { if (!live()) return; const r = to.getBoundingClientRect(); burst(r.left + r.width * 0.3, r.top + r.height * 0.5, 5); if (p.sounds) A.audio.blip();
+          setTimeout(() => { if (!live()) return; const r = to.getBoundingClientRect(); burst(r.left + r.width * 0.3, r.top + r.height * 0.5, 5); if (p.sounds) A.audio.fx("knock");
             const a = to.animate([0, 8, -6, 0].map(d => ({ transform: "rotate(" + d + "deg)" })), { duration: 320 }); made.push(a); }, 170);
           return play(el, [{ transform: T(x) }, { transform: T(x + 16, "rotate(8deg)") }, { transform: T(x) }], 420); }
       };
       return (async () => {
+        if (p.sounds && pg.key && !pg.practice && pg.show == null) {                           // the thing comes into the picture with its own sound
+          if (pg.enter === "drop") { A.audio.fx("slidedown"); A.audio.fx("thud", 0.5); } else if (pg.enter === "roll") A.audio.fx("zip"); else if (pg.enter === "walk") A.audio.fx("patter", 0.15); else A.audio.fx("pop", 0.25);
+        }
         await wait(950);                                            // first the thing comes into the picture
         for (const stepText of pg.act) {
           if (!live()) return;
@@ -338,7 +340,7 @@
       return celebrate2(cell, words, withSticker, back);
     }
     function celebrate2(cell, words, withSticker, back) {
-      if (p.sounds) A.audio.tune(A.SETTINGS.cheer, "triangle", 0.11);
+      if (p.sounds) { A.audio.tune(A.SETTINGS.cheer, "triangle", 0.11); A.audio.fx("twinkle", 0.3); }
       const said = praise(words);
       if (p.simple) return said;
       const r = cell.getBoundingClientRect();
@@ -366,7 +368,7 @@
         ui.answeredAt = c.i; ui.lastPos = posNow();
         const old = root.querySelector(".scene"); if (old) old.replaceWith(stageSvg(true));
         const bar = root.querySelector(".topbar"); if (bar) bar.replaceWith(topbar());
-        if (p.sounds) A.audio.tune([392, 523, 659], "sine", 0.1);
+        if (p.sounds) A.audio.fx("patter");
         if (withSticker === true) { const sp = S.step(st); if (sp && sp.kind === "page") setTimeout(() => joinSound(book.pages[sp.page].key), 700); }
       }, 1100);
       return said;
@@ -409,7 +411,7 @@
         let chosen = null, dest = null, isWagon = false;
         row.classList.add("two");
         const mark = on => { if (!dest) return; dest.classList.toggle("ready", on); if (!isWagon) dest.disabled = !on; };
-        const submit = () => { if (!chosen || ui.locked) return; const cl = chosen; mark(false); dest.classList.remove("over"); if (p.sounds) A.audio.tune([523, 784], "sine", 0.07); choose(cl); };
+        const submit = () => { if (!chosen || ui.locked) return; const cl = chosen; mark(false); dest.classList.remove("over"); if (p.sounds) A.audio.fx("plop"); choose(cl); };
         later(() => {
           const w = p.story !== false ? root.querySelector('.scene [data-pic="wagon"]') : null;
           if (w && !w.classList.contains("away")) {
@@ -657,7 +659,7 @@
         ui.ended = { scored: c.scored, stickers: c.stickers, warm: c.warmup.filter(w => w.correct).length, warmTotal: c.warmup.length };
         S.close(st, "completed");
         if (p.reward !== "none" && !p.simple) {
-          if (p.sounds) A.audio.tune(A.SETTINGS.fanfare, "triangle", 0.15);
+          if (p.sounds) A.audio.fx("tada");
           if (p.voice) later(() => A.audio.speak(J.goal + " You did it, " + st.name + "!"), 1300);
         }
       }
