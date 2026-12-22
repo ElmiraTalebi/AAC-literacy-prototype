@@ -10,8 +10,11 @@
   const AVTINTS = ["#5b4bdb", "#2f9e6e", "#e2703a", "#2b8fc4", "#c2579b", "#f2b01e", "#7ec8e3", "#f4a8c0"];
   function avatar(st, cls) {
     let n = 0; for (const ch of st.name) n += ch.charCodeAt(0);
-    const av = st.avatar || {}, tint = av.tint || TINT[n % TINT.length];
-    return h("span", { class: "avatar " + (cls || "") + (av.pic ? " haspic" + (A.BODY[av.pic] ? "" : " low") : ""), style: { background: tint }, "aria-hidden": "true" }, av.pic && A.PICS[av.pic] ? h("span", { class: "buddyfig", html: A.buddy(av) }) : st.name.charAt(0).toUpperCase());
+    const av = st.avatar || {}, tint = av.tint || TINT[n % TINT.length], has = av.pic && A.PICS[av.pic];
+    const fig = has ? h("span", { class: "buddyfig", html: A.buddy(av) }) : null;
+    /* the picture is cut to exactly the buddy and what it wears, then centred in the circle: tall or wide, every one fits */
+    if (fig) requestAnimationFrame(() => { try { const svg = fig.querySelector("svg"), b = svg.getBBox(); if (b.width && b.height) svg.setAttribute("viewBox", [b.x - 2, b.y - 2, b.width + 4, b.height + 4].join(" ")); } catch (e) {} });
+    return h("span", { class: "avatar " + (cls || "") + (has ? " haspic" : ""), style: { background: tint }, "aria-hidden": "true" }, fig || st.name.charAt(0).toUpperCase());
   }
   A.avatar = avatar;
   /* What the teacher has chosen on the Assess page, kept while the settings menu is opened and closed. Cleared when an

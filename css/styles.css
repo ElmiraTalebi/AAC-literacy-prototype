@@ -787,3 +787,12 @@ button.brand.brandbtn { background: none; border: 0; padding: 0; font: inherit; 
 
 /* the crab and the fish are wide, not tall: they are drawn a little smaller so they stay inside the circle */
 .avatar.haspic.low .buddyfig, .avatar.party.haspic.low .buddyfig { height: 96%; margin-bottom: 5%; }
+
+/* every buddy sits whole and centred inside its circle */
+.avatar.haspic, .avatar.haspic.low { overflow: hidden; place-items: center; }
+.avatar.haspic .buddyfig, .avatar.haspic.low .buddyfig, .avatar.party.haspic .buddyfig, .avatar.party.haspic.low .buddyfig { width: 74%; height: 74%; margin: 0; }
+.avatar.haspic .buddyfig svg { width: 100%; height: 100%; }
+.avatar.big.haspic { margin-top: 0; }
+.avatar.haspic { position: relative; }
+.avatar.haspic .buddyfig, .avatar.haspic.low .buddyfig, .avatar.party.haspic .buddyfig, .avatar.party.haspic.low .buddyfig { position: absolute; inset: 15%; width: auto; height: auto; margin: 0; }
+.avatar.haspic .buddyfig svg { position: absolute; inset: 0; width: 100%; height: 100%; }
