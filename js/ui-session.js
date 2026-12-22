@@ -568,17 +568,21 @@
         const give = (cell, d) => {
           d.classList.remove("over", "beckon"); d.classList.add("got");
           const hero = sceneHero(); ui.gave = hero;
-          const from = cell.style.transform; cell.style.transform = "";
+          /* where the card rests in the row, measured without its drag offset (and without the easing that would blur the measurement) */
+          const from = cell.style.transform; cell.style.transition = "none"; cell.style.transform = "";
           const c0 = cell.getBoundingClientRect(), fig = d.querySelector(".herofig"), g = fig.getBoundingClientRect();
           cell.style.transform = from;
+          const hole = d.querySelector(".bag ellipse"), m = hole ? hole.getBoundingClientRect() : null;                        // the open mouth of the bag
           const to = (x, y, k) => "translate(" + (x - c0.left - c0.width / 2).toFixed(1) + "px," + (y - c0.top - c0.height / 2).toFixed(1) + "px) scale(" + k + ")";
-          const cx = g.left + g.width / 2, mouth = g.top + g.height * 0.74, small = Math.min(0.3, g.width * 0.36 / c0.width);
+          const cx = m ? m.left + m.width / 2 : g.left + g.width / 2, mouth = m ? m.top + m.height / 2 : g.top + g.height * 0.74;
+          const small = Math.min(0.34, (m ? m.width * 0.8 : g.width * 0.36) / c0.width), hs = c0.height * small;
           if (p.animations && cell.animate) {
             cell.classList.add("given");
-            cell.animate([{ transform: from, opacity: 1, offset: 0 }, { transform: to(cx, mouth - c0.height * small * 0.7, small), opacity: 1, offset: 0.5 }, { transform: to(cx, mouth + 6, small * 0.5), opacity: 0.9, offset: 0.85 }, { transform: to(cx, mouth + 14, small * 0.3), opacity: 0, offset: 1 }],
-              { duration: 520, easing: "ease-in", fill: "forwards" });
-            setTimeout(() => { if (p.sounds) A.audio.fx("plop"); d.classList.add("thanks"); }, 430);
-            setTimeout(() => { if (p.sounds) A.audio.fx("hop"); }, 620);
+            /* it hovers over the open bag, then slides down into it: the part below the rim disappears, so it really goes inside */
+            cell.animate([{ transform: from, clipPath: "inset(0 0 0% 0)", offset: 0 }, { transform: to(cx, mouth - hs / 2 - 6, small), clipPath: "inset(0 0 0% 0)", offset: 0.4 }, { transform: to(cx, mouth - hs / 2 - 6, small), clipPath: "inset(0 0 0% 0)", offset: 0.5 },
+              { transform: to(cx, mouth + hs / 2, small), clipPath: "inset(0 0 100% 0)", offset: 1 }], { duration: 640, easing: "ease-in-out", fill: "forwards" });
+            setTimeout(() => { if (p.sounds) A.audio.fx("plop"); d.classList.add("thanks"); }, 600);
+            setTimeout(() => { if (p.sounds) A.audio.fx("hop"); }, 780);
             setTimeout(() => {                                                                           // back up into the picture
               const bubble = d.querySelector(".givebubble"); if (bubble) bubble.remove();
               const back = hero && hero.isConnected ? (hero.querySelector(".idle") || hero).getBoundingClientRect() : null, an = back && fly(fig, back, fig.getBoundingClientRect(), 480);
