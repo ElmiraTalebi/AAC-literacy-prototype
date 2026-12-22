@@ -714,3 +714,5 @@ div.givebox { opacity: 1; } div.givebox.beckon { animation: giveready .5s ease-i
 @keyframes wdance { 0%, 100% { transform: translateY(0) rotate(0deg); } 25% { transform: translateY(-22%) rotate(-12deg); } 75% { transform: translateY(-22%) rotate(12deg); } }
 .scene .tp.wjig { animation: wjig .4s ease-in-out 5; } .scene .tp.wjig.d1 { animation-delay: .1s; } @keyframes wjig { 50% { transform: translateY(-14%) rotate(8deg); } }
 .app.noanim .scene .tp.wdance, .app.noanim .scene .tp.wjig { animation: none; }
+
+button.brand.brandbtn { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }

@@ -19,7 +19,7 @@
     const row = (label, seg, hint) => h("div", { class: "optrow" }, h("span", null, label), seg, hint ? h("span", { class: "hint" }, hint) : null);
     const r = A.round(st), has = Object.keys(r.results).length > 0, warm = p.practice || 0;
     const el = h("div", { class: "setmenu", role: "dialog", "aria-label": "Assessment settings" },
-      h("div", { class: "sethead" }, h("b", null, "Assessment settings for " + st.name), h("span", { class: "setacts" }, h("button", { class: "btn", onclick: () => { menuOpen = false; A.go("home"); } }, "Change student"), h("button", { class: "btn", onclick: () => { menuOpen = false; A.go("profile"); } }, "Profile"), h("button", { class: "btn", onclick: () => { menuOpen = false; again(); } }, "Close"))),
+      h("div", { class: "sethead" }, h("b", null, "Assessment settings for " + st.name)),
       row("Practice questions first", A.uiSeg([[0, "None"], [1, "1"], [2, "2"], [3, "3"]], warm, v => set("practice", v)), warm ? "They look like the real questions but do not count." : "The real questions start at once."),
       row("Who moves the story on", A.uiSeg([[true, "Teacher"], [false, "Automatic"]], !!p.guided, v => set("guided", v)), p.guided ? "You press Ask the question and Next." : "The story plays by itself. You can pause."),
       row("Teacher buttons during a story", A.uiSeg([[false, "Quick tap"], [true, "Long press"]], !!p.lock, v => set("lock", v)), p.lock ? "Buttons must be held for half a second, so a stray touch does nothing. This also holds for the small arrows when the teacher bar is hidden." : "One quick tap presses a button."),
@@ -40,7 +40,7 @@
     return h("div", { class: "shell" },
       h("header", { class: "appbar" },
         A.hist.length ? h("button", { class: "tab backbtn", "aria-label": "Back", title: "Back to the page before", onclick: () => { menuOpen = false; A.back(); } }, "\u2190") : null,
-        h("span", { class: "brand" }, h("span", { class: "logo" }, "Aa"), h("span", { class: "brandname" }, "Literacy check")),
+        h(inside ? "button" : "span", inside ? { class: "brand brandbtn", title: "All students", "aria-label": "Literacy check: go to the list of students", onclick: () => { menuOpen = false; A.go("home"); } } : { class: "brand" }, h("span", { class: "logo" }, "Aa"), h("span", { class: "brandname" }, "Literacy check")),
         inside ? h("nav", { class: "tabs", "aria-label": "Sections" }, TABS.map(t => h("button", { class: "tab" + (opts.tab === t[0] ? " on" : ""), "aria-current": opts.tab === t[0] ? "page" : null, onclick: () => A.go(t[0]) }, t[1]))) : h("span", { class: "grow" }),
         inside ? h("button", { class: "who" + (menuOpen ? " on" : ""), "aria-expanded": menuOpen ? "true" : "false", title: "Student and assessment settings", onclick: () => { menuOpen = !menuOpen; A.go(A.route.view); } }, avatar(st), h("span", null, st.name), h("span", { class: "bars", "aria-hidden": "true" }, "\u2630")) : h("button", { class: "tab" + (opts.tab === "help" ? " on" : ""), onclick: () => A.go("help") }, "Help"),
         inside && false ? h("button", { class: "menubtn" + (menuOpen ? " on" : ""), "aria-label": "Assessment settings", "aria-expanded": menuOpen ? "true" : "false", title: "Assessment settings", onclick: () => { menuOpen = !menuOpen; A.go(A.route.view); } }, "\u2630") : null),
