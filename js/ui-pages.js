@@ -20,7 +20,7 @@
     const done = () => { if (!menuOpen) return; menuOpen = false; A.go(A.route.view); };
     if (!d || still) { done(); return; }
     d.classList.remove("opening"); d.classList.add("closing"); if (b) { b.classList.remove("opening"); b.classList.add("closing"); }
-    setTimeout(done, 230);
+    setTimeout(done, 300);
   }
   document.addEventListener("keydown", e => { if (e.key === "Escape" && menuOpen) closeMenu(); });
   const SEL = st => (sel && sel.student === st.id ? sel : (sel = { student: st.id, picked: [], bookId: null, format: "screen", fresh: false }));
