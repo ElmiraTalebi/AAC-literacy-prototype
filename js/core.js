@@ -233,6 +233,9 @@
     },
     /* CARTOON SOUND EFFECTS, made in the browser (no sound files): boing, pop, plop, whoosh, slide whistle, thud, twinkle, knock,
        rattle, patter (little steps), zip, honk, splash, tada. A.audio.fx("boing"). Edit or add one in the FX list below. */
+    /* the own sound of a thing or character in the stories (see OWN below); false when it has none */
+    thing(name, when) { if (this.OWNED.indexOf(name) < 0) return false; this.fx("own:" + name, when); return true; },
+    OWNED: ["drum", "bell", "ring", "star", "gift", "sun", "dog", "cat", "pig", "hen", "yak", "zebra", "crab", "queen", "fish", "van", "wagon", "ball", "cup", "pan", "pot", "jam", "hat", "wig", "map", "kite", "tent", "bag", "box", "rock", "log", "tree"],
     fx(name, when) {
       try {
         this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)();
@@ -275,6 +278,46 @@
           ding: function () { tone("sine", [[0, 1568], [0.5, 1568]], 0.16, 0.6); tone("sine", [[0, 3136], [0.3, 3136]], 0.05, 0.35); },
           tada: function () { [523, 659, 784].forEach(function (f, i) { tone("triangle", [[0, f], [0.1, f]], 0.14, 0.14, i * 0.11); }); [523, 659, 784, 1047].forEach(function (f) { tone("triangle", [[0, f], [0.6, f]], 0.1, 0.75, 0.36); }); self.fx("twinkle", (when || 0) + 0.55); }
         };
+        /* THE OWN SOUND OF EACH THING IN THE STORIES. A.audio.thing("drum") plays it; add a thing by adding a line here. */
+        const ring = function (f, vol, dur, at) { tone("sine", [[0, f], [dur, f]], vol, dur, at); tone("sine", [[0, f * 2.76], [dur * 0.5, f * 2.76]], vol * 0.3, dur * 0.5, at); };
+        const voice = function (pts, vol, dur, at, wob) { tone("sawtooth", pts, vol * 0.5, dur, at, wob); tone("triangle", pts, vol, dur, at, wob); };
+        const OWN = {
+          drum: function () { [0, 0.17, 0.34, 0.43, 0.6].forEach(function (at, i) { tone("sine", [[0, i === 4 ? 150 : 200], [0.12, 62]], 0.34, 0.16, at); hiss("lowpass", 1400, 220, 0.1, 0.07, at); }); },                 // boom boom ba-da boom
+          drum1: function () { tone("sine", [[0, 200], [0.12, 62]], 0.36, 0.18); hiss("lowpass", 1400, 220, 0.11, 0.07); },                                                                               // one beat, for each tap
+          bell1: function () { ring(1320, 0.17, 0.6); hiss("highpass", 5000, 7000, 0.03, 0.02); },
+          bell: function () { [0, 0.3, 0.6].forEach(function (at) { ring(1320, 0.15, 0.55, at); hiss("highpass", 5000, 7000, 0.03, 0.02, at); }); },                                                             // ding ding ding
+          ring: function () { ring(2093, 0.12, 0.7); ring(2637, 0.08, 0.6, 0.08); },                                                                                                                        // a tiny bright ting
+          star: function () { FX.twinkle(); },
+          gift: function () { FX.pop(); self.fx("twinkle", (when || 0) + 0.12); },
+          sun: function () { [784, 988, 1175, 1568].forEach(function (f, i) { tone("sine", [[0, f], [0.3, f]], 0.08, 0.4, i * 0.09); }); },                                                                    // a warm shimmer
+          dog: function () { [0, 0.26].forEach(function (at) { voice([[0, 260], [0.04, 420], [0.14, 170]], 0.2, 0.15, at); hiss("bandpass", 900, 500, 0.08, 0.1, at); }); },                                   // woof woof
+          cat: function () { voice([[0, 520], [0.16, 900], [0.5, 480]], 0.11, 0.52, 0, [6, 12]); },                                                                                                           // meow
+          pig: function () { [0, 0.2].forEach(function (at) { tone("sawtooth", [[0, 150], [0.06, 110], [0.13, 170]], 0.14, 0.15, at, [38, 40]); hiss("bandpass", 700, 400, 0.1, 0.13, at); }); },              // oink oink
+          hen: function () { [0, 0.12, 0.24, 0.42].forEach(function (at, i) { voice([[0, i === 3 ? 620 : 520], [0.04, i === 3 ? 980 : 700], [i === 3 ? 0.2 : 0.07, 480]], 0.12, i === 3 ? 0.22 : 0.08, at); }); },   // buk buk buk ba-gawk
+          yak: function () { voice([[0, 120], [0.2, 150], [0.75, 105]], 0.2, 0.8, 0, [5, 6]); },                                                                                                              // a low moo
+          zebra: function () { voice([[0, 900], [0.12, 1250], [0.6, 520]], 0.1, 0.62, 0, [15, 70]); },                                                                                                        // a whinny
+          crab: function () { [0, 0.1, 0.2, 0.34, 0.44].forEach(function (at, i) { tone("square", [[0, i % 2 ? 1500 : 1900], [0.02, 900]], 0.07, 0.03, at); hiss("highpass", 3500, 5000, 0.07, 0.02, at); }); }, // click clack claws
+          queen: function () { [[523, 0], [523, 0.13], [523, 0.26], [784, 0.39]].forEach(function (q) { tone("sawtooth", [[0, q[0]], [0.1, q[0]]], 0.07, q[0] === 784 ? 0.45 : 0.11, q[1]); tone("square", [[0, q[0]], [0.1, q[0]]], 0.04, q[0] === 784 ? 0.45 : 0.11, q[1]); }); },   // a little trumpet call
+          fish: function () { [0, 0.11, 0.2, 0.3].forEach(function (at, i) { tone("sine", [[0, 380 + i * 130], [0.07, 900 + i * 160]], 0.13, 0.08, at); }); self.fx("splash", (when || 0) + 0.38); },             // blub blub blub splash
+          van: function () { tone("sawtooth", [[0, 70], [0.5, 120]], 0.1, 0.55, 0, [30, 12]); [0.2, 0.42].forEach(function (at) { tone("square", [[0, 330], [0.16, 330]], 0.07, 0.17, at); tone("square", [[0, 415], [0.16, 415]], 0.07, 0.17, at); }); },   // engine and beep beep
+          wagon: function () { for (let i = 0; i < 7; i++) { tone("sine", [[0, 170 + (i % 3) * 30], [0.04, 90]], 0.13, 0.05, i * 0.09); hiss("bandpass", 1400, 900, 0.05, 0.03, i * 0.09 + 0.04); } },          // wheels rattling along
+          ball: function () { [[0, 1], [0.24, 0.75], [0.42, 0.55], [0.55, 0.4], [0.64, 0.28]].forEach(function (q) { tone("sine", [[0, 300], [0.05, 520], [0.11, 240]], 0.22 * q[1], 0.12, q[0]); }); },         // bounce, bounce, bounce...
+          cup: function () { ring(2300, 0.1, 0.3); self.fx("plop", (when || 0) + 0.12); self.fx("plop", (when || 0) + 0.34); },                                                                               // clink, glug glug
+          pan: function () { tone("square", [[0, 620], [0.5, 600]], 0.05, 0.55, 0, [9, 8]); ring(830, 0.16, 0.6); ring(1245, 0.1, 0.5); hiss("highpass", 4000, 2500, 0.08, 0.05); },                           // clang!
+          pot: function () { for (let i = 0; i < 7; i++) tone("sine", [[0, 220 + ((i * 7) % 5) * 60], [0.06, 520 + ((i * 3) % 4) * 90]], 0.12, 0.07, i * 0.1); hiss("highpass", 5000, 3000, 0.06, 0.5, 0.2); },  // bubbling, then steam
+          jam: function () { tone("sine", [[0, 300], [0.2, 90]], 0.2, 0.22); tone("sine", [[0, 200], [0.1, 420]], 0.13, 0.12, 0.2); hiss("lowpass", 700, 250, 0.08, 0.12, 0.02); },                           // a sticky splat
+          hat: function () { hiss("bandpass", 500, 2600, 0.14, 0.18); tone("sine", [[0, 700], [0.06, 300]], 0.14, 0.08, 0.2); },                                                                              // swish, flump
+          wig: function () { tone("triangle", [[0, 240], [0.06, 620], [0.45, 300]], 0.16, 0.46, 0, [22, 70]); hiss("bandpass", 900, 2600, 0.06, 0.2); },                                                       // a springy floof
+          map: function () { [0, 0.09, 0.2, 0.31].forEach(function (at, i) { hiss("highpass", 2500 + i * 500, 5500, 0.12, 0.07, at); }); },                                                                   // paper rustling
+          kite: function () { hiss("bandpass", 400, 2400, 0.16, 0.35); hiss("bandpass", 2400, 700, 0.12, 0.35, 0.3); [0.1, 0.22, 0.34, 0.46].forEach(function (at) { hiss("highpass", 3000, 4500, 0.06, 0.04, at); }); },   // wind, and the tail flapping
+          tent: function () { tone("sawtooth", [[0, 250], [0.3, 1300]], 0.06, 0.32); hiss("bandpass", 1500, 5000, 0.12, 0.32); hiss("bandpass", 500, 1500, 0.1, 0.12, 0.36); },                                // zzzip, flap
+          bag: function () { tone("sawtooth", [[0, 1200], [0.24, 300]], 0.06, 0.26); hiss("bandpass", 4500, 1400, 0.12, 0.26); },                                                                              // zip
+          box: function () { [0, 0.12].forEach(function (at) { tone("sine", [[0, 300], [0.05, 170]], 0.22, 0.07, at); hiss("bandpass", 700, 400, 0.1, 0.05, at); }); for (let i = 0; i < 4; i++) hiss("bandpass", 2600, 2000, 0.07, 0.03, 0.3 + i * 0.07); },   // knock knock, and the snacks shake
+          rock: function () { tone("sine", [[0, 120], [0.2, 40]], 0.34, 0.25); hiss("lowpass", 700, 120, 0.16, 0.16); [0.22, 0.3].forEach(function (at) { hiss("bandpass", 1200, 700, 0.07, 0.04, at); }); },   // a heavy thunk and pebbles
+          log: function () { [0, 0.15, 0.3].forEach(function (at, i) { tone("sine", [[0, 520 - i * 90], [0.05, 330 - i * 60]], 0.22, 0.08, at); hiss("bandpass", 1000, 600, 0.08, 0.04, at); }); },               // hollow wood: tok tok tok
+          tree: function () { hiss("bandpass", 2200, 3800, 0.1, 0.3); hiss("bandpass", 3800, 2000, 0.1, 0.35, 0.25); [1900, 2400, 2100].forEach(function (f, i) { tone("sine", [[0, f], [0.05, f * 1.2]], 0.06, 0.07, 0.3 + i * 0.12); }); }   // leaves, and a bird
+        };
+        if (name.slice(0, 4) === "own:") { if (OWN[name.slice(4)]) OWN[name.slice(4)](); return; }
         if (FX[name]) FX[name]();
       } catch (e) {}
     },

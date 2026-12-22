@@ -127,7 +127,7 @@ AAC.BOOKS = [
     { t: "A kite for the wind!", key: "kite", enter: "drop", act: ["thing:float", "hen:hop", "hero:hop"], q: {
         naming: ["k", "x", "h"], sound: ["k", "g", "t"], rhyme: ["light", "leaf", "can", "kite"], first: ["car", "hat", "dog"], final: ["hat", "hen", "cup"],
         blend: ["rock", "ring", "sock", "r o k"], word: ["rock", "ring", "sock"] } },
-    { t: "Mo taps a drum.", key: "drum", act: ["hero:goto:thing", "hero:tap:thing", "hero:tap:thing", "hero:back"], q: {
+    { t: "Mo taps a drum.", key: "drum", act: ["hero:goto:thing", "hero:tap:thing", "hero:tap:thing", "hero:tap:thing", "hero:tap:thing", "hero:back"], q: {
         naming: ["d", "b", "q"], sound: ["d", "t", "g"], rhyme: ["plum", "pan", "dish", "drum"], first: ["dog", "map", "sun"], final: ["jam", "dog", "sun"],
         blend: ["kite", "can", "cat", "k eye t"], word: ["kite", "can", "cat"] } },
     { t: "Mo rings a bell.", key: "bell", enter: "drop", act: ["hero:goto:thing", "hero:tap:thing", "hero:tap:thing", "hero:tap:thing", "hero:back"], q: {
