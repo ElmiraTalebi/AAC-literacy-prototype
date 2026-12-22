@@ -129,14 +129,28 @@
                 h("div", { class: "cols" },
           h("div", null,
             h("section", { class: "panel" }, h("h2", null, "Name and avatar"), h("div", { class: "optrow" }, h("label", { for: "st-name", class: "vh" }, "Name"), nameIn),
-              (() => { const av = st.avatar || {}, setAv = (k, v) => keepScroll(() => { st.avatar = Object.assign({}, st.avatar || {}); st.avatar[k] = v; A.save(); draw(); });
+              (() => { const av = st.avatar || {};
+                /* every choice is answered at once: the buddy hops and the animal is heard */
+                const setAv = (k, v) => keepScroll(() => { st.avatar = Object.assign({}, st.avatar || {}); st.avatar[k] = v; if (k === "pic" && !v) st.avatar.wear = null; A.save(); draw();
+                  const b = root.querySelector(".buddynow"); if (b && p.animations) { b.classList.remove("hop"); void b.offsetWidth; b.classList.add("hop"); }
+                  if (p.sounds && st.avatar.pic) { if (!A.audio.thing(st.avatar.pic)) A.audio.fx("pop"); } });
+                const opt = (on, label, onclick, inner, cls) => h("button", { class: "avopt " + (cls || "") + (on ? " on" : ""), role: "radio", "aria-checked": on ? "true" : "false", "aria-label": label, title: label, onclick: onclick }, inner);
+                const WEARS = [[null, "Nothing"], ["hat", "Party hat"], ["crown", "Crown"], ["bow", "Bow"], ["glasses", "Glasses"], ["wig", "Wig"]];
+                let n = 0; for (const ch of st.name) n += ch.charCodeAt(0); const tint = av.tint || TINT[n % TINT.length];
                 return h("div", { class: "avpick" },
-                  h("div", { class: "avnow" }, avatar(st, "big"), h("span", { class: "hint" }, "This picture stands for " + st.name + " in the list of students, and dances with the friends at the end of a story.")),
-                  h("div", { class: "avrow", role: "radiogroup", "aria-label": "Avatar picture" },
-                    h("button", { class: "avopt" + (!av.pic ? " on" : ""), role: "radio", "aria-checked": !av.pic ? "true" : "false", "aria-label": "First letter of the name", onclick: () => setAv("pic", null) }, h("span", { class: "avletter" }, st.name.charAt(0).toUpperCase())),
-                    AVATARS.map(k => h("button", { class: "avopt" + (av.pic === k ? " on" : ""), role: "radio", "aria-checked": av.pic === k ? "true" : "false", "aria-label": k, onclick: () => setAv("pic", k) }, A.pic(k)))),
-                  h("div", { class: "avrow", role: "radiogroup", "aria-label": "Avatar colour" },
-                    AVTINTS.map(t => h("button", { class: "avtint" + (av.tint === t ? " on" : ""), role: "radio", "aria-checked": av.tint === t ? "true" : "false", "aria-label": "Colour", style: { background: t }, onclick: () => setAv("tint", t) })))); })()),
+                  h("div", { class: "avnow" },
+                    h("div", { class: "buddynow", style: { background: tint }, "aria-hidden": "true" }, av.pic ? h("span", { class: "buddyfig", html: A.buddy(av) }) : h("span", { class: "avletter big" }, st.name.charAt(0).toUpperCase())),
+                    h("span", { class: "hint" }, "Choose it together with " + st.name + ". The buddy stands for " + st.name + " in the list of students, and dances with the friends at the end of every story.")),
+                  h("h3", { class: "avhead" }, "1. Animal"),
+                  h("div", { class: "avrow", role: "radiogroup", "aria-label": "Animal" },
+                    opt(!av.pic, "First letter of the name", () => setAv("pic", null), h("span", { class: "avletter" }, st.name.charAt(0).toUpperCase())),
+                    AVATARS.map(k => opt(av.pic === k, k, () => setAv("pic", k), A.pic(k)))),
+                  h("h3", { class: "avhead" }, "2. Colour"),
+                  h("div", { class: "avrow", role: "radiogroup", "aria-label": "Colour" },
+                    AVTINTS.map(t => h("button", { class: "avtint" + (tint === t ? " on" : ""), role: "radio", "aria-checked": tint === t ? "true" : "false", "aria-label": "Colour", style: { background: t }, onclick: () => setAv("tint", t) }))),
+                  av.pic ? [h("h3", { class: "avhead" }, "3. Something to wear"),
+                    h("div", { class: "avrow", role: "radiogroup", "aria-label": "Something to wear" },
+                      WEARS.map(w => opt((av.wear || null) === w[0], w[1], () => setAv("wear", w[0]), w[0] ? h("span", { class: "buddyfig small", html: A.buddy({ pic: av.pic, wear: w[0] }) }) : h("span", { class: "buddyfig small", html: A.buddy({ pic: av.pic }) }), "wide")))] : null); })()),
             h("section", { class: "panel" }, h("h2", null, "How the student answers"),
               h("div", { class: "methods" }, Object.keys(A.METHODS).map(k => h("button", { class: "mcard" + (p.method === k ? " on" : ""), "aria-pressed": p.method === k ? "true" : "false", onclick: () => set("method", k) },
                 h("b", null, A.METHODS[k].label), h("span", null, A.METHODS[k].help)))),

@@ -138,6 +138,24 @@ AAC.scene = function (page, stage, before, apples) {
    opts: level/newLevel (the beginning of the story), newThing + enter (how the thing comes in), think (a thought bubble),
          hide (a picture that has come down next to the question), balloons/newBalloon, thing:false (no thing ahead). */
 AAC.FUR = { dog: ["#b9814f", "#6b4630"], cat: ["#f0a244", "#e08a2c"], pig: ["#f3b7bf", "#e88f9d"] };       // arm and paw colour of each hero
+/* THE CHILD'S BUDDY (the avatar): an animal, and one thing it can wear. AAC.buddy({ pic, wear }) gives the whole figure as an SVG picture.
+   The hat and the wig are the ones from the stories; the crown, bow and glasses are drawn here, in the same 0..100 square as a face. */
+AAC.BUDDYWEAR = {
+  crown: '<path d="M30 14L33-12 43 3 50-17 57 3 67-12 70 14Z" fill="#f7c331" stroke="#c98a12" stroke-width="2.5" stroke-linejoin="round"/><circle cx="50" cy="5" r="3.2" fill="#e5484d"/><circle cx="38" cy="7" r="2.2" fill="#4aa3ff"/><circle cx="62" cy="7" r="2.2" fill="#4aa3ff"/>',
+  bow: '<g transform="translate(73 13) rotate(18)"><path d="M0 0L-15-10V10ZM0 0L15-10V10Z" fill="#f06aa6" stroke="#c2377a" stroke-width="2.2" stroke-linejoin="round"/><circle r="4.8" fill="#c2377a"/></g>',
+  glasses: '<g fill="rgba(255,255,255,.38)" stroke="#1c2541" stroke-width="3.6"><circle cx="34" cy="46" r="12.5"/><circle cx="66" cy="46" r="12.5"/></g><path d="M46.500 46h7" stroke="#1c2541" stroke-width="3.6" fill="none"/>'
+};
+AAC.BUDDYFIT = { crab: { top: 27, eye: [50, 39, 0.5] }, fish: { top: 23, eye: [37, 45, 0.62] }, zebra: { eye: [50, 33, 0.82] }, yak: { eye: [50, 42, 0.9] }, hen: { eye: [50, 43, 0.82] } };
+AAC.buddy = function (av) {
+  av = av || {}; const k = av.pic, P = AAC.PICS, W = AAC.WEAR[av.wear];
+  if (!k || !P[k]) return "";
+  const worn = !av.wear ? "" : W ? '<g transform="translate(' + (W[0] / 0.34).toFixed(1) + " " + (W[1] / 0.34).toFixed(1) + ") scale(" + (W[2] / 34).toFixed(3) + ')">' + (P[av.wear] || "") + "</g>" : (AAC.BUDDYWEAR[av.wear] || "");
+  /* where each animal's head top and eyes are, so the thing sits on it properly */
+  const F = AAC.BUDDYFIT[k] || {}, eye = F.eye || [50, 46, 1];
+  const place = av.wear === "glasses" ? "translate(" + eye[0] + " " + eye[1] + ") scale(" + eye[2] + ") translate(-50 -46)" : "translate(0 " + ((F.top || 0) + (W ? 0 : 5)) + ")";
+  const tall = !!AAC.BODY[k];
+  return '<svg viewBox="-24 -46 148 ' + (tall ? 190 : 156) + '" aria-hidden="true"><g class="buddybody">' + (AAC.BODY[k] || "") + P[k] + '</g><g class="buddywear"><g transform="' + place + '">' + worn + "</g></g></svg>";
+};
 AAC.WEAR = { hat: [5, -13, 24], wig: [-5.5, -13, 45] };          // where a thing sits on the hero's head: x, y, size
 AAC.journey = function (book, pos, walk, opts) {
   opts = opts || {};

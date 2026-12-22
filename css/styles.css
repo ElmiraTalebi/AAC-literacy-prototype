@@ -764,3 +764,18 @@ button.brand.brandbtn { background: none; border: 0; padding: 0; font: inherit; 
 @keyframes medance { 0%, 100% { transform: translateY(0) rotate(-8deg); } 25% { transform: translateY(-14%) rotate(0deg); } 50% { transform: translateY(0) rotate(8deg); } 75% { transform: translateY(-14%) rotate(0deg); } }
 .app.noanim .friend.me { animation: none; }
 .friends { align-items: flex-start; } .friend.me { display: inline-block; } .friend.me .avatar.party { display: grid; margin: .07em auto; }
+
+/* THE BUDDY: the child's own animal with something to wear */
+.buddyfig { display: inline-block; line-height: 0; } .buddyfig svg { display: block; height: 100%; width: auto; overflow: visible; }
+.buddynow { flex: none; width: 150px; height: 150px; border-radius: 50%; display: grid; place-items: end center; box-shadow: 0 7px 0 rgba(28,37,65,.14); overflow: visible; }
+.buddynow .buddyfig { height: 150px; margin-bottom: 6px; transform-origin: 50% 100%; } .buddynow.hop .buddyfig { animation: buddyhop .6s cubic-bezier(.3,1.5,.6,1); }
+@keyframes buddyhop { 30% { transform: translateY(-18%) scale(1.04, .97); } 60% { transform: translateY(0) scale(.97, 1.04); } }
+.avletter.big { font-size: 4rem; color: #fff; align-self: center; }
+.avhead { margin: 6px 0 -4px; font-size: .95rem; }
+.avopt { width: 68px; height: 68px; } .avopt .pic { font-size: 50px; } .avopt.wide { width: 74px; height: 92px; } .buddyfig.small { height: 78px; }
+.avtint { width: 46px; height: 46px; }
+.friend.me .buddyfig.party { height: 1.32em; margin-top: -.3em; } .friend.me { animation: medance .9s ease-in-out infinite; }
+@media (max-width: 560px) { .avnow { flex-direction: column; align-items: flex-start; } }
+
+/* at the party everyone is a whole figure, the child's buddy among them */
+.friends .buddyfig.party { height: 1.25em; } .friend.me .buddyfig.party { height: 1.25em; margin-top: 0; } .friends { align-items: flex-end; gap: 3vw; }

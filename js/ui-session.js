@@ -834,9 +834,9 @@
       const balloons = party ? h("div", { class: "balloons", "aria-hidden": "true" }, [8, 22, 78, 92].map((x, i) => h("i", { style: { left: x + "%", background: COLORS[(i + 1) % COLORS.length], animationDelay: i * 0.5 + "s" } }))) : null;
       /* the end of the story: everyone is at the party, with the things from the wagon */
       const kindOf = g => (J.kinds || {})[g] || "carry", crew = J.gifts.filter(g => kindOf(g) === "ride" && g !== J.friend).concat([J.hero, J.friend]);
-      const friends = party ? h("div", { class: "friends", "aria-hidden": "true" }, crew.map((n, i) => h("span", { class: "friend", style: { animationDelay: i * 0.15 + "s" } }, A.pic(n), h("span", { class: "cap" }, n))),
+      const friends = party ? h("div", { class: "friends", "aria-hidden": "true" }, crew.map((n, i) => h("span", { class: "friend", style: { animationDelay: i * 0.15 + "s" } }, A.buddy({ pic: n }) ? h("span", { class: "buddyfig party", html: A.buddy({ pic: n }) }) : A.pic(n), h("span", { class: "cap" }, n))),
         /* the child is at the party too: their own avatar dances with the friends */
-        A.avatar ? h("span", { class: "friend me", style: { animationDelay: crew.length * 0.15 + "s" } }, A.avatar(st, "party"), h("span", { class: "cap" }, st.name)) : null) : null;
+        A.avatar ? h("span", { class: "friend me", style: { animationDelay: crew.length * 0.15 + "s" } }, st.avatar && st.avatar.pic ? h("span", { class: "buddyfig party", html: A.buddy(st.avatar) }) : A.avatar(st, "party"), h("span", { class: "cap" }, st.name)) : null) : null;
       return h("div", { class: "endcard" + (party ? " party" : "") }, confetti, balloons,
         h("h2", { class: "alldone" }, party ? J.goal : "The end"),
         friends,
