@@ -147,7 +147,7 @@ AAC.journey = function (book, pos, walk, opts) {
   /* the day goes by as the hero walks: the sky warms from morning blue to late-afternoon gold, and the sun crosses it */
   const t = level >= 4 ? pos / n : 0, mix = (a, b) => "rgb(" + a.map((v, k) => Math.round(v + (b[k] - v) * t * t)).join(",") + ")";      // blue for most of the day, gold near the end
   const sunX = 60 + t * 80, sunY = 30 - Math.sin(t * Math.PI) * 8 + t * 6;
-  let s = '<rect x="-300" width="800" height="140" fill="' + mix([207, 232, 251], [255, 226, 190]) + '"/>'
+  let s = '<rect x="-300" y="-500" width="800" height="640" fill="' + mix([207, 232, 251], [255, 226, 190]) + '"/>'
     + '<rect x="-300" y="74" width="800" height="66" fill="' + mix([201, 221, 154], [190, 208, 132]) + '"/>'
     + '<ellipse cx="50" cy="76" rx="90" ry="10" fill="#b9d489"/><ellipse cx="190" cy="76" rx="70" ry="8" fill="#b9d489"/>'
     + '<g class="cloud c1"><ellipse cx="30" cy="34" rx="17" ry="6" fill="#fff"/><ellipse cx="42" cy="30" rx="11" ry="6" fill="#fff"/></g>'

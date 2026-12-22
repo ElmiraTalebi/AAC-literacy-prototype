@@ -659,3 +659,22 @@ details.options { border-top: 1px solid var(--line, #d9dfec); padding-top: 10px;
 .shell { position: relative; } .setmenu { position: absolute; right: 14px; top: 62px; z-index: 30; width: min(560px, calc(100vw - 28px)); background: #fff; border: 2px solid var(--line, #d9dfec); border-radius: 16px; box-shadow: 0 18px 44px rgba(28,37,65,.22); padding: 14px 16px; }
 .setmenu .sethead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; } .setmenu .optrow { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; } .setmenu .optrow > span:first-child { font-weight: 700; flex: 0 0 100%; } .setmenu .hint { flex: 0 0 100%; margin: 0; }
 .friend { position: relative; } .friend .cap { display: block; text-align: center; font-family: var(--letters, inherit); font-weight: 700; font-size: 1.05rem; color: var(--ink, #1c2541); }
+
+/* ----- the choices are gates on the road ----- */
+.book.gates .askpanel { position: absolute; inset: 0; height: auto; min-height: 0; padding: 0; background: none; border: 0; display: block; pointer-events: none; }
+.book.gates .askpanel > * { pointer-events: auto; } .book.gates .askpanel .turn { position: absolute; right: 14px; top: 10px; }
+.book.gates .askpanel .prompt { position: absolute; transform-origin: 0 0; }
+.book.gates .choices.gates { position: absolute; display: flex; gap: 3.5%; padding: 0; align-items: stretch; flex: none; }
+.askpanel .choice.gate { flex: 1; min-width: 0; min-height: 0; background: none; border: 0; box-shadow: none; border-radius: 0; overflow: visible; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 0; position: relative; outline: 0; }
+.askpanel .choice.gate.sel { outline: 0; transform: none; }
+.choice.gate > :first-child { width: 100%; height: var(--sign); box-sizing: border-box; background: #fffdf5; border: 7px solid #a86b32; border-radius: 20px; display: grid; place-items: center; box-shadow: 0 6px 0 rgba(90,60,20,.35); position: relative; z-index: 1; padding: 0; }
+.choice.gate::before, .choice.gate::after { content: ""; position: absolute; top: calc(var(--sign) - 6px); bottom: 0; width: 13px; background: #a86b32; border-radius: 0 0 5px 5px; } .choice.gate::before { left: 8%; } .choice.gate::after { right: 8%; }
+.askpanel .choice.gate .letter { font-size: calc(var(--sign) * .72); line-height: 1; padding-bottom: .12em; }
+.askpanel .choice.gate > .pic { font-size: calc(var(--sign) * .78); } .askpanel .choice.gate > .pic svg { width: calc(var(--sign) * .78); height: calc(var(--sign) * .78); }
+.choice.gate.sel > :first-child { border-color: var(--violet, #5b4bdb); background: #f1efff; }
+.choice.gate.open > :first-child { border-color: #e8a51c; background: #fff3c4; box-shadow: 0 0 0 8px rgba(255,194,51,.6), 0 6px 0 rgba(90,60,20,.35); } .choice.gate.open::before, .choice.gate.open::after { background: #e8a51c; }
+.askpanel .choice.gate.naming { transform: none; box-shadow: none; } .choice.gate.naming > :first-child { border-color: var(--violet, #5b4bdb); box-shadow: 0 0 0 8px rgba(91,75,219,.35); }
+.choice.gate.shown > :first-child { border-color: #2f9e6e; box-shadow: 0 0 0 8px rgba(47,158,110,.35); }
+.book.gates .askpanel .prompt .keycard { width: 150px; height: 150px; align-self: auto; } .book.gates .askpanel .prompt .keycard .pic, .book.gates .keycard.nolabel .pic { font-size: 100px; }
+.book.gates .askpanel .prompt .speakbtn, .book.gates .askpanel .prompt .listen { width: 110px; height: 110px; }
+.book.gates .choices.gates .choice.gate { height: 100%; max-height: none; align-self: stretch; aspect-ratio: auto; }

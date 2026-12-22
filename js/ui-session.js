@@ -159,6 +159,10 @@
     /* ----- the cover ----- */
     /* How far Pip is: one stone for every story sentence already passed (plus one once this sentence's question is answered). */
     const J = book.journey;
+    /* THE CHOICES ARE GATES ON THE ROAD (touch, with the story on). The child touches a gate: the hero walks to it and waits.
+       A second touch on the same gate sends the hero through it. So the answer is the hero's path, everything happens in one
+       place (the picture), and a stray touch only makes the hero walk. Other response methods keep the row of tiles. */
+    const gateMode = () => c.format !== "paper" && p.method === "touch" && p.confirm !== false && p.story !== false;
     const hasQ = x => x.kind === "page" && x.phase === "test" && !x.last;
     const posNow = () => { const st2 = S.step(st); return c.steps.slice(0, c.i).filter(hasQ).length + (st2 && hasQ(st2) && ui.answeredAt === c.i ? 1 : 0); };
     const giftName = i => J.gifts[i] || "star";
@@ -166,7 +170,8 @@
     const levelNow = () => { const st2 = S.step(st); if (!st2 || st2.kind === "cover") return 0; const pg = st2.kind === "page" ? book.pages[st2.page] : null; return pg && pg.show != null ? pg.show : 4; };
     const stageSvg = (walk, newBalloon) => { const st2 = S.step(st), lv = levelNow(), grew = ui.level != null && lv > ui.level && p.animations; ui.level = lv;
       const pg2 = st2 && st2.kind === "page" ? book.pages[st2.page] : null;
-      return h("div", { class: "scene", html: A.journey(book, posNow(), !!walk && p.animations, { level: lv, newLevel: grew ? lv : null, hide: ui.hideKey, label: p.labels !== false && c.skills.every(x => ["rhyme", "first", "final", "blend"].indexOf(x) >= 0), balloons: c.extras, newBalloon: !!newBalloon, think: pg2 && pg2.think, enter: pg2 && pg2.enter, thing: !!(st2 && hasQ(st2) && ui.answeredAt !== c.i), newThing: !!(st2 && hasQ(st2) && ui.thingAt !== c.i && p.animations && !ui.asking) }), role: "img", "aria-label": "Story picture" }); };
+      return h("div", { class: "scene", html: A.journey(book, posNow(), !!walk && p.animations, { level: lv, newLevel: grew ? lv : null, hide: ui.hideKey, label: p.labels !== false && c.skills.every(x => ["rhyme", "first", "final", "blend"].indexOf(x) >= 0), balloons: c.extras, newBalloon: !!newBalloon, think: pg2 && pg2.think, enter: pg2 && pg2.enter, thing: !!(st2 && hasQ(st2) && ui.answeredAt !== c.i) && !(!walk && ui.asking && gateMode()),      // while the gates stand on the road, the thing waits behind them
+         newThing: !!(st2 && hasQ(st2) && ui.thingAt !== c.i && p.animations && !ui.asking) }), role: "img", "aria-label": "Story picture" }); };
     /* what the voice says when Pip picks something up, so the child hears what he is doing */
     const told = thing => { const T = J.said || {}; return (T[thing] || T[(J.kinds || {})[thing] || "carry"] || T.carry || "").replace("{thing}", thing); };
 
@@ -234,7 +239,7 @@
       const pg = book.pages[step.page], item = still ? null : ui.reveal ? ui.revealItem : itemOf(step);
       if (ui.asking && !item) ui.asking = false;
       const asking = ui.asking && !still;
-      const el = h("div", { class: "book" + (asking ? " asking" : "") + (storyOn() ? "" : " nostory") });
+      const el = h("div", { class: "book" + (asking ? " asking" : "") + (asking && gateMode() ? " gates" : "") + (storyOn() ? "" : " nostory") });
       if (storyOn()) {
         /* one continuous scene: only Pip's place on the path changes */
         const pos = posNow(), walk = ui.lastPos != null && pos > ui.lastPos && !still; ui.lastPos = Math.max(ui.lastPos || 0, pos);
@@ -404,42 +409,59 @@
          the hero: a tap on the hero's box, or dragging the tile there. A stray touch on a tile is therefore never recorded as an answer.
          Dragging is never required: two taps do the same. Switch scanning, dwell and teacher-recorded answers are unchanged. */
       if (method === "touch" && p.confirm !== false) {
-        /* The answer goes into the wagon of the story: drag a choice there, or touch a choice and then the wagon.
-           Without a wagon in the picture (story off, or the wagon itself is what the question is about) a box beside the choices does the same. */
-        let chosen = null, dest = null, isWagon = false;
+        let chosen = null, arrived = false, going = false, hx = 0, base = null, run = 0;
+        const gates = gateMode(), select = cell => { chosen = cell; cells.forEach(x => { x.classList.toggle("sel", x === cell); x.classList.remove("open"); }); if (p.sounds) A.audio.blip(); };
         row.classList.add("two");
-        const mark = on => { if (!dest) return; dest.classList.toggle("ready", on); if (!isWagon) dest.disabled = !on; };
-        const submit = () => { if (!chosen || ui.locked) return; const cl = chosen; mark(false); dest.classList.remove("over"); if (p.sounds) A.audio.tune([523, 784], "sine", 0.07); choose(cl); };
-        later(() => {
-          const w = p.story !== false ? root.querySelector('.scene [data-pic="wagon"]') : null;
-          if (w && !w.classList.contains("away")) {
-            isWagon = true; dest = w; w.classList.add("dropzone");
-            const hit = document.createElementNS("http://www.w3.org/2000/svg", "rect");               // a large, forgiving area around the wagon
-            [["x", -30], ["y", -70], ["width", 165], ["height", 185], ["rx", 18], ["class", "drophit"]].forEach(a => hit.setAttribute(a[0], a[1]));
-            w.insertBefore(hit, w.firstChild); w.addEventListener("click", submit);
-          } else {
-            dest = h("button", { class: "givebox", disabled: true, "aria-label": "Give it to " + J.name }, A.pic(J.hero), h("span", null, "Give it to " + J.name));
-            row.after(dest); dest.addEventListener("click", submit);
-          }
-          if (chosen) mark(true);
-        }, 60);
-        const select = cell => { if (ui.locked) return; chosen = cell; cells.forEach(x => x.classList.toggle("sel", x === cell)); mark(true); if (p.sounds) A.audio.blip(); };
-        const inside = e => { if (!dest) return false; const g = dest.getBoundingClientRect(), m = 12; return e.clientX > g.left - m && e.clientX < g.right + m && e.clientY > g.top - m && e.clientY < g.bottom + m; };
-        cells.forEach(cell => {
-          let sx = 0, sy = 0, down = false, moved = false;
-          cell.addEventListener("click", () => { if (moved) { moved = false; return; } select(cell); });
-          cell.addEventListener("pointerdown", e => { if (ui.locked || e.button) return; sx = e.clientX; sy = e.clientY; down = true; moved = false; try { cell.setPointerCapture(e.pointerId); } catch (x) {} });
-          cell.addEventListener("pointermove", e => { if (!down || ui.locked) return; const dx = e.clientX - sx, dy = e.clientY - sy;
-            if (!moved && Math.hypot(dx, dy) < 14) return;
-            if (!moved) { moved = true; select(cell); cell.classList.add("dragging"); }
-            cell.style.transform = "translate(" + dx + "px," + dy + "px) scale(" + (isWagon ? 0.6 : 0.9) + ")";
-            if (dest) dest.classList.toggle("over", inside(e)); });
-          const end = e => { if (!down) return; down = false; if (!moved) return;
-            const over = !!dest && dest.classList.contains("over"); cell.classList.remove("dragging"); cell.style.transform = "";      // let go anywhere else: it goes back, nothing is recorded
-            if (dest) dest.classList.remove("over");
-            if (over && e.type === "pointerup") { chosen = cell; submit(); } };
-          cell.addEventListener("pointerup", end); cell.addEventListener("pointercancel", end);
-        });
+        if (!gates) {                                   // no story picture: a box beside the choices takes the answer
+          const box = h("button", { class: "givebox", disabled: true, "aria-label": "Give it to " + J.name }, A.pic(J.hero), h("span", null, "Give it to " + J.name));
+          later(() => row.after(box), 30);
+          box.addEventListener("click", () => { if (chosen && !ui.locked) { box.classList.remove("ready"); if (p.sounds) A.audio.tune([523, 784], "sine", 0.07); choose(chosen); } });
+          cells.forEach(cell => cell.addEventListener("click", () => { if (ui.locked) return; select(cell); box.disabled = false; box.classList.add("ready"); }));
+          return null;
+        }
+        row.classList.add("gates"); cells.forEach(x => x.classList.add("gate"));
+        const hero = () => root.querySelector('.scene [data-pic="' + J.hero + '"]');
+        const unit = he => { const m = he.parentNode.getScreenCTM(); return m ? m.a : 1; };            // screen pixels for one of the hero's own units
+        const T = (x, more) => "translateX(" + x + "px) " + (more || "");
+        /* the gates stand on the road, to the right of the hero; the thing that is asked about hangs above the hero */
+        const place = () => {
+          const he = hero(), panel = row.parentNode, sc = root.querySelector(".scene"); if (!he || !panel || !sc) return;
+          const k = unit(he), hr = he.getBoundingClientRect(), pr = panel.getBoundingClientRect(), sr = sc.getBoundingClientRect();
+          const m = sc.querySelector("svg").getScreenCTM();                    // the road and the hero's place, from the picture's own measures
+          const right0 = m.e + 80 * m.a, feet = m.f + 97 * m.d; base = hr.left - hx * k;
+          const room = feet - pr.top - 10, sign = Math.max(84, Math.min(190, room * 0.5)), H = room;
+          row.style.left = (right0 - pr.left + 8) + "px"; row.style.right = Math.max(12, pr.right - sr.right + 12) + "px"; row.style.bottom = (pr.bottom - feet - 2) + "px"; row.style.height = H + "px"; row.style.setProperty("--sign", sign + "px");
+          const pm = panel.querySelector(".prompt");
+          if (pm) { pm.style.left = "14px"; pm.style.top = "12px"; pm.style.transform = "none"; const r = pm.getBoundingClientRect(), z = Math.min(1, room * 0.52 / Math.max(1, r.height), (right0 - pr.left - 26) / Math.max(1, r.width)); pm.style.transform = "scale(" + Math.max(0.4, z) + ")"; }
+        };
+        const goTo = cell => {
+          const he = hero(), mine = ++run; if (!he) return Promise.resolve(true);
+          const k = unit(he), hr = he.getBoundingClientRect(), cr = cell.getBoundingClientRect(), from = base == null ? hx : (hr.left - base) / k, to = from + ((cr.left + cr.width / 2) - (hr.left + hr.width / 2)) / k;
+          hx = to;
+          if (!he.animate || !p.animations) { he.style.transform = T(to); return Promise.resolve(true); }
+          const hops = Math.max(2, Math.round(Math.abs(to - from) * k / 120)), fr = [];
+          for (let n = 0; n <= hops * 2; n++) fr.push({ transform: T(from + (to - from) * n / (hops * 2), "translateY(" + (n % 2 ? -20 : 0) + "px)") });
+          const ms = 350 + hops * 190;
+          return new Promise(res => { const a = he.animate(fr, { duration: ms, easing: "linear", fill: "forwards" }); a.onfinish = () => res(mine === run); setTimeout(() => res(mine === run), ms + 200); });
+        };
+        const through = cell => {
+          if (going || ui.locked) return; going = true;
+          const he = hero(), flow = ui.flow, done = () => { if (flow === ui.flow) choose(cell); };
+          if (p.sounds) A.audio.tune([523, 659, 784], "sine", 0.07);
+          if (!he || !he.animate || !p.animations) return done();
+          he.style.transformBox = "fill-box"; he.style.transformOrigin = "50% 100%";
+          const a = he.animate([{ transform: T(hx), opacity: 1 }, { transform: T(hx, "translateY(-26px) scale(1.06)"), opacity: 1, offset: 0.3 }, { transform: T(hx, "translateY(-8px) scale(.5)"), opacity: 0 }], { duration: 620, easing: "ease-in", fill: "forwards" });
+          let once = false; const fin = () => { if (!once) { once = true; done(); } }; a.onfinish = fin; setTimeout(fin, 800);
+        };
+        const tap = cell => {
+          if (ui.locked || going) return;
+          if (chosen === cell) { if (arrived) through(cell); return; }             // the second touch counts only once the hero stands at the gate
+          select(cell); arrived = false;
+          goTo(cell).then(ok => { if (ok && chosen === cell && !going) { arrived = true; cell.classList.add("open"); } });
+        };
+        cells.forEach(cell => cell.addEventListener("click", () => tap(cell)));
+        later(() => { place(); const sc0 = root.querySelector(".scene"); if (sc0 && window.ResizeObserver) { const ro = new ResizeObserver(place); ro.observe(sc0); offs.push(() => ro.disconnect()); } later(place, 400); const he = hero(); if (he) { he.style.cursor = "pointer"; he.addEventListener("click", () => { if (chosen && arrived) through(chosen); }); } }, 30);
+        const onSize = () => place(); window.addEventListener("resize", onSize); offs.push(() => window.removeEventListener("resize", onSize));
         return null;
       }
       cells.forEach(cell => {
@@ -492,7 +514,7 @@
       if (ui.reveal && item) return [["You say", "Here it is: " + item.target + ".", "Saved as no response. The story goes on."]];
       if (ui.asking && item) {
         const m = /^"([^"]+)"\s*(.*)$/.exec(A.fill(A.TASKS[item.task].script, item));
-        return [["You say", (item.page !== step.page ? "Remember the " + item.key + "? " : "") + m[1], (step.phase === "practice" ? "Practice: this one does not count. Show " + st.name + " how to answer. " : "") + (p.method === "touch" && p.confirm !== false && c.format !== "paper" ? st.name + " drags a choice into the wagon, or touches a choice and then the wagon. " : "") + m[2] + " Give plenty of wait time: the story waits."]];
+        return [["You say", (item.page !== step.page ? "Remember the " + item.key + "? " : "") + m[1], (step.phase === "practice" ? "Practice: this one does not count. Show " + st.name + " how to answer. " : "") + (p.method === "touch" && p.confirm !== false && c.format !== "paper" ? (gateMode() ? st.name + " touches a gate and " + J.name + " walks to it. A second touch on the same gate sends " + J.name + " through; until then the choice can be changed. " : st.name + " touches a choice, then the box beside the choices. ") : "") + m[2] + " Give plenty of wait time: the story waits."]];
       }
       if (ui.answeredAt === c.i && !item) return [["The story says", told(pg.key), guided() ? "Press Next when you are ready." : ""]];
       if (guided()) return [["Read together", plain(pg.t), waiting(step) ? "Read the sentence and talk about the picture for as long as you like. Press Ask the question when " + st.name + " is ready." : "Press Next when you are ready."]];

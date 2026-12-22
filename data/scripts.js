@@ -44,7 +44,7 @@ AAC.HELP = {
   setup: [
     "Sit next to the student. You hold or steady the tablet. The student only touches the pictures and the answer tiles.",
     "On Assess: 1. choose a skill, 2. choose a story, 3. press Start the assessment. Every question in the story is then about that skill.",
-    "The child answers in two steps: a touch picks a choice, and putting it in the wagon (dragging the choice into the wagon, or a touch on the wagon) makes it count. A stray touch is never recorded. The choice can be changed before it is given.",
+    "The child answers in two steps: the choices are gates on the road. A touch on a gate makes the hero walk to it and wait; a second touch on the same gate sends the hero through, and that makes it count. A stray touch is never recorded. The choice can be changed before it is given.",
     "In the settings menu (the three lines beside the student's name, top right): the pauses of the voice, practice questions first (none, 1, 2 or 3; they do not count), automatic play, mixing several skills in one story, and recording a paper-based assessment.",
     "You move the story on yourself (teacher-guided, the usual way). A sentence appears and the characters act it out. Read it together and talk about the picture for as long as you like. Press Ask the question when the student is ready, and Next to go on. Back shows the sentence before; an answer already given is kept and not asked again. Read again repeats the sentence.",
     "If you prefer, choose Automatic on Assess: the story then plays by itself, a question pops up after each sentence, and you can pause.",
