@@ -748,3 +748,19 @@ button.brand.brandbtn { background: none; border: 0; padding: 0; font: inherit; 
 .setrow .segb.on { box-shadow: 0 1px 2px rgba(28,37,65,.18); }
 .setnote { display: block; padding: 9px 12px; background: #f4f6fb; border-radius: 10px; font-size: .92em; color: var(--ink2, #3c4663); }
 .setfoot { margin: 4px 6px 0; font-size: .88em; color: var(--muted, #5b6478); } .linkbtn { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--grape-dark, #4334c4); text-decoration: underline; cursor: pointer; }
+
+/* THE CHILD'S AVATAR */
+.avatar.haspic { overflow: hidden; } .avatar.haspic .pic { font-size: 26px; } .avatar.big.haspic .pic { font-size: 70px; }
+.avatar .pic1, .avatar .pic1 svg { display: block; width: 1em; height: 1em; }
+.avpick { margin-top: 14px; display: flex; flex-direction: column; gap: 12px; } .avnow { display: flex; align-items: center; gap: 16px; } .avnow .hint { margin: 0; }
+.avrow { display: flex; flex-wrap: wrap; gap: 8px; }
+.avopt { width: 58px; height: 58px; border-radius: 16px; border: 2px solid var(--line, #d9dfec); background: #fff; display: grid; place-items: center; padding: 0; cursor: pointer; } .avopt .pic { font-size: 42px; } .avopt .pic1, .avopt .pic1 svg { display: block; width: 1em; height: 1em; }
+.avletter { font: 600 1.5rem var(--display); color: var(--ink2, #3c4663); }
+.avopt.on, .avtint.on { border-color: var(--grape, #5b4bdb); box-shadow: 0 0 0 3px var(--grape-soft, #e4e0fb); }
+.avtint { width: 40px; height: 40px; border-radius: 50%; border: 3px solid #fff; outline: 2px solid var(--line, #d9dfec); padding: 0; cursor: pointer; } .avtint.on { outline-color: var(--grape, #5b4bdb); }
+.friend.me { display: inline-flex; flex-direction: column; align-items: center; animation: medance .9s ease-in-out infinite; }
+.avatar.party { width: .86em; height: .86em; font-size: inherit; box-shadow: 0 .05em 0 rgba(28,37,65,.18), 0 0 0 .05em #fff; } .avatar.party:not(.haspic) { font: 600 .5em var(--display); width: 1.72em; height: 1.72em; }
+.avatar.party.haspic .pic { font-size: .72em; }
+@keyframes medance { 0%, 100% { transform: translateY(0) rotate(-8deg); } 25% { transform: translateY(-14%) rotate(0deg); } 50% { transform: translateY(0) rotate(8deg); } 75% { transform: translateY(-14%) rotate(0deg); } }
+.app.noanim .friend.me { animation: none; }
+.friends { align-items: flex-start; } .friend.me { display: inline-block; } .friend.me .avatar.party { display: grid; margin: .07em auto; }

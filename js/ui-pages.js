@@ -4,10 +4,16 @@
 
   const TABS = [["menu", "Assess"], ["results", "Results"], ["print", "Print materials"], ["profile", "Child\u2019s settings"], ["help", "Help"]];
   const TINT = ["#5b4bdb", "#2f9e6e", "#e2703a", "#2b8fc4", "#c2579b"];
+  /* THE CHILD'S AVATAR: a story character on a colour, chosen in Child's settings (st.avatar = { pic, tint }).
+     Until one is chosen it is the first letter of the name on a colour. Nothing about the child is stored but that choice. */
+  const AVATARS = ["dog", "cat", "pig", "hen", "crab", "zebra", "yak", "fish"];
+  const AVTINTS = ["#5b4bdb", "#2f9e6e", "#e2703a", "#2b8fc4", "#c2579b", "#f2b01e", "#7ec8e3", "#f4a8c0"];
   function avatar(st, cls) {
     let n = 0; for (const ch of st.name) n += ch.charCodeAt(0);
-    return h("span", { class: "avatar " + (cls || ""), style: { background: TINT[n % TINT.length] }, "aria-hidden": "true" }, st.name.charAt(0).toUpperCase());
+    const av = st.avatar || {}, tint = av.tint || TINT[n % TINT.length];
+    return h("span", { class: "avatar " + (cls || "") + (av.pic ? " haspic" : ""), style: { background: tint }, "aria-hidden": "true" }, av.pic && A.PICS[av.pic] ? A.pic(av.pic) : st.name.charAt(0).toUpperCase());
   }
+  A.avatar = avatar;
   /* What the teacher has chosen on the Assess page, kept while the settings menu is opened and closed. Cleared when an
      assessment starts and when another student is chosen, so nothing carries over. */
   let sel = null, menuOpen = false, menuAnim = false, menuScroll = 0;
@@ -122,7 +128,15 @@
         h("p", { class: "pagelead" }, "How " + st.name + " sees, hears and answers. Set it once; it is used in every assessment. What changes from one assessment to the next (practice questions, who moves the story on, continue or start new) is under the \u2630 button beside the name."),
                 h("div", { class: "cols" },
           h("div", null,
-            h("section", { class: "panel" }, h("h2", null, "Name"), h("div", { class: "optrow" }, h("label", { for: "st-name", class: "vh" }, "Name"), nameIn)),
+            h("section", { class: "panel" }, h("h2", null, "Name and avatar"), h("div", { class: "optrow" }, h("label", { for: "st-name", class: "vh" }, "Name"), nameIn),
+              (() => { const av = st.avatar || {}, setAv = (k, v) => keepScroll(() => { st.avatar = Object.assign({}, st.avatar || {}); st.avatar[k] = v; A.save(); draw(); });
+                return h("div", { class: "avpick" },
+                  h("div", { class: "avnow" }, avatar(st, "big"), h("span", { class: "hint" }, "This picture stands for " + st.name + " in the list of students, and dances with the friends at the end of a story.")),
+                  h("div", { class: "avrow", role: "radiogroup", "aria-label": "Avatar picture" },
+                    h("button", { class: "avopt" + (!av.pic ? " on" : ""), role: "radio", "aria-checked": !av.pic ? "true" : "false", "aria-label": "First letter of the name", onclick: () => setAv("pic", null) }, h("span", { class: "avletter" }, st.name.charAt(0).toUpperCase())),
+                    AVATARS.map(k => h("button", { class: "avopt" + (av.pic === k ? " on" : ""), role: "radio", "aria-checked": av.pic === k ? "true" : "false", "aria-label": k, onclick: () => setAv("pic", k) }, A.pic(k)))),
+                  h("div", { class: "avrow", role: "radiogroup", "aria-label": "Avatar colour" },
+                    AVTINTS.map(t => h("button", { class: "avtint" + (av.tint === t ? " on" : ""), role: "radio", "aria-checked": av.tint === t ? "true" : "false", "aria-label": "Colour", style: { background: t }, onclick: () => setAv("tint", t) })))); })()),
             h("section", { class: "panel" }, h("h2", null, "How the student answers"),
               h("div", { class: "methods" }, Object.keys(A.METHODS).map(k => h("button", { class: "mcard" + (p.method === k ? " on" : ""), "aria-pressed": p.method === k ? "true" : "false", onclick: () => set("method", k) },
                 h("b", null, A.METHODS[k].label), h("span", null, A.METHODS[k].help)))),
