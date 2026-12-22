@@ -210,7 +210,7 @@
     ctx: null, tts: null,
     blip() {
       try {
-        this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)();
+        this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)(); if (this.ctx.state === "suspended") this.ctx.resume();
         const o = this.ctx.createOscillator(), g = this.ctx.createGain(), t = this.ctx.currentTime;
         o.type = "sine"; o.frequency.setValueAtTime(520, t);
         g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
@@ -221,7 +221,7 @@
        the fanfare at the end, and the little sound each picture makes when touched. */
     tune(notes, type, each) {
       try {
-        this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)();
+        this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)(); if (this.ctx.state === "suspended") this.ctx.resume();
         const ctx = this.ctx, d = each || 0.13;
         notes.forEach(function (f, i) {
           const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + i * d;
@@ -238,7 +238,7 @@
     OWNED: ["drum", "bell", "ring", "star", "gift", "sun", "dog", "cat", "pig", "hen", "yak", "zebra", "crab", "queen", "fish", "van", "wagon", "ball", "cup", "pan", "pot", "jam", "hat", "wig", "map", "kite", "tent", "bag", "box", "rock", "log", "tree"],
     fx(name, when) {
       try {
-        this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)();
+        this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)(); if (this.ctx.state === "suspended") this.ctx.resume();
         const ctx = this.ctx, t0 = ctx.currentTime + (when || 0), self = this;
         /* a tone that slides from one pitch to others: pts = [[seconds, hertz], ...] */
         const tone = function (type, pts, vol, dur, at, wob) {
@@ -409,3 +409,9 @@
     return rows.map(r => r.map(c => /[",\n]/.test(String(c)) ? '"' + String(c).replace(/"/g, '""') + '"' : c).join(",")).join("\n");
   };
 })();
+
+/* Browsers keep sound switched off until the person has touched the page. Wake the sound up at every touch, click or key,
+   so the effects are heard on any site this runs on (not only inside Claude). */
+["pointerdown", "keydown", "touchstart"].forEach(function (ev) { window.addEventListener(ev, function () {
+  try { const a = window.AAC && window.AAC.audio; if (!a) return; a.ctx = a.ctx || new (window.AudioContext || window.webkitAudioContext)(); if (a.ctx.state === "suspended") a.ctx.resume(); } catch (e) {}
+}, { capture: true, passive: true }); });
