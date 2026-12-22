@@ -106,6 +106,19 @@
   S.prevIndex = function (st) { const c = st.current; const ph = c.steps[c.i].phase; let k = c.i - 1; while (k > 0 && (c.steps[k].kind !== "page" || skip(st, c.steps[k]))) k--;
     return k > 0 || (k === 0 && c.i > 0 && !skip(st, c.steps[0])) ? k : -1; };      // Back goes all the way to the title page, through the practice and the beginning too
   S.prev = function (st) { const k = S.prevIndex(st); if (k < 0) return false; st.current.i = k; A.save(); return true; };
+  /* Going back to a sentence whose question was saved as "No response": the question is open again, so the child gets another try.
+     Until a new answer is given, the record stays "No response". Any other answer is kept and not asked again. */
+  S.reopen = function (st, step) {
+    const c = st.current; if (!c || c.fresh || !step || step.kind !== "page" || step.phase !== "test" || !step.queue) return;
+    const r = A.round(st), none = id => r.results[id] && r.results[id].status === "noresponse";
+    c.again = c.again || {};
+    step.queue.forEach(id => { if (c.done[id] && none(id)) { delete c.done[id]; c.again[id] = true; } });
+    if (!step.last && !step.queue.some(id => !c.done[id])) c.skills.some(sk => {                 // "No response" from an earlier sitting of this assessment
+      const it = A.itemFor(sk, step.page, c.book);
+      if (it && !it.teach && !c.done[it.id] && none(it.id) && step.queue.indexOf(it.id) < 0) { step.queue.push(it.id); return true; }
+      return false; });
+    A.save();
+  };
   S.skipInitial = function (st) { const c = st.current; while (skip(st, c.steps[c.i])) c.i++; };
   S.teachAgain = function (st) { const c = st.current; c.checkDone = false; c.i = c.steps.findIndex(s => s.phase === "practice"); A.save(); };
   S.skipTest = function (st) { const c = st.current, it = S.item(S.step(st), st); if (it) c.done[it.id] = true; A.save(); };
@@ -130,8 +143,9 @@
     if (meta.assist) rec.flags.push("assisted");
     if (special) { rec.status = chosen; rec.chosen = null; }
     else { rec.status = correct ? (meta.assist ? "support" : "independent") : "notyet"; rec.chosen = chosen; }
-    c.done[item.id] = true; c.scored++; c.stickers++; c.lastItem = item.id;
-    if (item.page !== step.page) c.extras++;                     // a "remember the ...?" question: it earns a balloon for the party
+    const again = !!(c.again && c.again[item.id]); if (again) delete c.again[item.id];      // asked a second time after "No response": it is one question, counted once
+    c.done[item.id] = true; if (!again) { c.scored++; c.stickers++; } c.lastItem = item.id;
+    if (!again && item.page !== step.page) c.extras++;                     // a "remember the ...?" question: it earns a balloon for the party
     if (c.used.indexOf(item.task) < 0) c.used.push(item.task);
     A.save();
     return { correct: correct };
@@ -146,6 +160,16 @@
     else { rec.chosen = chosen; rec.status = chosen === item.target ? (rec.flags.includes("assisted") ? "support" : "independent") : "notyet"; }
     rec.corrected = true;
     if (!rec.flags.includes("corrected")) rec.flags.push("corrected");
+    A.save();
+  };
+
+  /* The teacher marks, after the answer was given, that it was given with help (or takes the mark off again). */
+  S.help = function (st, itemId, on) {
+    const rec = A.round(st).results[itemId]; if (!rec || rec.status === "unclear" || rec.status === "noresponse") return;
+    const k = rec.flags.indexOf("assisted");
+    if (on && k < 0) rec.flags.push("assisted"); if (!on && k >= 0) rec.flags.splice(k, 1);
+    if (rec.attempts[0]) rec.attempts[0].support = !!on;
+    if (on && rec.status === "independent") rec.status = "support"; else if (!on && rec.status === "support") rec.status = "independent";
     A.save();
   };
 

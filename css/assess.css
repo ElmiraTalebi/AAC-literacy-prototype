@@ -77,3 +77,10 @@ button.storycard { padding-bottom: 12px; gap: 4px; }
 .view-menu .startbox:not(.later) { padding: 8px 14px; gap: 8px 14px; }
 /* Step 3 is an ordinary third box under step 2: it never floats over the story choices. */
 .startbox, .startbox.later { position: static; box-shadow: none; }
+
+/* END CARD: everything fits inside the white card. The heading is smaller, so the friends, the stickers and the teacher box
+   have room; on a short window the card scrolls instead of cutting the teacher box off. */
+.session .endcard { overflow-x: hidden; overflow-y: auto; justify-content: safe center; }
+.session .endcard > * { flex: none; }
+.session .endcard .alldone { font-size: min(8vh, 7vw); line-height: 1.1; }
+.session .endcard .confetti { overflow: hidden; }

@@ -52,9 +52,9 @@ AAC.HELP = {
     "The first 3 questions are practice: a hand shows the answer. Then you decide: start the questions, practise again, or stop for today.",
     "The story waits for the answer, so give as much time as the student needs. Every answer gets a sticker and \u201cGreat try!\u201d, right or wrong. Then the story goes on.",
     "Press Stop to end for today: every answer so far is kept. In Automatic, Pause holds the story at any moment.",
-    "If you helped, press With help before the answer. If there is no answer, press No response: the app shows the answer and the story goes on.",
+    "If you helped, press With help while the question is open; Add a note is beside it and is saved with that question. After the answer, press Fix the last answer and tick With help there, or Add a note. If there is no answer, press No response: it is saved and the story goes on, without showing the answer.",
     "You can change the skills during the story, under More.",
-    "If the student answers out loud, by pointing, by looking or on their AAC device, tap the tile they meant. Fix puts right a tile touched by accident."
+    "If the student answers out loud, by pointing, by looking or on their AAC device, tap the tile they meant. Fix the last answer puts right a tile touched by accident."
   ],
   modeling: [
     "Use the student's own system for your turn: their AAC device, letter board, or printed cards.",
@@ -68,7 +68,7 @@ AAC.HELP = {
     "Turn the story off on the Child's settings page if it pulls attention away. Only the questions are shown then.",
     "Stop when the student has had enough. Pause saves every answer and marks nothing wrong."
   ],
-  lock: "Buttons work with one quick tap. If the student keeps touching the buttons in the dark bar, turn on Child lock (under More, or on the Child's settings page): the buttons must then be held for half a second. A wrong tap on a tile can be put right with Fix: the first answer is kept in the record.",
+  lock: "Buttons work with one quick tap. If the student keeps touching the buttons in the dark bar, turn on Child lock (under More, or on the Child's settings page): the buttons must then be held for half a second. A wrong tap on a tile can be put right with Fix the last answer: the first answer is kept in the record.",
   methodFailing: "If answers look accidental or the student cannot select, try another method: switch to Teacher records and let the student point or look, or move to printed cards. Answers already recorded are kept."
 };
 

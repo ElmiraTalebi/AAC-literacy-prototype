@@ -706,6 +706,14 @@ div.givebox { opacity: 1; } div.givebox.beckon { animation: giveready .5s ease-i
 @keyframes bubblein { from { opacity: 0; transform: translate(-50%, -10%) scale(.6); } }
 .app.noanim .herohere .bag, .app.noanim .givebubble { animation: none; }
 @media (max-width: 760px) { .askpanel .herohere { width: 84px; height: 120px; } }
+/* the hero always fits beside the choices: on a narrower window the cards give way, so he is never pushed past the right edge */
+.askpanel .choices { min-width: 0; }
+@media (min-width: 761px) and (max-width: 1100px) {
+  .askpanel .choices.two .choice .pic { font-size: calc(min(19vh, 9vw) * var(--scale)); }
+  .askpanel .choices.two .choice.named .pic { font-size: calc(min(11.5vh, 8vw) * var(--scale)); }
+  .askpanel .choices.two .choice .letter { font-size: calc(min(15vh, 9vw) * var(--scale)); }
+  .askpanel .prompt .readword { font-size: calc(min(11vh, 6.5vw) * var(--scale)); }
+}
 
 .waterdrop { position: fixed; z-index: 70; width: 11px; height: 15px; margin-left: -5px; background: #3aa0e8; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; pointer-events: none; }
 

@@ -70,7 +70,12 @@
       }
       calm(); S.next(st); fresh(); draw();
     }
-    function back() { if (ui.locked || S.prevIndex(st) < 0) return; calm(); S.prev(st); fresh(); draw(); }
+    /* Back is one step at a time, the mirror of Next: from a question to its sentence, from an answered sentence to the sentence as it was read, then to the sentence before */
+    function back() { if (ui.locked) return;
+      const here = S.step(st);
+      if (ui.asking && storyOn() && here && here.kind === "page") { calm(); fresh(); draw(); return; }
+      if (storyOn() && here && hasQ(here) && ui.answeredAt === c.i) { calm(); ui.answeredAt = null; S.reopen(st, here); fresh(); draw(); return; }
+      if (S.prevIndex(st) < 0) return; calm(); S.prev(st); S.reopen(st, S.step(st)); fresh(); draw(); }
     /* Next is always there: during a question it closes the question unanswered (it stays open for later) and the story goes on */
     function passOn() { if (ui.locked || ui.reveal) return; if (ui.asking) { calm(); if (!storyOn()) { S.next(st); fresh(); draw(); return; } draw(); } advance(); }
     function ask() { const step = S.step(st); if (ui.asking || ui.locked || step.kind !== "page" || !itemOf(step)) return; ui.reveal = false; ui.assist = false; ui.t0 = 0; borrow(); ui.asking = true; draw(); }
@@ -662,7 +667,11 @@
       S.answer(st, kind, { rt: null, n: ui.n, mode: modeNow(), order: Array.from(root.querySelectorAll(".askpanel .choice")).map(x => x.getAttribute("data-v")) });
       ui.t0 = 0; if (own) ui.answeredAt = c.i;
       if (kind === "noresponse" && A.SETTINGS.showAfterNoResponse) { ui.revealItem = S.step(st) && A.itemById(c.lastItem); ui.reveal = true; draw(); ui.locked = true; later(after, 2400); return; }
-      ui.locked = true; later(after, 250);
+      /* nothing was given to the hero, but the story line shown next is still read aloud, as after an answer */
+      const line = own && p.voice && storyOn() ? A.audio.speak(told(book.pages[step.page].key)) : null;
+      ui.locked = true;
+      if (line && !guided()) { const flow = ui.flow; Promise.all([line, wait(250)]).then(() => { if (flow === ui.flow) after(); }); return; }      // automatic play waits for the line, so the next sentence does not cut it off
+      later(after, 250);
     }
 
     /* ----- after the teaching pages the teacher decides what happens next ----- */
@@ -696,7 +705,7 @@
         const m = /^"([^"]+)"\s*(.*)$/.exec(A.fill(A.TASKS[item.task].script, item));
         return [["You say", (item.page !== step.page ? "Remember the " + item.key + "? " : "") + m[1], (step.phase === "practice" ? "Practice: this one does not count. Show " + st.name + " how to answer. " : "") + (p.method === "touch" && p.confirm !== false && c.format !== "paper" ? J.name + " comes down beside the choices with the bag open. " + st.name + " drags a choice into the bag. A touch alone does not answer. " : "") + m[2] + " Give plenty of wait time: the story waits."]];
       }
-      if (ui.answeredAt === c.i && !item) return [["The story says", told(pg.key), guided() ? "Press Next when you are ready." : ""]];
+      if (ui.answeredAt === c.i && !item) return [["The story says", told(pg.key), guided() ? "Press Next when you are ready. If you helped, or to add a note to this answer, press Fix the last answer." : ""]];
       if (guided()) return [["Read together", plain(pg.t), waiting(step) ? "Read the sentence and talk about the picture for as long as you like. Press Next when " + st.name + " is ready: the question comes then." : noQ(step) + "Press Next when you are ready."]];
       return [["The story says", plain(pg.t), ui.paused ? "Paused. Talk about the picture, let " + st.name + " touch things, then press Continue." : item ? "A question comes next." : noQ(step)]];
     }
@@ -728,11 +737,12 @@
           main,
           nextToo ? tbtn("\u25b6", "Next", passOn) : null,
           g && !busy && !wait && step.phase === "practice" && itemOf(step) ? tbtn("?", "Ask again", () => { ui.doneAt = null; ask(); }) : null,
-          asking && p.voice ? tbtn("\u266a", "Say it again", () => { const b = root.querySelector(".keycard, .speakbtn"); if (b) b.click(); else A.audio.speak((item.page !== step.page ? "Remember the " + item.key + "? " : "") + A.fill(A.TASKS[item.task].speak, item)); }) : null,
           scored ? press(h("button", { class: "tbtn" + (ui.assist ? " on" : ""), "aria-pressed": ui.assist ? "true" : "false" }, h("span", { class: "gl" }, "\u270b"), "With help"), () => { ui.assist = !ui.assist; draw(); }) : null,
+          scored ? tbtn("\u270e", "Add a note", () => { ui.noteLast = false; ui.modal = "note"; draw(); }) : null,
           scored ? tbtn("?", "Unclear", () => special("unclear")) : null,
           scored ? tbtn("\u2013", "No response", () => special("noresponse")) : null,
-          c.lastItem && !ui.asking ? tbtn("\u21ba", "Fix", () => { ui.modal = "fix"; draw(); }) : null,
+          c.lastItem && !ui.asking ? tbtn("\u21ba", "Fix the last answer", () => { ui.modal = "fix"; draw(); }) : null,
+          /* after the answer, With help and a note are given through Fix the last answer */
           tbtn("\u25a0", "Stop", () => { ui.modal = "pause"; draw(); }),
           tbtn("\u2261", "More", () => { ui.drawer = true; draw(); }, "more"),
           tbtn("\u25bc", "Hide", () => { p.panel = "closed"; A.save(); draw(); }, "hide")),
@@ -748,6 +758,7 @@
       if (backB && S.prevIndex(st) < 0) backB.disabled = true;
       const go = step.kind === "cover" ? press(h("button", { class: "minibtn go", "aria-label": "Start the story" }, "\u25b6"), advance)
         : step.kind === "page" && !ui.reveal ? press(h("button", { class: "minibtn go", "aria-label": "Next" }, "\u25b6"), g && !busy ? stepOn : passOn) : null;
+      if (go && ui.asking) go.disabled = true;      // a question is open: Next waits until it has an answer, Unclear or No response
       return h("div", { class: "tmini" }, backB, go, open);
     }
     /* Keys for a teacher with a keyboard: T opens and closes the teacher panel; in teacher-guided mode the right arrow goes on
@@ -757,7 +768,7 @@
         if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || ui.modal || ui.drawer || ui.ended) return;
         const step = S.step(st); if (!step || step.kind === "check") return;
         if (e.key === "t" || e.key === "T") { p.panel = p.panel === "closed" ? "open" : "closed"; A.save(); draw(); }
-        else if (guided() && e.key === "ArrowRight") { e.preventDefault(); stepOn(); }
+        else if (guided() && e.key === "ArrowRight") { e.preventDefault(); if (!ui.asking) stepOn(); }
         else if (guided() && e.key === "ArrowLeft") { e.preventDefault(); back(); }
       });
     }
@@ -809,12 +820,14 @@
       if (ui.modal === "note") {
         const ta = h("textarea", { id: "note-text", rows: 3, placeholder: "What might have affected this sitting or this letter?" });
         const item = (!ui.ended && step.phase === "test") ? itemOf(step) : null;
+        const last = ui.noteLast && !ui.ended && c.lastItem ? A.itemById(c.lastItem) : null;      // opened from the bar after an answer: the note goes with that answer
+        const shut = () => { ui.noteLast = false; close(); };
         body = [h("h3", null, "Add a note"),
-          h("p", { class: "hint" }, item && ui.asking ? "Saved with this question (" + item.target + ") and shown with the results." : "Saved with today's results."),
+          h("p", { class: "hint" }, last ? "Saved with the last answer (" + A.TASKS[last.task].name.toLowerCase() + ": " + last.target + ") and shown with the results." : item && ui.asking ? "Saved with this question (" + item.target + ") and shown with the results." : "Saved with today's results."),
           h("div", { class: "chips" }, A.NOTE_CHIPS.map(t => h("button", { class: "chip", onclick: () => { ta.value = (ta.value ? ta.value.replace(/\s*$/, "") + ". " : "") + t; ta.focus(); } }, t))),
           h("label", { for: "note-text", class: "vh" }, "Note"), ta,
-          h("div", { class: "drow end" }, h("button", { class: "btn", onclick: close }, "Cancel"),
-            h("button", { class: "btn primary", onclick: () => { if (ta.value.trim()) S.note(st, ta.value.trim(), item && ui.asking ? item.id : null); close(); } }, "Save note"))];
+          h("div", { class: "drow end" }, h("button", { class: "btn", onclick: shut }, "Cancel"),
+            h("button", { class: "btn primary", onclick: () => { if (ta.value.trim()) S.note(st, ta.value.trim(), last ? last.id : item && ui.asking ? item.id : null); shut(); } }, "Save note"))];
       } else if (ui.modal === "pause") {
         const leave = why => () => { S.close(st, "stopped", why); clear(); A.go("menu"); };
         const why = [["tired", "Student is tired"], ["upset", "Student is upset or unwell"], ["attention", "Not paying attention"],
@@ -829,12 +842,26 @@
       } else if (ui.modal === "fix") {
         const item = A.itemById(c.lastItem), rec = A.round(st).results[c.lastItem];
         const opts = A.choicesFor(item, rec.n || 3);
-        const pick = v => () => { S.fix(st, item.id, v); close(); };
+        /* nothing is saved until Done: the teacher ticks what applies (one answer, With help, a note), can untick any of it, then presses Done */
+        const was = rec.chosen || rec.status;
+        if (!ui.fix || ui.fix.id !== item.id) ui.fix = { id: item.id, v: was, help: (rec.flags || []).indexOf("assisted") >= 0, note: false, text: "" };
+        const d = ui.fix, shutFix = () => { ui.fix = null; close(); };
+        const pick = v => () => { d.v = d.v === v ? null : v; draw(); };
+        const mark = v => (d.v === v ? { outline: "4px solid var(--grape)", outlineOffset: "2px" } : null);
+        const fixNote = h("textarea", { rows: 3, "aria-label": "Note", placeholder: "A note for this answer", oninput: e => { d.text = e.target.value; } }); fixNote.value = d.text;
+        const doneFix = () => { if (d.v && d.v !== was) S.fix(st, item.id, d.v); S.help(st, item.id, !!d.help); if (d.note && d.text.trim()) S.note(st, d.text.trim(), item.id); shutFix(); };
         body = [h("h3", null, "Fix the last answer"),
           h("p", null, A.TASKS[item.task].name + ". The answer was ", h("b", null, item.target), ". Recorded: ", h("b", null, rec.chosen || A.STATUS[rec.status].label), ". Choose what the student meant. The first answer is kept in the record."),
-          h("div", { class: "fixrow" }, opts.map(o => h("button", { class: "choice small", onclick: pick(o) }, face(item, o)))),
-          h("div", { class: "drow" }, h("button", { class: "btn", onclick: pick("unclear") }, "Unclear"), h("button", { class: "btn", onclick: pick("noresponse") }, "No response")),
-          h("div", { class: "drow end" }, h("button", { class: "btn", onclick: close }, "Cancel"))];
+          h("div", { class: "fixrow" }, opts.map(o => h("button", { class: "choice small", "aria-pressed": d.v === o ? "true" : "false", style: mark(o), onclick: pick(o) }, face(item, o)))),
+          h("div", { class: "drow" }, h("button", { class: "btn" + (d.v === "unclear" ? " primary" : ""), "aria-pressed": d.v === "unclear" ? "true" : "false", onclick: pick("unclear") }, "Unclear"), h("button", { class: "btn" + (d.v === "noresponse" ? " primary" : ""), "aria-pressed": d.v === "noresponse" ? "true" : "false", onclick: pick("noresponse") }, "No response")),
+          /* after an answer these two live only here: mark the last answer as helped, or write a note that is saved with it */
+          (function () { const now = d.v || rec.status, none = now === "unclear" || now === "noresponse", helped = d.help && !none;
+            return h("div", { class: "drow" },
+              h("button", { class: "btn" + (helped ? " primary" : ""), "aria-pressed": helped ? "true" : "false", disabled: none, onclick: () => { d.help = !helped; draw(); } }, "\u270b With help" + (helped ? ": on" : "")),
+              h("button", { class: "btn" + (d.note ? " primary" : ""), "aria-pressed": d.note ? "true" : "false", onclick: () => { d.note = !d.note; draw(); } }, "\u270e Add a note")); })(),
+          d.note ? fixNote : null,
+          h("p", { class: "hint" }, "Tick everything that applies, press again to untick, then press Done."),
+          h("div", { class: "drow end" }, h("button", { class: "btn", onclick: shutFix }, "Cancel"), h("button", { class: "btn primary", onclick: doneFix }, "Done"))];
       } else {
         const sw2 = (label, fn, note) => h("button", { class: "btn big", onclick: () => { fn(); S.note(st, note); A.save(); close(); } }, label);
         body = [h("h3", null, "This method is not working"),
