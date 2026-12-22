@@ -189,7 +189,9 @@ AAC.journey = function (book, pos, walk, opts) {
   const next = J.gifts[pos];
   if (level >= 4 && !arrived && next && opts.thing !== false) {
     s += '<g class="thing">' + (next === "fish" ? '<ellipse cx="150" cy="' + (G + 3) + '" rx="27" ry="6.5" fill="#7cc2ee"/><ellipse cx="150" cy="' + (G + 2.6) + '" rx="21" ry="4.4" fill="#a9daf7"/>' : "")
-      + '<ellipse class="spotbase" cx="150" cy="' + (G + 2) + '" rx="22" ry="5"/><g class="' + (opts.newThing ? "enter " + (opts.enter || "pop") : "") + '">' + stand(next, 134, B[next] ? "" : "waiting") + "</g></g>";
+      + '<ellipse class="spotbase" cx="150" cy="' + (G + 2) + '" rx="22" ry="5"/><g class="' + (opts.newThing ? "enter " + (opts.enter || "pop") : "") + '">' + stand(next, 134, B[next] ? "" : "waiting") + "</g>"
+      /* a written label under the thing: exposure to print. Only where it cannot give an answer away (the caller decides: sound skills only) */
+      + (opts.label && next !== opts.hide ? '<g class="objlabel"><rect x="' + (150 - next.length * 2.3 - 3) + '" y="' + (G + 8.6) + '" width="' + (next.length * 4.6 + 6) + '" height="7.6" rx="3.8" fill="#fff" opacity=".92"/><text x="150" y="' + (G + 14.4) + '" text-anchor="middle" font-size="6.4" font-weight="700" fill="#1c2541">' + next + "</text></g>" : "") + "</g>";
   }
   /* the hero and the wagon. Friends ride in it, the things peek out, and balloons are tied to it */
   const got = J.gifts.slice(0, pos), newest = walk ? J.gifts[pos - 1] : null, fresh = g => (g === newest ? "newgift" : "");

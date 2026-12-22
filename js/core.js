@@ -98,7 +98,7 @@
       .replaceAll("{target}", item.target).replaceAll("{say}", item.say || item.target)
       .replaceAll("{sound}", item.snd ? "/" + item.snd + "/" : A.soundOf(item.target))
       .replaceAll("{sounds}", item.sounds || "").replaceAll("{word}", item.word || "")
-      .replaceAll("{names}", item.order.join(", ")).replaceAll("{spoken}", item.spoken || "").replaceAll("{key}", item.key || "").replaceAll("{tword}", item.tpic || item.key || "");
+      .replaceAll("{lead}", item.teach ? "" : "This is a word from our story. ").replaceAll("{names}", item.order.join(", ")).replaceAll("{spoken}", item.spoken || "").replaceAll("{key}", item.key || "").replaceAll("{tword}", item.tpic || item.key || "");
   };
   A.choicesFor = function (item, n) {              // 2 or 3 choices, always in the same left-to-right order. The right answer is never the one taken away.
     if (n <= 2) return item.order.filter(c => c === item.target || c === item.similar);

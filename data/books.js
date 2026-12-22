@@ -25,7 +25,7 @@
      enter     how the thing comes into the picture: "walk", "roll", "drop". Without it, it pops up.
      act       THE CHARACTERS ACT OUT THE SENTENCE. A list of "who:what", done one after the other.
                who:  hero, friend, thing (the thing of this sentence), or any picture in the scene (cat, wagon, sun, ...)
-               what: hop, jump (a hop with a sound), spin, wiggle, pulse, sit, sound, stars, say:words (the character says it), goto:thing (walk over to it), tap:thing (tap it), back (walk back)
+               what: hop, jump (a hop with a sound), spin, wiggle, pulse, sit, sound, stars, say:words (the character says it), open (a present opens and a heart pops out), goto:thing (walk over to it), tap:thing (tap it), back (walk back)
      q         one question per skill. Always: [correct answer, close wrong answer, other wrong answer, extra]
                  naming  letters. "Can you find the letter c, like in cat?"
                  sound   letters. "Which letter says /k/, like in cat?"
@@ -172,7 +172,7 @@ AAC.BOOKS = [
     { t: "They hop over a log.", key: "log", enter: "roll", act: ["hero:goto:thing", "hero:jump", "hero:jump", "hero:back"], q: {
         naming: ["o", "a", "c"], sound: ["o", "u", "a"], rhyme: ["dog", "leaf", "bag", "log"], first: ["leaf", "dog", "sun"],
         final: ["bag", "leaf", "sun"], blend: ["pot", "pan", "cat", "p o t"], word: ["pot", "pan", "cat"] } },
-    { t: "Dot gets a gift.", key: "gift", enter: "drop", act: ["thing:pulse", "thing:stars", "hero:hop"], q: {
+    { t: "Dot gets a gift.", key: "gift", enter: "drop", act: ["thing:pulse", "thing:open", "hero:hop"], q: {
         naming: ["g", "q", "y"], sound: ["g", "k", "d"], final: ["kite", "cup", "dog"], blend: ["log", "leaf", "bag", "l o g"],
         word: ["log", "leaf", "bag"] } },
     { t: "A ring for the queen!", key: "ring", enter: "drop", act: ["thing:spin", "thing:stars", "hero:hop"], q: {

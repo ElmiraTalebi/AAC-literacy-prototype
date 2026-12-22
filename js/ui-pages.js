@@ -337,7 +337,7 @@
     draw();
   };
 
-  /* ---------- Printed book (the paper twin): the teacher script with a record form, the answer strips, and the pages ---------- */
+  /* ---------- Print materials (the paper twin): the teacher script with a record form, the answer strips, and the pages ---------- */
   A.views.print = function (root) {
     let b = A.BOOKS[0];
     let skill = "naming", dark = false;
@@ -348,7 +348,7 @@
       const say = item => (/^"([^"]+)"/.exec(A.fill(T.script, item)) || ["", ""])[1];
       root.replaceChildren(page("Print materials", { tab: "print", actions: [h("button", { class: "btn primary", onclick: () => { try { window.print(); } catch (e) {} } }, "Print")] },
         h("div", { class: "noprint" },
-          h("p", { class: "lede" }, "The same story on paper, for one skill: your script with a record form, the answer strips, and the pictures. Read each sentence together and lay down the strip when you ask. Afterwards, enter the answers with Printed book selected on Assess."),
+          h("p", { class: "lede" }, "The same story on paper, for one skill: your script with a record form, the answer strips, and the pictures. Read each sentence together and lay down the strip when you ask. Afterwards, enter the answers on Assess: open Options and choose \u201cOn paper: record a paper-based assessment\u201d."),
           A.hosted ? h("p", { class: "samplenote" }, "Printing is blocked inside this shared link. Open the website version to print.") : null,
           h("div", { class: "optrow" }, h("span", null, "Story"), A.uiSeg(A.BOOKS.map(x => [x.id, x.title]), b.id, v => { b = S.book(v); draw(); })),
           h("div", { class: "optrow" }, h("span", null, "Skill"), A.uiSeg(A.SKILLS.map(k => [k, A.TASKS[k].short]), skill, v => { skill = v; draw(); })),
@@ -382,7 +382,7 @@
   /* ---------- Item review (for the research team) ----------
      Every question of every story on one page: what is asked, the picture it is about, the choices with their sounds, the right
      answer, and the result of the content check. A reviewer marks each one approved, needs revision or rejected; this is saved
-     on this device and can be downloaded. The same question definitions are used on screen and in the printed book. */
+     on this device and can be downloaded. The same question definitions are used on screen and in the print materials. */
   A.views.review = function (root) {
     let b = A.BOOKS[0], skill = "naming", msg = "";
     const RV = A.db.review = A.db.review || {};

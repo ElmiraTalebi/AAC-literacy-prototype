@@ -23,8 +23,8 @@ AAC.TASKS = {
     speak: "Which letter says, {spoken}, like in {key}?",
     script: "\"Which letter says {sound}, like in {key}?\" Say the sound, not the letter name." },
   word: { name: "Word reading", short: "Words", prompt: "text", ex: "A written word. \u201cRead this word. Which picture is it?\u201d",
-    speak: "Read this word. Which picture is it?",
-    script: "\"Read this word. Which picture is it?\" Do not read the word aloud and do not name the three choices." },
+    speak: "{lead}Read this word. Which picture is it?",
+    script: "\"{lead}Read this word. Which picture is it?\" Do not read the word aloud and do not name the three choices. The word is something met earlier in the story, not the thing in this scene: the scene would give the answer away." },
   rhyme: { name: "Rhyming", short: "Rhyme", prompt: "target", named: true, ex: "\u201cWhich one rhymes with cat?\u201d",
     speak: "Which one rhymes with, {word}?",
     script: "\"Which one rhymes with {word}?\" Then name the three things: {names}." },
@@ -35,8 +35,8 @@ AAC.TASKS = {
     speak: "Which one ends with the same sound as, {key}?",
     script: "\"Which one ends with the same sound as {tword}?\" Then name the three things: {names}." },
   blend: { name: "Blending sounds", short: "Blend", prompt: "teacher", named: true, ex: "\u201cListen to the sounds: /d/ /o/ /g/. What word is it?\u201d",
-    speak: "Listen to the sounds. {spoken}. What word is it?",
-    script: "\"Listen to the sounds: {sounds}. What word is it?\" Then name the three things: {names}. Say the sounds slowly, one after the other." }
+    speak: "{lead}Listen to the sounds. {spoken}. What word is it?",
+    script: "\"{lead}Listen to the sounds: {sounds}. What word is it?\" Then name the three things: {names}. Say the sounds slowly, one after the other." }
 };
 
 /* Short teacher help. */

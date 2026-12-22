@@ -166,7 +166,7 @@
     const levelNow = () => { const st2 = S.step(st); if (!st2 || st2.kind === "cover") return 0; const pg = st2.kind === "page" ? book.pages[st2.page] : null; return pg && pg.show != null ? pg.show : 4; };
     const stageSvg = (walk, newBalloon) => { const st2 = S.step(st), lv = levelNow(), grew = ui.level != null && lv > ui.level && p.animations; ui.level = lv;
       const pg2 = st2 && st2.kind === "page" ? book.pages[st2.page] : null;
-      return h("div", { class: "scene", html: A.journey(book, posNow(), !!walk && p.animations, { level: lv, newLevel: grew ? lv : null, hide: ui.hideKey, balloons: c.extras, newBalloon: !!newBalloon, think: pg2 && pg2.think, enter: pg2 && pg2.enter, thing: !!(st2 && hasQ(st2) && ui.answeredAt !== c.i), newThing: !!(st2 && hasQ(st2) && ui.thingAt !== c.i && p.animations && !ui.asking) }), role: "img", "aria-label": "Story picture" }); };
+      return h("div", { class: "scene", html: A.journey(book, posNow(), !!walk && p.animations, { level: lv, newLevel: grew ? lv : null, hide: ui.hideKey, label: p.labels !== false && c.skills.every(x => ["rhyme", "first", "final", "blend"].indexOf(x) >= 0), balloons: c.extras, newBalloon: !!newBalloon, think: pg2 && pg2.think, enter: pg2 && pg2.enter, thing: !!(st2 && hasQ(st2) && ui.answeredAt !== c.i), newThing: !!(st2 && hasQ(st2) && ui.thingAt !== c.i && p.animations && !ui.asking) }), role: "img", "aria-label": "Story picture" }); };
     /* what the voice says when Pip picks something up, so the child hears what he is doing */
     const told = thing => { const T = J.said || {}; return (T[thing] || T[(J.kinds || {})[thing] || "carry"] || T.carry || "").replace("{thing}", thing); };
 
@@ -188,6 +188,12 @@
       const DO = {
         jump: el => { if (p.sounds) A.audio.tune([330, 523], "sine", 0.07); return DO.hop(el); },
         say: (el, arg) => Promise.all([DO.pulse(el), p.voice ? A.audio.speak(arg) : wait(600)]),
+        /* the present opens: a heart pops out of it */
+        open: el => { const r = el.getBoundingClientRect(), s = h("span", { class: "surprise" }, A.pic("heart"));
+          s.style.left = (r.left + r.width / 2 - 28) + "px"; s.style.top = (r.top - 10) + "px"; document.body.append(s);
+          burst(r.left + r.width / 2, r.top + r.height / 3, 10); if (p.sounds) A.audio.tune([523, 659, 784, 1047], "triangle", 0.09);
+          const a = s.animate([{ transform: "translateY(30px) scale(.2)", opacity: 0 }, { transform: "translateY(-50px) scale(1.2)", opacity: 1, offset: 0.35 }, { transform: "translateY(-60px) scale(1)", opacity: 1, offset: 0.8 }, { transform: "translateY(-80px) scale(.8)", opacity: 0 }], { duration: 1700, easing: "ease-out" });
+          a.onfinish = () => s.remove(); setTimeout(() => s.remove(), 2000); return Promise.all([DO.wiggle(el), wait(1500)]); },
         hop: el => { const x = at.get(el) || 0; return play(el, [{ transform: T(x) }, { transform: T(x, "translateY(-30px) scale(1.04,.97)") }, { transform: T(x) }], 430); },
         spin: el => { const x = at.get(el) || 0; el.style.transformOrigin = "50% 50%"; return play(el, [{ transform: T(x, "rotate(0deg)") }, { transform: T(x, "translateY(-14px) rotate(180deg)") }, { transform: T(x, "rotate(360deg)") }], 700).then(() => { el.style.transformOrigin = ""; }); },
         wiggle: el => { const x = at.get(el) || 0; return play(el, [0, -9, 9, -7, 7, 0].map(d => ({ transform: T(x, "rotate(" + d + "deg)") })), 650); },
@@ -564,9 +570,9 @@
               h("b", { class: "num" }, c.choices),
               h("button", { class: "btn", disabled: c.choices >= 4, "aria-label": "More choices", onclick: set(() => c.choices++) }, "+")),
             h("p", { class: "hint" }, "The number shown is saved with each result, because it changes how results compare.")),
-          h("section", null, h("h4", null, "Screen or printed book"),
+          h("section", null, h("h4", null, "On screen or on paper"),
             seg([["screen", "On this screen"], ["paper", "On paper (you record)"]], c.format, v => { c.format = v; c.mode = null; A.save(); draw(); }),
-            h("p", { class: "hint" }, "With the printed book, the student answers on the paper strips and you tap what they chose.")),
+            h("p", { class: "hint" }, "On paper, the student answers on the printed strips and you tap what they chose.")),
           h("section", null, h("h4", null, "Put an answer right"),
             h("div", { class: "drow" }, h("button", { class: "btn", disabled: !c.lastItem, onclick: () => { ui.modal = "fix"; ui.drawer = false; draw(); } }, "Fix the last answer")),
             h("p", { class: "hint" }, "For a tile touched by accident. The first answer is kept in the record.")),
@@ -616,7 +622,7 @@
           h("p", null, A.HELP.methodFailing),
           h("div", { class: "stack" },
             sw2("Switch to Teacher records", () => { p.method = "partner"; c.mode = null; }, "Response method was not working. Switched to teacher-recorded answers."),
-            sw2("Switch to the printed book", () => { c.format = "paper"; c.mode = null; }, "Response method was not working. Switched to the printed book."),
+            sw2("Switch to paper", () => { c.format = "paper"; c.mode = null; }, "Response method was not working. Switched to paper."),
             h("button", { class: "btn big", onclick: close }, "Keep the current method"))];
       }
       return h("div", { class: "scrim center" }, h("div", { class: "dialog", role: "dialog", "aria-modal": "true" }, body));

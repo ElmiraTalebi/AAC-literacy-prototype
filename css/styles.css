@@ -642,3 +642,10 @@ details.options { border-top: 1px solid var(--line, #d9dfec); padding-top: 10px;
 .givebox .pic { width: 84px; height: 84px; font-size: 84px; } .givebox .pic svg { width: 100%; height: 100%; }
 .startbox { position: sticky; bottom: 0; z-index: 3; background: var(--card, #fff); border: 2px solid var(--line, #d9dfec); border-radius: 16px; padding: 12px 16px; box-shadow: 0 -6px 18px rgba(28,37,65,.08); } .startbox.later { opacity: 1; } .startbox.later .steph { opacity: .5; }
 .skillgrid { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); } .skillbtn .meta { display: none; } .skillbtn { min-height: 0; } .skillbtn.on .meta { display: block; }
+
+/* ----- letters with tails (g j p q y) stay inside their card ----- */
+.askpanel .choice .letter { font-size: calc(min(15vh, 13vw) * var(--scale)); line-height: 1; padding-bottom: .16em; }
+.askpanel .choices.n4 .letter { font-size: calc(min(14vh, 11vw) * var(--scale)); }
+.askpanel .choice { overflow: hidden; }
+.surprise { position: fixed; z-index: 50; width: 56px; height: 56px; font-size: 56px; pointer-events: none; } .surprise .pic { width: 56px; height: 56px; }
+.scene .objlabel text { font-family: var(--letters, inherit); }
