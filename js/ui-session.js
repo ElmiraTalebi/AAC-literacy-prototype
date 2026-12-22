@@ -176,14 +176,25 @@
       if (!pg.act || !p.animations || !scene.animate) return Promise.resolve();
       const live = () => flow === ui.flow && scene.isConnected;
       const alias = { hero: J.hero, friend: J.friend, thing: pg.key };
-      const find = who => scene.querySelector('[data-pic="' + (alias[who] || who) + '"]');
+      /* the same picture can also stand far away as scenery (rocks, trees, a tent): the one meant is the one nearest the road */
+      const find = who => { let best = null, low = -1e9; scene.querySelectorAll('[data-pic="' + (alias[who] || who) + '"]').forEach(e => { const b = e.getBoundingClientRect().bottom; if (b > low) { low = b; best = e; } }); return best; };
       const at = new Map(), made = [];                              // at: how far each one has walked from its place
       const play = (el, frames, ms, easing) => new Promise(res => { const a = el.animate(frames, { duration: ms, easing: easing || "ease-in-out", fill: "forwards" }); made.push(a); a.onfinish = res; a.oncancel = res; setTimeout(res, ms + 250); });
       const unit = el => { const m = el.parentNode.getScreenCTM(); return m ? m.a : 1; };          // screen pixels for one of its own units
-      const T = (x, more) => "translateX(" + x + "px) " + (more || "");
-      const walk = (el, to, ms) => { const x = at.get(el) || 0, hops = Math.max(2, Math.round(Math.abs(to - x) / 60)), fr = [];
-        for (let k = 0; k <= hops * 2; k++) fr.push({ transform: T(x + (to - x) * k / (hops * 2), "translateY(" + (k % 2 ? -22 : 0) + "px)") });
+      const up = new Map();                                         // how high each one stands above the road (after jumping onto something)
+      const TT = (x, y, more) => "translate(" + x + "px," + (-y) + "px) " + (more || "");
+      const T = (el, x, more) => TT(x, up.get(el) || 0, more);
+      const name = who => alias[who] || who;
+      /* jump down from whatever he stands on, landing a little to the left of it */
+      const down = el => { const x = at.get(el) || 0, y = up.get(el) || 0; if (!y) return Promise.resolve();
+        up.set(el, 0); at.set(el, x - 55); if (p.sounds) A.audio.fx("boing");
+        return play(el, [{ transform: TT(x, y, "scale(1.05,.93)") }, { transform: TT(x - 22, y + 30) }, { transform: TT(x - 55, 0, "scale(1.06,.9)") }, { transform: TT(x - 55, 0) }], 480); };
+      const walk = async (el, to, ms) => { await down(el); const x = at.get(el) || 0, hops = Math.max(2, Math.round(Math.abs(to - x) / 60)), fr = [];
+        for (let k = 0; k <= hops * 2; k++) fr.push({ transform: T(el, x + (to - x) * k / (hops * 2), "translateY(" + (k % 2 ? -22 : 0) + "px)") });
         at.set(el, to); return play(el, fr, ms, "linear"); };
+      const drops = (r, n) => { for (let k = 0; k < n; k++) { const d = h("span", { class: "waterdrop", "aria-hidden": "true" }); d.style.left = (r.left + r.width * (0.35 + 0.3 * Math.random())) + "px"; d.style.top = (r.top - 80) + "px"; document.body.append(d);
+        const an = d.animate([{ transform: "translateY(0)", opacity: 1 }, { transform: "translateY(" + (80 + r.height * 0.45) + "px)", opacity: 1, offset: 0.9 }, { transform: "translateY(" + (80 + r.height * 0.5) + "px) scale(1.6,.3)", opacity: 0 }], { duration: 420, delay: k * 150, fill: "both", easing: "ease-in" });
+        an.onfinish = () => d.remove(); setTimeout(() => d.remove(), 600 + k * 150); } };
       const DO = {
         jump: el => { if (p.sounds) A.audio.fx("boing"); return DO.hop(el, null, null, true); },
         say: (el, arg) => Promise.all([DO.pulse(el), p.voice ? A.audio.speak(arg) : wait(600)]),
@@ -193,11 +204,11 @@
           burst(r.left + r.width / 2, r.top + r.height / 3, 10); if (p.sounds) { A.audio.fx("pop"); A.audio.fx("twinkle", 0.1); }
           const a = s.animate([{ transform: "translateY(30px) scale(.2)", opacity: 0 }, { transform: "translateY(-50px) scale(1.2)", opacity: 1, offset: 0.35 }, { transform: "translateY(-60px) scale(1)", opacity: 1, offset: 0.8 }, { transform: "translateY(-80px) scale(.8)", opacity: 0 }], { duration: 1700, easing: "ease-out" });
           a.onfinish = () => s.remove(); setTimeout(() => s.remove(), 2000); return Promise.all([DO.wiggle(el), wait(1500)]); },
-        hop: (el, arg, who, quiet) => { const x = at.get(el) || 0; if (p.sounds && !quiet) A.audio.fx("hop"); return play(el, [{ transform: T(x) }, { transform: T(x, "translateY(-30px) scale(1.04,.97)") }, { transform: T(x) }], 430); },
-        spin: el => { const x = at.get(el) || 0; if (p.sounds) A.audio.fx("slideup"); el.style.transformOrigin = "50% 50%"; return play(el, [{ transform: T(x, "rotate(0deg)") }, { transform: T(x, "translateY(-14px) rotate(180deg)") }, { transform: T(x, "rotate(360deg)") }], 700).then(() => { el.style.transformOrigin = ""; }); },
-        wiggle: el => { const x = at.get(el) || 0; if (p.sounds) A.audio.fx("rattle"); return play(el, [0, -9, 9, -7, 7, 0].map(d => ({ transform: T(x, "rotate(" + d + "deg)") })), 650); },
-        pulse: el => { const x = at.get(el) || 0; return play(el, [1, 1.25, 1, 1.2, 1].map(k => ({ transform: T(x, "scale(" + k + ")") })), 750); },
-        sit: el => { const x = at.get(el) || 0; return play(el, [{ transform: T(x) }, { transform: T(x, "scale(1.06,.86)") }, { transform: T(x, "scale(1.06,.86)") }, { transform: T(x) }], 800); },
+        hop: (el, arg, who, quiet) => { const x = at.get(el) || 0; if (p.sounds && !quiet) A.audio.fx("hop"); return play(el, [{ transform: T(el, x) }, { transform: T(el, x, "translateY(-30px) scale(1.04,.97)") }, { transform: T(el, x) }], 430); },
+        spin: el => { const x = at.get(el) || 0; if (p.sounds) A.audio.fx("slideup"); el.style.transformOrigin = "50% 50%"; return play(el, [{ transform: T(el, x, "rotate(0deg)") }, { transform: T(el, x, "translateY(-14px) rotate(180deg)") }, { transform: T(el, x, "rotate(360deg)") }], 700).then(() => { el.style.transformOrigin = ""; }); },
+        wiggle: el => { const x = at.get(el) || 0; if (p.sounds) A.audio.fx("rattle"); return play(el, [0, -9, 9, -7, 7, 0].map(d => ({ transform: T(el, x, "rotate(" + d + "deg)") })), 650); },
+        pulse: el => { const x = at.get(el) || 0; return play(el, [1, 1.25, 1, 1.2, 1].map(k => ({ transform: T(el, x, "scale(" + k + ")") })), 750); },
+        sit: el => { const x = at.get(el) || 0; return play(el, [{ transform: T(el, x) }, { transform: T(el, x, "scale(1.06,.86)") }, { transform: T(el, x, "scale(1.06,.86)") }, { transform: T(el, x) }], 800); },
         sound: (el, arg, who) => { const snd = A.SETTINGS.touchSounds[alias[who] || who]; if (p.sounds) { if (snd) A.audio.tune(snd[0], snd[1], 0.11); else A.audio.blip(); } return DO.pulse(el); },
         stars: el => { const r = el.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 9); if (p.sounds) A.audio.fx("twinkle"); return wait(350); },
         goto: (el, arg) => { const to = find(arg); if (!to) return Promise.resolve();
@@ -205,10 +216,36 @@
           const dx = right ? b.left - a.right + Math.min(a.width, b.width) * 0.18 : b.right - a.left - Math.min(a.width, b.width) * 0.18;
           return walk(el, (at.get(el) || 0) + dx / unit(el), 850); },
         back: el => walk(el, 0, 750),
+        /* REAL ACTIONS: what the sentence says is what happens in the picture */
+        onto: (el, arg) => { const to = find(arg); if (!to) return Promise.resolve();                      // jumps up onto the thing and stands on it
+          const a = el.getBoundingClientRect(), b = to.getBoundingClientRect(), u = unit(el), x = at.get(el) || 0;
+          const tx = x + ((b.left + b.width / 2) - (a.left + a.width / 2)) / u, ty = Math.max(20, (a.bottom - b.top - b.height * 0.16) / u);
+          if (p.sounds) A.audio.fx("boing"); at.set(el, tx); up.set(el, ty);
+          return play(el, [{ transform: TT(x, 0, "scale(1.06,.9)") }, { transform: TT((x + tx) / 2, ty + 45) }, { transform: TT(tx, ty, "scale(1.05,.93)") }, { transform: TT(tx, ty) }], 560); },
+        over: (el, arg) => { const to = find(arg); if (!to) return Promise.resolve();                      // one big jump over the thing, to its other side
+          const a = el.getBoundingClientRect(), b = to.getBoundingClientRect(), u = unit(el), x = at.get(el) || 0;
+          const left = a.left + a.width / 2 < b.left + b.width / 2, tx = x + (left ? b.right - a.left + 8 : b.left - a.right - 8) / u, peak = b.height / u + 55;
+          if (p.sounds) { A.audio.fx("boing"); A.audio.fx("thud", 0.55); }
+          return play(el, [{ transform: TT(x, 0, "scale(1.06,.9)") }, { transform: TT((x + tx) / 2, peak, "rotate(" + (left ? 10 : -10) + "deg)") }, { transform: TT(tx, 0, "scale(1.07,.9)") }, { transform: TT(tx, 0) }], 680).then(() => { at.set(el, tx); }); },
+        lift: (el, arg) => { const to = find(arg), x = at.get(el) || 0; if (!to) return Promise.resolve();   // picks the thing up, holds it high, puts it down
+          if (p.sounds) A.audio.fx("slideup");
+          const a = to.animate([{ transform: "translateY(0)" }, { transform: "translateY(-55px) rotate(-6deg)", offset: 0.3 }, { transform: "translateY(-55px) rotate(6deg)", offset: 0.7 }, { transform: "translateY(0)" }], { duration: 1100, easing: "ease-in-out" }); made.push(a);
+          return play(el, [{ transform: T(el, x) }, { transform: T(el, x, "translateY(-12px) scale(1.03,1.05)"), offset: 0.3 }, { transform: T(el, x, "translateY(-12px) scale(1.03,1.05)"), offset: 0.7 }, { transform: T(el, x) }], 1100).then(() => { if (p.sounds) A.audio.fx("plop"); }); },
+        fill: (el, arg) => { const to = find(arg); if (!to) return Promise.resolve();                      // water pours into it
+          drops(to.getBoundingClientRect(), 6); if (p.sounds) { A.audio.fx("splash"); A.audio.fx("plop", 0.5); A.audio.fx("plop", 0.8); }
+          return wait(950).then(() => { if (!live()) return; const a = to.animate([1, 1.2, 1].map(k => ({ transform: "scale(" + k + ")" })), { duration: 350 }); made.push(a); return wait(350); }); },
+        swim: el => { const x = at.get(el) || 0, fr = []; if (p.sounds) { A.audio.fx("splash"); A.audio.fx("splash", 0.9); }      // swims along in waves, there and back
+          for (let k = 0; k <= 16; k++) { const t = k / 16, dx = -150 * Math.sin(t * Math.PI); fr.push({ transform: T(el, x + dx, "translateY(" + (-16 * Math.sin(t * Math.PI * 6)) + "px) rotate(" + (8 * Math.cos(t * Math.PI * 6)) + "deg)") }); }
+          return play(el, fr, 1800, "linear"); },
+        float: el => { const x = at.get(el) || 0, fr = []; if (p.sounds) A.audio.fx("whoosh");                                     // goes up on the wind, sways, comes down
+          for (let k = 0; k <= 12; k++) { const t = k / 12, lift = Math.sin(t * Math.PI); fr.push({ transform: T(el, x + 30 * Math.sin(t * Math.PI * 4) * lift, "translateY(" + (-80 * lift) + "px) rotate(" + (14 * Math.sin(t * Math.PI * 4)) + "deg)") }); }
+          return play(el, fr, 1900, "linear"); },
+        zip: (el, arg, who) => { const x = at.get(el) || 0; if (p.sounds) { A.audio.fx("zip"); if (name(who) === "van") A.audio.fx("honk", 0.45); }   // dashes away fast and comes back
+          return play(el, [{ transform: T(el, x) }, { transform: T(el, x + 25, "skewX(8deg)"), offset: 0.12 }, { transform: T(el, x - 330, "skewX(-14deg)"), offset: 0.45 }, { transform: T(el, x - 330), offset: 0.55 }, { transform: T(el, x + 10, "skewX(10deg)"), offset: 0.9 }, { transform: T(el, x) }], 1300, "ease-in-out"); },
         tap: (el, arg) => { const to = find(arg), x = at.get(el) || 0; if (!to) return Promise.resolve();
-          setTimeout(() => { if (!live()) return; const r = to.getBoundingClientRect(); burst(r.left + r.width * 0.3, r.top + r.height * 0.5, 5); if (p.sounds) A.audio.fx("knock");
+          setTimeout(() => { if (!live()) return; const r = to.getBoundingClientRect(); burst(r.left + r.width * 0.3, r.top + r.height * 0.5, 5); if (p.sounds) A.audio.fx(name(arg) === "drum" ? "drum" : name(arg) === "bell" ? "ding" : "knock");
             const a = to.animate([0, 8, -6, 0].map(d => ({ transform: "rotate(" + d + "deg)" })), { duration: 320 }); made.push(a); }, 170);
-          return play(el, [{ transform: T(x) }, { transform: T(x + 16, "rotate(8deg)") }, { transform: T(x) }], 420); }
+          return play(el, [{ transform: T(el, x) }, { transform: T(el, x + 16, "rotate(8deg)") }, { transform: T(el, x) }], 420); }
       };
       return (async () => {
         if (p.sounds && pg.key && !pg.practice && pg.show == null) {                           // the thing comes into the picture with its own sound
@@ -221,7 +258,7 @@
           if (el && fn) await fn(el, part[2], part[0]);
           await wait(110);
         }
-        for (const [el, x] of at) if (x && live()) await walk(el, 0, 500);       // everyone ends up where they started
+        for (const [el, x] of at) if ((x || up.get(el)) && live()) await walk(el, 0, 500);       // everyone ends up where they started
         made.forEach(a => { try { a.cancel(); } catch (e) {} });
       })();
     }

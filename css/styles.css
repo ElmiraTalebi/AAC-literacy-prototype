@@ -705,3 +705,5 @@ div.givebox { opacity: 1; } div.givebox.beckon { animation: giveready .5s ease-i
 @keyframes bubblein { from { opacity: 0; transform: translate(-50%, -10%) scale(.6); } }
 .app.noanim .herohere .bag, .app.noanim .givebubble { animation: none; }
 @media (max-width: 760px) { .askpanel .herohere { width: 84px; height: 120px; } }
+
+.waterdrop { position: fixed; z-index: 70; width: 11px; height: 15px; margin-left: -5px; background: #3aa0e8; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; pointer-events: none; }
