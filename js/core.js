@@ -261,14 +261,16 @@
       };
       if (this.tts) {
         return new Promise(function (done) {
+          const turn = self.turn = (self.turn || 0) + 1;         // only the newest line may speak
+          try { window.speechSynthesis.cancel(); } catch (e) {}   // the device's own voice never talks over the Claude voice
           setTimeout(done, 6000 + text.length * 220);           // never wait for ever
           self.tts.speak(text, { voice: pr.ttsVoice || "buttery", rate: 0.85, language: "en-US" }).then(
-            function () { self.note(null); done(); },
+            function () { self.ttsOk = true; self.note(null); done(); },
             function (err) {
               const code = err && err.code;
-              if (code === "stopped") { done(); return; }       // replaced by the next line, or stopped by the viewer
+              if (code === "stopped" || turn !== self.turn) { done(); return; }       // replaced by the next line, or stopped by the viewer
               self.note(code || "error");
-              if (code !== "not_granted") web().then(done); else done();   // the viewer turned reading off: respect that
+              if (code !== "not_granted" && !self.ttsOk) web().then(done); else done();   // once the Claude voice has worked, the device's voice is never mixed in   // the viewer turned reading off: respect that
             });
         });
       }
