@@ -2,7 +2,7 @@
 (function () {
   const A = window.AAC, h = A.h, S = A.Session;
 
-  const TABS = [["menu", "Assess"], ["results", "Results"], ["print", "Print materials"], ["profile", "Profile"], ["help", "Help"]];
+  const TABS = [["menu", "Assess"], ["results", "Results"], ["print", "Print materials"], ["profile", "Child\u2019s settings"], ["help", "Help"]];
   const TINT = ["#5b4bdb", "#2f9e6e", "#e2703a", "#2b8fc4", "#c2579b"];
   function avatar(st, cls) {
     let n = 0; for (const ch of st.name) n += ch.charCodeAt(0);
@@ -19,16 +19,17 @@
     const row = (label, seg, hint) => h("div", { class: "optrow" }, h("span", null, label), seg, hint ? h("span", { class: "hint" }, hint) : null);
     const r = A.round(st), has = Object.keys(r.results).length > 0, warm = p.practice || 0;
     const el = h("div", { class: "setmenu", role: "dialog", "aria-label": "Assessment settings" },
-      h("div", { class: "sethead" }, h("b", null, "Assessment settings for " + st.name)),
+      h("div", { class: "sethead" }, h("b", null, "This assessment"), h("span", { class: "hint" }, "How the next story runs for " + st.name + ". Change any time.")),
+      /* first of all: go on with the assessment that is open, or begin a new one */
+      has ? row("Continue or start new", A.uiSeg([[false, "Continue " + r.label + " (started " + A.fmtDate(r.startedAt) + ")"], [true, "Start a new assessment"]], o.fresh, v => { o.fresh = v; again(); }), o.fresh ? "A new assessment is opened when you press Start. Every question is asked again. The old answers are kept in Results." : "Answers are added to " + r.label + ". Questions already answered are not asked again.")
+          : row("Continue or start new", h("span", { class: "hint" }, "No answers yet, so this is a new assessment (" + r.label + ")."), null),
       row("Practice questions first", A.uiSeg([[0, "None"], [1, "1"], [2, "2"], [3, "3"]], warm, v => set("practice", v)), warm ? "They look like the real questions but do not count." : "The real questions start at once."),
       row("Who moves the story on", A.uiSeg([[true, "Teacher"], [false, "Automatic"]], !!p.guided, v => set("guided", v)), p.guided ? "You press Ask the question and Next." : "The story plays by itself. You can pause."),
-      row("Teacher buttons during a story", A.uiSeg([[false, "Quick tap"], [true, "Long press"]], !!p.lock, v => set("lock", v)), p.lock ? "Buttons must be held for half a second, so a stray touch does nothing. This also holds for the small arrows when the teacher bar is hidden." : "One quick tap presses a button."),
       row("Skills in one story", A.uiSeg([[false, "One skill"], [true, "Mix several skills"]], !!p.mix, v => set("mix", v)), p.mix ? "Tick several skills in step 1. They take turns from sentence to sentence." : "Every question is about the skill you chose."),
       row("Where the child answers", A.uiSeg([["screen", "On this screen"], ["paper", "On paper: record a paper-based assessment"]], o.format, v => { o.format = v; again(); }), o.format === "paper" ? "The child points on the printed pages (see Print materials) and you record each answer here." : ""),
-      has ? row("Save answers in", A.uiSeg([[false, r.label + " (started " + A.fmtDate(r.startedAt) + ")"], [true, "A new assessment"]], o.fresh, v => { o.fresh = v; again(); }), o.fresh ? "Every question is asked again." : "Questions already answered are not asked again.") : null,
       row("Voice: pause after the question", A.uiSeg([[400, "0.4 s"], [800, "0.8 s"], [1300, "1.3 s"], [2000, "2 s"]], p.pauseQ || 800, v => set("pauseQ", v)), "Before the first choice is named."),
       row("Voice: pause between choices", A.uiSeg([[400, "0.4 s"], [700, "0.7 s"], [1000, "1 s"], [1500, "1.5 s"]], p.pauseC || 700, v => set("pauseC", v)), "After each choice is named."),
-      h("p", { class: "hint" }, "More settings for this student (voice, sounds, response method) are on the Profile tab."));
+      h("p", { class: "hint" }, "How " + st.name + " sees, hears and answers (voice, sounds, response method, child lock) is on the Child\u2019s settings tab."));
     /* the menu opens just under the name button, wherever the top bar has put it */
     requestAnimationFrame(() => { const b = document.querySelector(".appbar .who"), s = el.parentNode; if (b && s) el.style.top = Math.round(b.getBoundingClientRect().bottom - s.getBoundingClientRect().top + 8) + "px"; });
     return el;
@@ -98,7 +99,8 @@
     function draw() {
       const nameIn = h("input", { id: "st-name", type: "text", value: st.name, maxlength: 30 });
       nameIn.addEventListener("change", () => { if (nameIn.value.trim()) { st.name = nameIn.value.trim(); A.save(); } });
-      root.replaceChildren(page("Profile", { tab: "profile", actions: [h("button", { class: "btn primary", onclick: () => A.go("menu") }, "Done")] },
+      root.replaceChildren(page("Child\u2019s settings", { tab: "profile", actions: [h("button", { class: "btn primary", onclick: () => A.go("menu") }, "Done")] },
+        h("p", { class: "pagelead" }, "How " + st.name + " sees, hears and answers. Set it once; it is used in every assessment. What changes from one assessment to the next (practice questions, who moves the story on, continue or start new) is under the \u2630 button beside the name."),
                 h("div", { class: "cols" },
           h("div", null,
             h("section", { class: "panel" }, h("h2", null, "Name"), h("div", { class: "optrow" }, h("label", { for: "st-name", class: "vh" }, "Name"), nameIn)),

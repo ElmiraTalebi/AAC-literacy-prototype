@@ -65,10 +65,10 @@ AAC.HELP = {
   distractions: [
     "The pictures on a story page move when touched. That is there to bring the student into the book before a question.",
     "Use a quiet corner or turn the student's seat away from the room.",
-    "Turn the story off on the Profile page if it pulls attention away. Only the questions are shown then.",
+    "Turn the story off on the Child's settings page if it pulls attention away. Only the questions are shown then.",
     "Stop when the student has had enough. Pause saves every answer and marks nothing wrong."
   ],
-  lock: "Buttons work with one quick tap. If the student keeps touching the buttons in the dark bar, turn on Child lock (under More, or on the Profile page): the buttons must then be held for half a second. A wrong tap on a tile can be put right with Fix: the first answer is kept in the record.",
+  lock: "Buttons work with one quick tap. If the student keeps touching the buttons in the dark bar, turn on Child lock (under More, or on the Child's settings page): the buttons must then be held for half a second. A wrong tap on a tile can be put right with Fix: the first answer is kept in the record.",
   methodFailing: "If answers look accidental or the student cannot select, try another method: switch to Teacher records and let the student point or look, or move to printed cards. Answers already recorded are kept."
 };
 
