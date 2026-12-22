@@ -153,8 +153,9 @@ AAC.buddy = function (av) {
   /* where each animal's head top and eyes are, so the thing sits on it properly */
   const F = AAC.BUDDYFIT[k] || {}, eye = F.eye || [50, 46, 1];
   const place = av.wear === "glasses" ? "translate(" + eye[0] + " " + eye[1] + ") scale(" + eye[2] + ") translate(-50 -46)" : "translate(0 " + ((F.top || 0) + (W ? 0 : 5)) + ")";
-  const tall = !!AAC.BODY[k];
-  return '<svg viewBox="-24 -46 148 ' + (tall ? 190 : 156) + '" aria-hidden="true"><g class="buddybody">' + (AAC.BODY[k] || "") + P[k] + '</g><g class="buddywear"><g transform="' + place + '">' + worn + "</g></g></svg>";
+  const tall = !!AAC.BODY[k], inner = '<g class="buddybody">' + (AAC.BODY[k] || "") + P[k] + '</g><g class="buddywear"><g transform="' + place + '">' + worn + "</g></g>";
+  if (av.bare) return inner;                    // only the drawing, to stand in a story picture
+  return '<svg viewBox="-24 -46 148 ' + (tall ? 190 : 156) + '" aria-hidden="true">' + inner + "</svg>";
 };
 AAC.WEAR = { hat: [5, -13, 24], wig: [-5.5, -13, 45] };          // where a thing sits on the hero's head: x, y, size
 AAC.journey = function (book, pos, walk, opts) {

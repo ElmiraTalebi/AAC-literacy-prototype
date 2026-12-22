@@ -226,8 +226,22 @@
           const song = [523, 659, 784, 659, 880, 784, 659, 784, 1047, 880, 784, 659, 587, 659, 784, 1047];
           if (p.sounds) { A.audio.fx("tada"); A.audio.tune(song, "triangle", 0.2); setTimeout(() => { if (live() && p.sounds) A.audio.tune(song, "triangle", 0.2); }, 3300); }
           if (!hero || !friend) return;
+          /* THE CHILD'S OWN BUDDY COMES TO THE PARTY: it drops in between the hero and the friend, and then does everything the others do */
+          let me = null;
+          if (st.avatar && st.avatar.pic && A.buddy) { try {
+            const holder = hero.parentNode, m = /translate\(([-\d.]+)[ ,]+([-\d.]+)\)\s*scale\(([-\d.]+)\)/.exec(holder.getAttribute("transform") || "");
+            if (m) { const sc = +m[3] * 0.92, tall = !!A.BODY[st.avatar.pic], g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+              g.setAttribute("transform", "translate(" + (+m[1] + 30).toFixed(1) + " " + (+m[2] + (tall ? 3 : 36 * sc + 3)).toFixed(1) + ") scale(" + sc.toFixed(3) + ")");
+              g.innerHTML = '<g class="tp" data-pic="me"><g class="idle">' + A.buddy(Object.assign({ bare: true }, st.avatar)) + "</g></g>";
+              holder.parentNode.insertBefore(g, holder.nextSibling); me = g.firstChild;
+              if (p.sounds) { A.audio.fx("slidedown"); A.audio.fx("thud", 0.42); A.audio.thing(st.avatar.pic, 0.6); }
+              await keep(me, [{ transform: "translateY(-420px)" }, { transform: "translateY(0) scale(1.08,.9)", offset: 0.7 }, { transform: "translateY(-26px)", offset: 0.85 }, { transform: "translateY(0)" }], 620, { easing: "ease-in" });
+              const r0 = me.getBoundingClientRect(); burst(r0.left + r0.width / 2, r0.top + r0.height / 3, 12);
+              await keep(me, [0, -9, 9, -9, 0].map(d => ({ transform: "rotate(" + d + "deg)" })), 520);                    // a wave hello
+              if (!live()) return; }
+          } catch (e) { me = null; } }
           if (arg === "dive") {
-            const divers = [hero].concat(riders, [friend]), spots = [], wy = S0.top + 72 * su;
+            const divers = [hero].concat(riders, [friend], me ? [me] : []), spots = [], wy = S0.top + 72 * su;
             for (let i = 0; i < divers.length && live(); i++) {
               const d = divers[i], a = d.getBoundingClientRect(), u = unit(d), k = 0.6, tx = S0.left + (92 + i * 24) * su;
               const X = (tx - a.left - a.width / 2) / u, Yin = (wy - a.bottom) / u, Yup = (wy + 0.42 * a.height * k - a.bottom) / u;
@@ -249,7 +263,7 @@
             if (p.sounds) A.audio.fx("twinkle"); await wait(900); return;
           }
           if (arg === "circle") {
-            const dancers = [hero].concat(riders), fc = friend.getBoundingClientRect(), cx = fc.left + fc.width / 2, R = 30 * su, loops = 2, N = 28;
+            const dancers = [hero].concat(riders, me ? [me] : []), fc = friend.getBoundingClientRect(), cx = fc.left + fc.width / 2, R = 30 * su, loops = 2, N = 28;
             scene.querySelectorAll(".balloon2").forEach((b, i) => { b.animate([{ transform: "translateY(0)", opacity: 1 }, { transform: "translateY(-" + (70 + i * 6) + "px) translateX(" + ((i % 2 ? 1 : -1) * 8) + "px)", opacity: 1, offset: 0.8 }, { transform: "translateY(-" + (90 + i * 6) + "px)", opacity: 0 }], { duration: 3600 + i * 250, delay: 400 + i * 180, fill: "forwards", easing: "ease-in" }); });
             friend.animate([0, -8, 0, 8, 0].map((r, i) => ({ transform: "translateY(" + (i % 2 ? -14 : 0) + "px) rotate(" + r + "deg)" })), { duration: 700, iterations: 7 });
             await Promise.all(dancers.map((d, i) => { const a = d.getBoundingClientRect(), u = unit(d), start = Math.PI + (i * 2 * Math.PI) / dancers.length, fr = [{ transform: "translate(0,0)" }];
@@ -264,7 +278,7 @@
           if (p.sounds) A.audio.fx("patter");
           await keep(hero, [0, 1, 2, 3, 4].map(n => ({ transform: "translate(" + (X * n / 4) + "px," + (n % 2 ? -20 : 0) + "px)" })), 700, { easing: "linear" });
           if (!live()) return;
-          riders.forEach((r, i) => { r.animate([{ transform: "translateY(0) rotate(0deg)" }, { transform: "translateY(-30px) rotate(180deg)" }, { transform: "translateY(0) rotate(360deg)" }], { duration: 900, iterations: 5, delay: i * 250, easing: "ease-in-out" }); });
+          riders.concat(me ? [me] : []).forEach((r, i) => { r.animate([{ transform: "translateY(0) rotate(0deg)" }, { transform: "translateY(-30px) rotate(180deg)" }, { transform: "translateY(0) rotate(360deg)" }], { duration: 900, iterations: 5, delay: i * 250, easing: "ease-in-out" }); });
           const step = (dir, sx) => [0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => ({ transform: "translate(" + (sx + dir * Math.sin(n / 8 * 2 * Math.PI) * 26) + "px," + (n % 2 ? -12 : 0) + "px) rotate(" + (dir * Math.sin(n / 8 * 2 * Math.PI) * 9) + "deg)" }));
           for (let turn = 0; turn < 2 && live(); turn++) {
             await Promise.all([keep(hero, step(1, X), 1500, { easing: "linear" }), keep(friend, step(1, 0), 1500, { easing: "linear" })]);
