@@ -52,7 +52,25 @@
     }
     const calm = () => { ui.hideKey = null; ui.borrowed = null; ui.asking = false; ui.reveal = false; ui.missed = false; ui.assist = false; };
     const fresh = () => { delete ui.said["p" + c.i]; ui.actedAt = null; ui.textSeen = null; ui.shownAt = null; };      // a sentence shown again is read and acted out again
-    function advance() { calm(); S.next(st); fresh(); draw(); }
+    function joinSound(thing) { if (!p.sounds || !thing) return; const kind = (J.kinds || {})[thing] || "carry", own = A.SETTINGS.touchSounds[thing];
+      if (kind === "ride" && own) A.audio.tune(own[0], own[1], 0.11);
+      else if (kind === "ride") A.audio.tune([523, 659, 784], "triangle", 0.09);
+      else if (kind === "wear") A.audio.tune([440, 554, 659, 880], "sine", 0.07);
+      else if (kind === "pass") A.audio.tune([392, 330], "sine", 0.1);
+      else A.audio.tune([659, 880], "triangle", 0.09); }
+    function advance() {
+      const step = S.step(st);
+      if (step && hasQ(step) && ui.answeredAt !== c.i && !ui.locked && p.story !== false) {      // no question was answered here: the hero still goes on to the thing
+        const key = book.pages[step.page].key, flow = ui.flow;
+        calm(); ui.locked = true; ui.answeredAt = c.i;
+        const old = root.querySelector(".scene"); if (old) old.replaceWith(stageSvg(true));
+        const bar = root.querySelector(".topbar"); if (bar) bar.replaceWith(topbar());
+        setTimeout(() => joinSound(key), 600);
+        Promise.all([p.voice ? A.audio.speak(told(key)) : null, wait(1600)]).then(() => { if (flow !== ui.flow) return; ui.locked = false; S.next(st); fresh(); draw(); });
+        return;
+      }
+      calm(); S.next(st); fresh(); draw();
+    }
     function back() { if (ui.locked || S.prevIndex(st) < 0) return; calm(); S.prev(st); fresh(); draw(); }
     function ask() { const step = S.step(st); if (ui.asking || ui.locked || step.kind !== "page" || !itemOf(step)) return; ui.reveal = false; ui.assist = false; ui.t0 = 0; borrow(); ui.asking = true; draw(); }
     function readAgain() { if (ui.asking || ui.locked) return; fresh(); draw(); }
@@ -116,7 +134,9 @@
       wrap.append(topbar(), h("div", { class: "stage" },
         step.kind === "cover" ? cover() : step.kind === "end" ? endCard() : step.kind === "check" ? pageView(c.steps[c.i - 1], true) : pageView(step)));
       if (step.kind === "check") wrap.append(h("div", { class: "scrim center" }, checkCard()));
-      if (step.kind !== "end" && step.kind !== "check") wrap.append(p.panel === "closed" ? mini(step) : tbar(step));
+      if (step.kind !== "end" && step.kind !== "check") { const tb = p.panel === "closed" ? mini(step) : tbar(step);
+        if (p.panel !== "closed") tb.prepend(h("span", { class: "whochip" + (ui.asking && !ui.reveal ? " child" : "") }, ui.asking && !ui.reveal ? st.name + "\u2019s turn: the choices above" : "Teacher\u2019s buttons"));
+        wrap.append(tb); }
       teacherKeys();
       if (ui.drawer) wrap.append(drawer(step));
       if (ui.modal) wrap.append(modal(step));
@@ -166,6 +186,8 @@
         for (let k = 0; k <= hops * 2; k++) fr.push({ transform: T(x + (to - x) * k / (hops * 2), "translateY(" + (k % 2 ? -22 : 0) + "px)") });
         at.set(el, to); return play(el, fr, ms, "linear"); };
       const DO = {
+        jump: el => { if (p.sounds) A.audio.tune([330, 523], "sine", 0.07); return DO.hop(el); },
+        say: (el, arg) => Promise.all([DO.pulse(el), p.voice ? A.audio.speak(arg) : wait(600)]),
         hop: el => { const x = at.get(el) || 0; return play(el, [{ transform: T(x) }, { transform: T(x, "translateY(-30px) scale(1.04,.97)") }, { transform: T(x) }], 430); },
         spin: el => { const x = at.get(el) || 0; el.style.transformOrigin = "50% 50%"; return play(el, [{ transform: T(x, "rotate(0deg)") }, { transform: T(x, "translateY(-14px) rotate(180deg)") }, { transform: T(x, "rotate(360deg)") }], 700).then(() => { el.style.transformOrigin = ""; }); },
         wiggle: el => { const x = at.get(el) || 0; return play(el, [0, -9, 9, -7, 7, 0].map(d => ({ transform: T(x, "rotate(" + d + "deg)") })), 650); },
@@ -247,7 +269,13 @@
       ui.n = choices.length;
       if (!ui.t0) ui.t0 = performance.now();
       const T = A.TASKS[item.task], echo = item.page !== step.page, lead = echo ? "Remember the " + item.key + "? " : "";
-      const say = () => { A.audio.speak(lead + A.fill(T.speak, item)); };
+      /* The question is said the way a teacher would: the question, a pause, then each choice with a pause after it.
+         Saying it again repeats all of it, the choices included. */
+      const nameAll = async () => { const flow = ui.flow, turn = ui.sayTurn = (ui.sayTurn || 0) + 1, live = () => flow === ui.flow && turn === ui.sayTurn && !ui.locked && ui.asking;
+        if (!(T.named && p.voice)) return;
+        await wait(700);
+        for (const cell of Array.from(row.children)) { if (!live()) break; cell.classList.add("naming"); await A.audio.speak(cell.getAttribute("data-v")); cell.classList.remove("naming"); await wait(650); } };
+      const say = () => { ui.sayTurn = (ui.sayTurn || 0) + 1; Array.from(row.children).forEach(x => x.classList.remove("naming")); A.audio.speak(lead + A.fill(T.speak, item)).then(nameAll); };
       const firstAsk = !ui.said["q" + c.i + item.id];
       const asked = T.speak && !ui.reveal ? speakOnce("q" + c.i + item.id, lead + A.fill(T.speak, item)) : null;
       const row = h("div", { class: "choices n" + choices.length });
@@ -255,10 +283,7 @@
       choices.forEach((ch, idx) => {
         const b = h("button", { class: "choice", "data-v": ch, "aria-label": (item.choiceType === "pic" ? "picture: " : "letter ") + ch }, face(item, ch),
           c.format === "paper" ? h("span", { class: "pos" }, pos[idx]) : null);
-        if ((step.phase === "practice" || ui.reveal) && ch === item.target) {
-          b.classList.add("shown");
-          if (step.phase === "practice") b.append(h("span", { class: "hand" + (ui.missed ? " again" : ""), html: ICON.hand }));
-        }
+        if (ui.reveal && ch === item.target) b.classList.add("shown");
         row.append(b);
       });
       const letters = item.task === "naming" || item.task === "sound";
@@ -270,12 +295,8 @@
         : h("div", { class: "listen", html: ICON.ear, role: "img", "aria-label": "Listen to your teacher" });
       if (ui.borrowed === (item.tpic || item.key) && !ui.hideKey) { const kp = prompt.querySelector && prompt.querySelector(".pic"); if (kp) kp.style.visibility = "hidden"; }   // it has gone back to its place in the picture
       const panel = h("div", { class: "askpanel" }, h("div", { class: "prompt" }, prompt), row);
-      if (step.phase === "practice") panel.append(h("span", { class: "turn" }, h("b", null, "Practice page"), h("span", null, "not scored")));
-      if (asked && firstAsk && T.named && p.voice) {            // then each choice is named while its tile lights up
-        const flow = ui.flow, cells = Array.from(row.children);
-        const live = () => flow === ui.flow && !ui.locked && ui.asking;
-        asked.then(async () => { for (const cell of cells) { if (!live()) break; cell.classList.add("naming"); await A.audio.speak(cell.getAttribute("data-v")); cell.classList.remove("naming"); await wait(250); } });
-      }
+      if (step.phase === "practice") panel.append(h("span", { class: "turn" }, h("b", null, "Practice"), h("span", null, "does not count")));
+      if (asked && firstAsk) asked.then(nameAll);               // then each choice is named while its tile lights up
       if (ui.hideKey && ui.fromRect && !ui.flown && p.animations) {
         ui.flown = true; const from = ui.fromRect;
         requestAnimationFrame(() => { const pic = panel.querySelector(".keycard .pic"); if (!pic || !pic.animate) return;
@@ -340,6 +361,7 @@
         const old = root.querySelector(".scene"); if (old) old.replaceWith(stageSvg(true));
         const bar = root.querySelector(".topbar"); if (bar) bar.replaceWith(topbar());
         if (p.sounds) A.audio.tune([392, 523, 659], "sine", 0.1);
+        if (withSticker === true) { const sp = S.step(st); if (sp && sp.kind === "page") setTimeout(() => joinSound(book.pages[sp.page].key), 700); }
       }, 1100);
       return said;
     }
@@ -350,15 +372,15 @@
         const v = cell.getAttribute("data-v");
         if (ui.locked || ui.modal || ui.drawer) return;
         if (step.phase === "practice") {                       // teaching page: only the shown answer moves the story on
-          if (!ui.missed && !c.warmup.some(w => w.id === item.id && w.step === c.i)) { S.answer(st, v, {}); c.warmup[c.warmup.length - 1].step = c.i; A.save(); }
-          if (v !== item.target) { ui.missed = true; cell.classList.add("nudge"); const hd = row.querySelector(".hand"); if (hd) { hd.classList.remove("again"); void hd.offsetWidth; hd.classList.add("again"); } return; }
+          /* a practice question works like a real one, but nothing is scored. The teacher, sitting next to the child, explains and shows how to answer. */
+          if (!c.warmup.some(w => w.id === item.id && w.step === c.i)) { S.answer(st, v, {}); c.warmup[c.warmup.length - 1].step = c.i; A.save(); }
           ui.locked = true;
-          cell.classList.add(p.animations ? "picked" : "pickedstill");
-          goOn(celebrate(cell, "You found it!", false), afterPractice);
+          cell.classList.remove("sel"); cell.classList.add(p.animations ? "picked" : "pickedstill");
+          goOn(celebrate(cell, "Thank you!", false), afterPractice);
           return;
         }
         ui.locked = true;
-        cell.classList.add(p.animations ? "picked" : "pickedstill");
+        cell.classList.remove("sel"); cell.classList.add(p.animations ? "picked" : "pickedstill");
         S.answer(st, v, { rt: Math.round(performance.now() - ui.t0), n: cells.length, mode: modeNow(), assist: ui.assist, order: cells.map(x => x.getAttribute("data-v")) });
         ui.t0 = 0;
         goOn(celebrate(cell, A.SETTINGS.praise[c.scored % A.SETTINGS.praise.length] + " " + (item.page === step.page ? told(item.key) : told("balloon")), item.page === step.page ? true : "balloon"), after);
@@ -371,6 +393,31 @@
         const hit = () => { if (idx >= 0) choose(cells[idx]); };
         ui.scanHit = hit;                                         // the switch keys are handled in guardSwitch()
         return hit;
+      }
+      /* TOUCH: PICK, THEN GIVE. One touch only picks a tile (it can still be changed). The answer counts when the child gives it to
+         the hero: a tap on the hero's box, or dragging the tile there. A stray touch on a tile is therefore never recorded as an answer.
+         Dragging is never required: two taps do the same. Switch scanning, dwell and teacher-recorded answers are unchanged. */
+      if (method === "touch" && p.confirm !== false) {
+        let chosen = null;
+        const give = h("button", { class: "givebox", disabled: true, "aria-label": "Give it to " + J.name }, A.pic(J.hero), h("span", null, "Give it to " + J.name));
+        row.classList.add("two"); row.after(give);
+        const select = cell => { if (ui.locked) return; chosen = cell; cells.forEach(x => x.classList.toggle("sel", x === cell)); give.disabled = false; give.classList.add("ready"); if (p.sounds) A.audio.blip(); };
+        give.addEventListener("click", () => { if (chosen && !ui.locked) { give.classList.remove("ready"); choose(chosen); } });
+        cells.forEach(cell => {
+          let sx = 0, sy = 0, down = false, moved = false;
+          cell.addEventListener("click", () => { if (moved) { moved = false; return; } select(cell); });
+          cell.addEventListener("pointerdown", e => { if (ui.locked || e.button) return; sx = e.clientX; sy = e.clientY; down = true; moved = false; try { cell.setPointerCapture(e.pointerId); } catch (x) {} });
+          cell.addEventListener("pointermove", e => { if (!down || ui.locked) return; const dx = e.clientX - sx, dy = e.clientY - sy;
+            if (!moved && Math.hypot(dx, dy) < 14) return;
+            if (!moved) { moved = true; select(cell); cell.classList.add("dragging"); }
+            cell.style.transform = "translate(" + dx + "px," + dy + "px) scale(.9)";
+            const g = give.getBoundingClientRect(); give.classList.toggle("over", e.clientX > g.left - 10 && e.clientX < g.right + 10 && e.clientY > g.top - 10 && e.clientY < g.bottom + 10); });
+          const end = e => { if (!down) return; down = false; if (!moved) return;
+            const over = give.classList.contains("over"); cell.classList.remove("dragging"); give.classList.remove("over"); cell.style.transform = "";
+            if (over && e.type === "pointerup") { give.classList.remove("ready"); choose(cell); } };
+          cell.addEventListener("pointerup", end); cell.addEventListener("pointercancel", end);
+        });
+        return null;
       }
       cells.forEach(cell => {
         cell.addEventListener("click", () => choose(cell));
@@ -404,14 +451,14 @@
       const got = c.warmup.filter(w => w.correct).length;
       return h("div", { class: "dialog checkdlg", role: "dialog", "aria-modal": "true" },
         h("span", { class: "eyebrow" }, "For the teacher"),
-        h("h2", null, "Does " + st.name + " understand how to answer?"),
+        h("h2", null, "The practice is over"),
         h("p", { class: "introtext" }, (function () { const all = c.steps.filter(x => x.kind === "page" && x.phase === "practice").length, tried = c.warmup.length;
           return (tried >= all ? "All " + all + " practice questions were tried: " : tried ? tried + " of " + all + " practice questions were tried, " + (all - tried) + " skipped: " : "The practice questions were skipped: none was tried. ")
-            + (tried ? got + " right at the first touch. " : "") + "From here the answer is not shown."; })()),
+            + (tried ? got + " right. " : "") + "The next questions count."; })()),
         h("div", { class: "stack" },
-          press(h("button", { class: "btn primary big" }, "Yes, start the questions"), advance),
+          press(h("button", { class: "btn primary big" }, "Start the real questions"), advance),
           press(h("button", { class: "btn big" }, "Practise again"), () => { S.teachAgain(st); ui.asking = false; ui.said = {}; ui.shownAt = null; draw(); }),
-          press(h("button", { class: "btn big" }, "Not yet. Stop for today"), () => { S.close(st, "stopped", "task"); clear(); A.go("menu"); })),
+          press(h("button", { class: "btn big" }, "Stop for today"), () => { S.close(st, "stopped", "task"); clear(); A.go("menu"); })),
         p.lock ? h("p", { class: "hint" }, "Child lock is on: hold a button to press it.") : null);
     }
 
@@ -422,7 +469,7 @@
       if (ui.reveal && item) return [["You say", "Here it is: " + item.target + ".", "Saved as no response. The story goes on."]];
       if (ui.asking && item) {
         const m = /^"([^"]+)"\s*(.*)$/.exec(A.fill(A.TASKS[item.task].script, item));
-        return [["You say", (item.page !== step.page ? "Remember the " + item.key + "? " : "") + m[1] + (step.phase === "practice" ? " Here it is." : ""), step.phase === "practice" ? "The hand shows the answer. Let " + st.name + " touch it. " + m[2] : m[2] + " Give plenty of wait time: the story waits."]];
+        return [["You say", (item.page !== step.page ? "Remember the " + item.key + "? " : "") + m[1], (step.phase === "practice" ? "Practice: this one does not count. Show " + st.name + " how to answer. " : "") + (p.method === "touch" && p.confirm !== false && c.format !== "paper" ? st.name + " touches a choice, then gives it to " + J.name + " (a tap on " + J.name + ", or drag it there). " : "") + m[2] + " Give plenty of wait time: the story waits."]];
       }
       if (ui.answeredAt === c.i && !item) return [["The story says", told(pg.key), guided() ? "Press Next when you are ready." : ""]];
       if (guided()) return [["Read together", plain(pg.t), waiting(step) ? "Read the sentence and talk about the picture for as long as you like. Press Ask the question when " + st.name + " is ready." : "Press Next when you are ready."]];
@@ -449,6 +496,7 @@
           p.voice ? h("span", { id: "voice-fail", class: "voicefail", hidden: !A.audio.fail }, "The voice is not playing. Say this aloud yourself.") : null),
         h("div", { class: "tbtns" },
           (p.method === "partner" || c.format === "paper") && asking ? modeSelect() : null,
+          step.phase === "practice" ? tbtn("\u21e5", "Skip practice", () => { calm(); c.checkDone = true; c.i = c.steps.findIndex(x => x.kind === "check"); S.next(st); fresh(); draw(); }) : null,
           g && !busy ? (function () { const b = tbtn("\u25c0", "Back", back); if (S.prevIndex(st) < 0) b.disabled = true; return b; })() : null,
           g && !busy ? tbtn("\u21bb", "Read again", readAgain) : null,
           main,
@@ -517,7 +565,7 @@
               h("button", { class: "btn", disabled: c.choices >= 4, "aria-label": "More choices", onclick: set(() => c.choices++) }, "+")),
             h("p", { class: "hint" }, "The number shown is saved with each result, because it changes how results compare.")),
           h("section", null, h("h4", null, "Screen or printed book"),
-            seg([["screen", "On screen"], ["paper", "Printed book"]], c.format, v => { c.format = v; c.mode = null; A.save(); draw(); }),
+            seg([["screen", "On this screen"], ["paper", "On paper (you record)"]], c.format, v => { c.format = v; c.mode = null; A.save(); draw(); }),
             h("p", { class: "hint" }, "With the printed book, the student answers on the paper strips and you tap what they chose.")),
           h("section", null, h("h4", null, "Put an answer right"),
             h("div", { class: "drow" }, h("button", { class: "btn", disabled: !c.lastItem, onclick: () => { ui.modal = "fix"; ui.drawer = false; draw(); } }, "Fix the last answer")),

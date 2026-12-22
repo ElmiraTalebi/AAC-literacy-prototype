@@ -45,19 +45,22 @@
         if (open(item)) { s.queue.push(item.id); c.echo[item.id] = true; }
       });
     });
-    c.steps.forEach((s, idx) => { if (s.phase === "practice" && idx >= c.from) s.queue = [A.itemFor(c.skills[t++ % c.skills.length], s.page, c.book).id]; });
+    c.steps.forEach((s, idx) => { if (s.phase === "practice" && idx >= c.from) { const it = A.itemFor(c.skills[t++ % c.skills.length], s.page, c.book) || A.itemFor(c.skills[0], s.page, c.book); s.queue = it ? [it.id] : []; } });
   };
   S.start = function (st, bookId, opts) {
     opts = opts || {};
     const book = S.book(bookId);
     const steps = [{ kind: "cover" }];
+    const skills = (opts.skills && opts.skills.length ? opts.skills : ["naming"]).slice();
+    /* Practice is optional: the teacher chooses 0 to 3 unscored warm-up questions (0 = the real questions start at once). */
+    let warm = Math.max(0, Math.min(3, opts.practice || 0)), had = 0;
     book.pages.forEach((pg, n) => {
       const last = n === book.pages.length - 1;
-      steps.push({ kind: "page", page: n, phase: pg.practice ? "practice" : (pg.q || last) ? "test" : "intro", last: last && !pg.q });
-      if (pg.practice && !(book.pages[n + 1] || {}).practice) steps.push({ kind: "check" });
+      if (pg.practice) { if (had < warm && A.itemFor(skills[0], n, bookId)) { had++; steps.push({ kind: "page", page: n, phase: "practice" }); } return; }
+      if (had && !steps.some(s => s.kind === "check") && pg.q) steps.push({ kind: "check" });
+      steps.push({ kind: "page", page: n, phase: (pg.q || last) ? "test" : "intro", last: last && !pg.q });
     });
     steps.push({ kind: "end" });
-    const skills = (opts.skills && opts.skills.length ? opts.skills : ["naming"]).slice();
     st.current = {
       book: bookId, skills: skills, used: [], redo: !!opts.fresh, done: {}, echo: {}, extras: 0, from: 0, steps: steps, i: 0, startedAt: new Date().toISOString(),
       format: opts.format || "screen", choices: A.SETTINGS.choices, mode: null, fresh: !!opts.fresh,
@@ -89,7 +92,8 @@
     A.save();
   };
   /* Back to the sentence before (teacher-guided mode). Answers already given stay as they are: a question that is answered is not asked again. */
-  S.prevIndex = function (st) { const c = st.current; let k = c.i - 1; while (k > 0 && (c.steps[k].kind !== "page" || skip(st, c.steps[k]))) k--; return k > 0 ? k : -1; };
+  S.prevIndex = function (st) { const c = st.current; const ph = c.steps[c.i].phase; let k = c.i - 1; while (k > 0 && (c.steps[k].kind !== "page" || skip(st, c.steps[k]) || c.steps[k].phase !== ph)) k--;
+    return k > 0 ? k : -1; };      // Back never leaves the real questions for the practice or the beginning
   S.prev = function (st) { const k = S.prevIndex(st); if (k < 0) return false; st.current.i = k; A.save(); return true; };
   S.skipInitial = function (st) { const c = st.current; while (skip(st, c.steps[c.i])) c.i++; };
   S.teachAgain = function (st) { const c = st.current; c.checkDone = false; c.i = c.steps.findIndex(s => s.phase === "practice"); A.save(); };

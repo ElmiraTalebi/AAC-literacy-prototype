@@ -31,6 +31,17 @@ There are **three short stories** (`data/books.js`): *Pip and the birthday party
 
 These choices come from the 15 December meeting with Andrea Barton-Hulsey and Slobodan Vucetic. The story, the questions and the wrong-answer choices are first drafts and need review.
 
+## Changes after the advisor's review (21 December)
+
+- **Assess page in working order:** 1. choose a skill, 2. choose a story, 3. start. One skill per assessment is the default. Practice questions, automatic play, mixing skills and paper-based recording are under **Options**.
+- **Practice is off by default.** The teacher can turn on 1 to 3 warm-up questions. They look like real questions, do not count, show no pointing hand, and can be skipped with **Skip practice**.
+- **Pick, then give.** A touch only picks a choice. It counts when the child gives it to the hero (second tap on the hero's box, or drag). Set `confirm: false` in a profile for one-touch answers. Switch scanning, dwell and teacher-recorded answers are unchanged.
+- **Questions belong to the scene.** Rhyming, first-sound and last-sound questions are always about the thing in the scene; where that thing has no good partner picture there is no question for that skill. Word-reading and blending questions ask about something met earlier in the same story, never the thing just shown.
+- **Narration:** the question, a pause, then each choice with a pause. Saying it again repeats all of it.
+- **Shorter beginning** (3 sentences), sounds when a thing joins the wagon, a jump sound, and "Ouch! It is hot!" at the pot.
+- **Names:** the tab is **Print materials**; answering on paper is **record a paper-based assessment** (under Options).
+- `tools/` note: the item review spreadsheet is made from `data/books.js`, which stays the single source of the questions.
+
 ## How the questions are kept valid
 
 - **Every question is checked by sound, not by spelling.** `data/words.js` lists how each picture word is said. `js/check.js` checks every question against it: exactly one right answer, no wrong choice that is also right, the picture shown is the word that is asked about, no practice answer asked again as a scored question in the same story, and no answer right twice in one story and skill. Run `node tools/check_books.js` after every change. The app runs the same check and **does not let a story with problems be started**.

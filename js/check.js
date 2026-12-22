@@ -24,7 +24,9 @@
       if (!p.key || !AAC.PICS[p.key] || !W[p.key]) fail("the key word needs a picture and a line in data/words.js");
       if (!p.practice && J.gifts[story.indexOf(p)] !== p.key) fail("the key must be the thing at the same place in journey.gifts");
       SKILLS.forEach(s => {
-        const q = p.q[s]; if (!q) return fail("no question for " + s);
+        const q = p.q[s];
+        /* a sentence may go without a rhyme, first-sound, last-sound or blending question: it is asked only where the thing in the scene offers a sound one */
+        if (!q) { if (s === "naming" || s === "sound" || s === "word") fail("no question for " + s); return; }
         const ans = q[0], foils = [q[1], q[2]], f = m => fail(s + ": " + m);
         if (new Set(q.slice(0, 3)).size < 3) f("the three choices must differ");
         (p.practice ? (shown[s] = shown[s] || []) : (scored[s] = scored[s] || [])).push(ans);
@@ -37,6 +39,12 @@
         }
         q.slice(0, 3).forEach(x => { if (!AAC.PICS[x] || !W[x]) f(x + " needs a picture and a line in data/words.js"); });
         if (ans === p.key) f("the right answer must not be the thing the sentence is about");
+        if (s === "word" || s === "blend") {
+          foils.forEach(x => { if (x === p.key) f("the thing in the scene (" + x + ") must not be a wrong choice: it would draw the child to it"); });
+          if (!p.practice) { const k = story.indexOf(p), met = J.gifts.slice(0, k).concat([J.friend]); if (met.indexOf(ans) < 0) f("the word asked about (" + ans + ") should be something already met in this story"); }
+        }
+        if ((s === "first" || s === "final") && q[3]) f("the question must be about the thing in the scene (" + p.key + "), not about " + q[3]);
+        if (s === "rhyme" && q[3] !== p.key) f("the question must be about the thing in the scene (" + p.key + "), not about " + q[3]);
         if (s === "first" || s === "final" || s === "rhyme") {
           const T = s === "rhyme" ? q[3] : q[3] || p.key, fn = s === "first" ? first : s === "final" ? last : rime, word = { first: "start like", final: "end like", rhyme: "rhyme with" }[s];
           if (!T || !AAC.PICS[T] || !W[T]) return f("the word to compare with needs a picture and a line in data/words.js");

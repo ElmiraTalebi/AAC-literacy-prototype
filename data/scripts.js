@@ -22,9 +22,9 @@ AAC.TASKS = {
   sound: { name: "Letter sounds", short: "Sounds", prompt: "teacher", ex: "\u201cWhich letter says /k/, like in cat?\u201d",
     speak: "Which letter says, {spoken}, like in {key}?",
     script: "\"Which letter says {sound}, like in {key}?\" Say the sound, not the letter name." },
-  word: { name: "Word reading", short: "Words", prompt: "text", ex: "A written word. \u201cWhich one is it?\u201d",
-    speak: "Look, a sign! Read the word. Which one is it?",
-    script: "\"Look, a sign! Read the word. Which one is it?\" Do not read the word aloud and do not name the three choices." },
+  word: { name: "Word reading", short: "Words", prompt: "text", ex: "A written word. \u201cRead this word. Which picture is it?\u201d",
+    speak: "Read this word. Which picture is it?",
+    script: "\"Read this word. Which picture is it?\" Do not read the word aloud and do not name the three choices." },
   rhyme: { name: "Rhyming", short: "Rhyme", prompt: "target", named: true, ex: "\u201cWhich one rhymes with cat?\u201d",
     speak: "Which one rhymes with, {word}?",
     script: "\"Which one rhymes with {word}?\" Then name the three things: {names}." },
@@ -34,16 +34,18 @@ AAC.TASKS = {
   final: { name: "Last sounds", short: "Last", prompt: "target", named: true, ex: "\u201cWhich one ends with the same sound as cat?\u201d",
     speak: "Which one ends with the same sound as, {key}?",
     script: "\"Which one ends with the same sound as {tword}?\" Then name the three things: {names}." },
-  blend: { name: "Blending sounds", short: "Blend", prompt: "teacher", named: true, ex: "\u201c/d/ /o/ /g/. What word did you hear?\u201d",
-    speak: "Listen. {spoken}. What word did you hear?",
-    script: "\"Listen: {sounds}. What word did you hear?\" Then name the three things: {names}. Say the sounds slowly, one after the other." }
+  blend: { name: "Blending sounds", short: "Blend", prompt: "teacher", named: true, ex: "\u201cListen to the sounds: /d/ /o/ /g/. What word is it?\u201d",
+    speak: "Listen to the sounds. {spoken}. What word is it?",
+    script: "\"Listen to the sounds: {sounds}. What word is it?\" Then name the three things: {names}. Say the sounds slowly, one after the other." }
 };
 
 /* Short teacher help. */
 AAC.HELP = {
   setup: [
     "Sit next to the student. You hold or steady the tablet. The student only touches the pictures and the answer tiles.",
-    "On Assess, tick the skills you want to ask about: one skill, or several mixed. Then choose a story and press Start this story.",
+    "On Assess: 1. choose a skill, 2. choose a story, 3. press Start the assessment. Every question in the story is then about that skill.",
+    "The child answers in two steps: a touch picks a choice, and giving it to the hero (a tap on the hero's box, or dragging the choice there) makes it count. A stray touch is never recorded. The choice can be changed before it is given.",
+    "Under Options on the Assess page: practice questions first (none, 1, 2 or 3; they do not count), automatic play, mixing several skills in one story, and recording a paper-based assessment.",
     "You move the story on yourself (teacher-guided, the usual way). A sentence appears and the characters act it out. Read it together and talk about the picture for as long as you like. Press Ask the question when the student is ready, and Next to go on. Back shows the sentence before; an answer already given is kept and not asked again. Read again repeats the sentence.",
     "If you prefer, choose Automatic on Assess: the story then plays by itself, a question pops up after each sentence, and you can pause.",
     "Hide closes the teacher panel, so the student sees only the story, the question and the choices. Two small arrows stay for going on and back. Hold the small Teacher handle in the corner (or press T) to open the panel again. With a keyboard, the right and left arrow keys go on and back.",

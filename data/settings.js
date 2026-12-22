@@ -35,6 +35,9 @@ AAC.DEFAULT_PROFILE = {
   story: true,                // story pages on/off. Off = only the questions are shown
   progress: true,             // sticker row along the top: one sticker for every answer
   reward: "confetti",         // confetti | dance | none
+  practice: 0,                // unscored warm-up questions before the real ones: 0 (none), 1, 2 or 3
+  confirm: true,              // touch: the child picks a tile, then gives it to the hero (a second tap, or a drag). false = one touch answers
+  mix: false,                 // true = several skills can be ticked for one story (advanced)
   guided: true,               // true = the teacher moves the story on (Next, Ask the question). false = the story plays by itself
   panel: "open",              // the teacher panel during a story: "open", or "closed" = student view (only a small Teacher handle is left)
   lock: false,                // child lock, off unless the teacher turns it on: teacher buttons must then be held, so a stray touch does nothing
