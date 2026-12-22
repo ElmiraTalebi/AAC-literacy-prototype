@@ -283,7 +283,7 @@
         if (!(T.named && p.voice)) return;
         await wait(p.pauseQ || 800);
         for (const cell of Array.from(row.children)) { if (!live()) break; cell.classList.add("naming"); await A.audio.speak(cell.getAttribute("data-v")); cell.classList.remove("naming"); await wait(p.pauseC || 700); } };
-      const say = () => { ui.sayTurn = (ui.sayTurn || 0) + 1; Array.from(row.children).forEach(x => x.classList.remove("naming")); A.audio.speak(lead + A.fill(T.speak, item)).then(nameAll); };
+      const say = () => { ui.sayTurn = (ui.sayTurn || 0) + 1; Array.from(row.children).forEach(x => x.classList.remove("naming")); const turn = ui.sayTurn; A.audio.speak(lead + A.fill(T.speak, item)).then(() => { if (turn === ui.sayTurn) nameAll(); }); };      // a replay that was itself replaced never goes on to name the choices
       const firstAsk = !ui.said["q" + c.i + item.id];
       const asked = T.speak && !ui.reveal ? speakOnce("q" + c.i + item.id, lead + A.fill(T.speak, item)) : null;
       const row = h("div", { class: "choices n" + choices.length });
@@ -300,9 +300,15 @@
           if (p.voice) {
             const spk = h("span", { class: "chspk", role: "button", "aria-label": "Hear " + ch + " again", html: ICON.speaker });
             spk.addEventListener("pointerdown", e => e.stopPropagation());
-            spk.addEventListener("click", e => { e.stopPropagation(); ui.sayTurn = (ui.sayTurn || 0) + 1;
+            const sayName = () => { ui.sayTurn = (ui.sayTurn || 0) + 1;
               Array.from(row.children).forEach(x => x.classList.remove("naming")); b.classList.add("naming");
-              const turn = ui.sayTurn; A.audio.speak(ch).then(() => { if (turn === ui.sayTurn) b.classList.remove("naming"); }); });
+              const turn = ui.sayTurn; A.audio.speak(ch).then(() => { if (turn === ui.sayTurn) b.classList.remove("naming"); }); };
+            spk.addEventListener("click", e => { e.stopPropagation(); sayName(); });
+            /* touching the choice, or resting the mouse on it, says its name again (never while the question itself is still being said) */
+            let ready = !asked, hoverAt = 0; if (asked) asked.then(() => { ready = true; });
+            const can = () => ready && !ui.locked && !ui.reveal;
+            b.addEventListener("click", () => { if (can() && p.confirm !== false) sayName(); });
+            b.addEventListener("pointerenter", e => { if (e.pointerType !== "mouse" || p.method === "dwell" || !can() || Date.now() - hoverAt < 1200) return; hoverAt = Date.now(); sayName(); });
             b.append(spk);
           }
         }
@@ -320,7 +326,7 @@
       if (ui.borrowed === (item.tpic || item.key) && !ui.hideKey) { const kp = prompt.querySelector && prompt.querySelector(".pic"); if (kp) kp.style.visibility = "hidden"; }   // it has gone back to its place in the picture
       const panel = h("div", { class: "askpanel" }, h("div", { class: "prompt" }, prompt), row);
       if (step.phase === "practice") panel.append(h("span", { class: "turn" }, h("b", null, "Practice"), h("span", null, "does not count")));
-      if (asked && firstAsk) asked.then(nameAll);               // then each choice is named while its tile lights up
+      if (asked && firstAsk) { const turn0 = ui.sayTurn; asked.then(() => { if (turn0 === ui.sayTurn) nameAll(); }); }               // then each choice is named while its tile lights up
       if (ui.hideKey && ui.fromRect && !ui.flown && p.animations) {
         ui.flown = true; const from = ui.fromRect;
         requestAnimationFrame(() => { const pic = panel.querySelector(".keycard .pic"); if (!pic || !pic.animate) return;

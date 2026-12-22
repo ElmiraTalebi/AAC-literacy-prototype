@@ -26,6 +26,11 @@ button.storycard.on { background: var(--grape-soft); border-color: var(--grape);
 .startbox { border-radius: 22px; padding: 14px 20px; bottom: 10px; box-shadow: 0 10px 30px rgba(28,37,65,.16); }
 .startbox .meta { font-size: 1rem; }
 @media (max-width: 560px) { .stepbox { padding: 14px; } .startbox .btn { width: 100%; } }
+/* DONE SO FAR, in the assessment that is open: a small bar while a skill is part-way, a green badge when every question is answered. */
+.skilldone { grid-column: 2; display: flex; align-items: center; gap: 8px; margin-top: 5px; font: 700 .82rem var(--ui); color: var(--ink2); }
+.skilldone .pbar { display: block; flex: 1 1 40px; max-width: 90px; height: 8px; }
+.skilldone .pbar span { display: block; }
+.skilldone.all { justify-self: start; align-self: flex-start; background: #d6f1e4; color: #1b6646; padding: .2em .8em; border-radius: 99px; }
 /* FITS ONE SCREEN: on a tablet or laptop the three steps show together with little or no scrolling. Start stays in view at the bottom. */
 .view-menu .page { gap: 10px; padding-top: 12px; }
 .view-menu .ptitle { margin-bottom: 0; }
