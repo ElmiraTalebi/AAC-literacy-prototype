@@ -68,6 +68,16 @@
     };
     S.plan(st);
     A.save();
+    /* RESUME: when some questions of this story and skill are already answered, the story opens at the first question still open.
+       The sentences before it are not read again; the wagon already holds what was met on the way. Back still shows them. */
+    const cur = st.current;
+    if (!cur.redo) {
+      const r = A.round(st);
+      const answered = A.ITEMS.some(i => i.book === bookId && skills.indexOf(i.task) >= 0 && r.results[i.id]);
+      const k = steps.findIndex(s => s.phase === "test" && S.item(s, st));
+      if (answered && k > 0) { if (had) cur.resume = k; else cur.i = k; }      // with practice questions first, the jump comes after the practice
+      A.save();
+    }
     return st.current;
   };
   /* The teacher changes the skills in the middle of the story: the sentences still to come are planned again. */
@@ -89,6 +99,7 @@
     const c = st.current;
     if (c.steps[c.i].kind === "check") c.checkDone = true;
     do { c.i++; } while (skip(st, c.steps[c.i]) || (c.steps[c.i].kind === "check" && c.checkDone));     // the teacher is asked about the practice only once
+    if (c.resume) { if (c.steps[c.i].phase === "test" && c.i < c.resume) c.i = c.resume; if (c.i >= c.resume) c.resume = 0; }      // after the practice, straight to the first open question
     A.save();
   };
   /* Back to the sentence before (teacher-guided mode). Answers already given stay as they are: a question that is answered is not asked again. */

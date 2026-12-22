@@ -283,7 +283,7 @@
         if (!(T.named && p.voice)) return;
         await wait(p.pauseQ || 800);
         for (const cell of Array.from(row.children)) { if (!live()) break; cell.classList.add("naming"); await A.audio.speak(cell.getAttribute("data-v")); cell.classList.remove("naming"); await wait(p.pauseC || 700); } };
-      const say = () => { ui.sayTurn = (ui.sayTurn || 0) + 1; Array.from(row.children).forEach(x => x.classList.remove("naming")); const turn = ui.sayTurn; A.audio.speak(lead + A.fill(T.speak, item)).then(() => { if (turn === ui.sayTurn) nameAll(); }); };      // a replay that was itself replaced never goes on to name the choices
+      const say = () => { ui.hoverAt = Date.now(); ui.sayTurn = (ui.sayTurn || 0) + 1; Array.from(row.children).forEach(x => x.classList.remove("naming")); const turn = ui.sayTurn; A.audio.speak(lead + A.fill(T.speak, item)).then(() => { if (turn === ui.sayTurn) nameAll(); }); };      // a replay that was itself replaced never goes on to name the choices
       const firstAsk = !ui.said["q" + c.i + item.id];
       const asked = T.speak && !ui.reveal ? speakOnce("q" + c.i + item.id, lead + A.fill(T.speak, item)) : null;
       const row = h("div", { class: "choices n" + choices.length });
@@ -304,11 +304,14 @@
               Array.from(row.children).forEach(x => x.classList.remove("naming")); b.classList.add("naming");
               const turn = ui.sayTurn; A.audio.speak(ch).then(() => { if (turn === ui.sayTurn) b.classList.remove("naming"); }); };
             spk.addEventListener("click", e => { e.stopPropagation(); sayName(); });
-            /* touching the choice, or resting the mouse on it, says its name again (never while the question itself is still being said) */
+            /* touching or clicking the choice says its name again; resting the mouse on it does nothing (never while the question itself is still being said) */
             let ready = !asked, hoverAt = 0; if (asked) asked.then(() => { ready = true; });
             const can = () => ready && !ui.locked && !ui.reveal;
-            b.addEventListener("click", () => { if (can() && p.confirm !== false) sayName(); });
-            b.addEventListener("pointerenter", e => { if (e.pointerType !== "mouse" || p.method === "dwell" || !can() || Date.now() - hoverAt < 1200) return; hoverAt = Date.now(); sayName(); });
+            b.addEventListener("click", () => { if (can() && p.confirm !== false) { hoverAt = Date.now(); sayName(); } });
+            let ht = null; const off = () => { clearTimeout(ht); ht = null; };
+            
+              
+            
             b.append(spk);
           }
         }
@@ -321,8 +324,12 @@
         : T.prompt === "text" ? h("div", { class: "signpost" }, h("div", { class: "readword" }, item.text), h("span", { class: "post" }))
         : T.speak && p.voice ? h("button", { class: "speakbtn", "aria-label": "Hear the question again", html: ICON.speaker, onclick: say })
         : h("div", { class: "listen", html: ICON.ear, role: "img", "aria-label": "Listen to your teacher" });
-      /* resting the mouse on the question card or the speaker says the question again, like a click */
-      if (prompt.tagName === "BUTTON" && p.voice) prompt.addEventListener("pointerenter", e => { if (e.pointerType !== "mouse" || ui.locked || ui.reveal || Date.now() - (ui.hoverAt || 0) < 1500) return; ui.hoverAt = Date.now(); say(); });
+      /* the question card and the speaker say the question again on a click only: resting the mouse on them does nothing */
+      
+      
+        
+          
+        
       if (ui.borrowed === (item.tpic || item.key) && !ui.hideKey) { const kp = prompt.querySelector && prompt.querySelector(".pic"); if (kp) kp.style.visibility = "hidden"; }   // it has gone back to its place in the picture
       const panel = h("div", { class: "askpanel" }, h("div", { class: "prompt" }, prompt), row);
       if (step.phase === "practice") panel.append(h("span", { class: "turn" }, h("b", null, "Practice"), h("span", null, "does not count")));

@@ -579,6 +579,13 @@ mark.hl { background: var(--sun); color: var(--ink); border-radius: .18em; paddi
 .book.asking:not(.moving) .scene .spotbase { animation-play-state: running !important; }
 .askpanel .choice.naming { border-color: var(--grape); box-shadow: 0 0 0 8px rgba(91,75,219,.35), 0 9px 0 rgba(90,120,40,.45); transform: translateY(-6px); }
 .keycard.nolabel .pic { font-size: calc(min(15vh, 12vw) * var(--scale)); }
+/* the question card answers the hand: it lifts and glows under the mouse, and presses down when clicked */
+.keycard { cursor: pointer; transition: transform .12s, box-shadow .12s; }
+@media (hover: hover) { .keycard:hover { transform: translateY(-5px); box-shadow: 0 0 0 8px rgba(255,194,51,.4), 0 14px 0 #d99a00, 0 22px 28px rgba(28,37,65,.28); } }
+.keycard:focus-visible { box-shadow: 0 0 0 8px rgba(255,194,51,.4), 0 9px 0 #d99a00; }
+.keycard:active { transform: translateY(5px); box-shadow: 0 0 0 8px rgba(255,194,51,.55), 0 4px 0 #d99a00, 0 8px 14px rgba(28,37,65,.3); }
+.hc .keycard:hover, .hc .keycard:active, .hc .keycard:focus-visible { box-shadow: 0 0 0 6px #ffe94a; }
+.app.noanim .keycard { transition: none; }
 .app.noanim .scene .roll, .app.noanim .scene .collect, .app.noanim .scene .tp.hopping, .app.noanim .scene .spotbase { animation: none; }
 /* a thing that has come down next to the question leaves its place in the picture for that moment */
 .scene .tp.away { visibility: hidden; }

@@ -295,14 +295,14 @@
         return new Promise(function (done) {
           let fin = false; const end = function () { if (!fin) { fin = true; done(); } };
           try {
-            const synth = window.speechSynthesis; synth.cancel();
+            const synth = window.speechSynthesis, busy = synth.speaking || synth.pending; synth.cancel();
             const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; u.rate = 0.82; u.pitch = 1.05;
             const v = self.pickVoice(); if (v) u.voice = v;
             u.onstart = function () { self.note(null); };
             u.onend = end;
             u.onerror = function (e) { if (e.error !== "interrupted" && e.error !== "canceled") self.note("browser"); end(); };
             setTimeout(end, 3000 + text.length * 190);          // some tablets never report the end
-            synth.speak(u);
+            if (busy) setTimeout(function () { try { synth.speak(u); } catch (e) { end(); } }, 80); else synth.speak(u);     // some browsers drop a line that starts in the same instant as the one before it is stopped
           } catch (e) { self.note("browser"); end(); }
         });
       };
@@ -319,10 +319,13 @@
           const turn = self.turn = (self.turn || 0) + 1;         // only the newest line may speak
           try { window.speechSynthesis.cancel(); } catch (e) {}   // the device's own voice never talks over the Claude voice
           setTimeout(done, 6000 + text.length * 220);           // never wait for ever
-          self.tts.speak(text, { voice: pr.ttsVoice || "buttery", rate: 0.85, language: "en-US" }).then(
+          const near = Date.now() - (self.lastAt || 0) < 2500, t1 = self.lastAt = Date.now(), opts = { voice: pr.ttsVoice || "buttery", rate: 0.85, language: "en-US" };
+          self.tts.speak(text, opts).then(
             function () { self.ttsOk = true; self.note(null); done(); },
             function (err) {
               const code = err && err.code;
+              /* two lines started close together: stopping the older one can also stop this newer one. It is then said once more. */
+              if (code === "stopped" && turn === self.turn && near && Date.now() - t1 < 1500) { setTimeout(function () { if (turn !== self.turn) return done(); self.tts.speak(text, opts).then(function () { self.ttsOk = true; self.note(null); done(); }, function () { done(); }); }, 200); return; }
               if (code === "stopped" || turn !== self.turn) { done(); return; }       // replaced by the next line, or stopped by the viewer
               self.note(code || "error");
               if (code !== "not_granted" && !self.ttsOk) web().then(done); else done();   // once the Claude voice has worked, the device's voice is never mixed in   // the viewer turned reading off: respect that
