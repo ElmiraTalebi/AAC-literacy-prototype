@@ -36,7 +36,7 @@ AAC.TASKS = {
     script: "\"Which one ends with the same sound as {tword}?\" Then name the three things: {names}." },
   blend: { name: "Blending sounds", short: "Blend", prompt: "teacher", named: true, ex: "\u201cListen to the sounds: /d/ /o/ /g/. What word is it?\u201d",
     speak: "{lead}Listen to the sounds. {spoken}. What word is it?",
-    script: "\"{lead}Listen to the sounds: {sounds}. What word is it?\" Then name the three things: {names}. Say the sounds slowly, one after the other." }
+    script: "\"{lead}Listen to the sounds: {sounds}. What word is it?\" Then name the three things: {names}. Say the sounds slowly, one after the other. The word is something met earlier in the story, not the thing in this scene: the scene would give the answer away." }
 };
 
 /* Short teacher help. */

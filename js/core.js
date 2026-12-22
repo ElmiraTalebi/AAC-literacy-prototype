@@ -158,6 +158,7 @@
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const st = A.newStudent("Elmira");
     st.sample = true;
+    st.profile.lock = true;        // the demonstration student: teacher buttons must be held, so a child sharing the tablet cannot press them by accident
     st.rounds = [];
     const plan = [
       { label: "Assessment 1", date: "2026-09-15T14:00:00Z", known: 0.30, tasks: ["naming", "sound", "rhyme"], take: 99 },
@@ -192,11 +193,11 @@
     });
     return st;
   }
-  A.resetDemo = function () { A.store.clear(); A.db = { version: 1, seed: 5, lockOff: true, students: [seedSample()] }; A.save(); };
+  A.resetDemo = function () { A.store.clear(); A.db = { version: 1, seed: 6, lockOff: true, students: [seedSample()] }; A.save(); };
   A.db = A.store.load();
-  if (!A.db || !A.db.students) { A.db = { version: 1, seed: 5, students: [seedSample()] }; A.save(); }
-  if (A.db.seed !== 5) {      // refresh only the sample student when the rules change; real students are untouched
-    A.db.students = A.db.students.filter(s => !s.sample); A.db.students.unshift(seedSample()); A.db.seed = 5; A.save();
+  if (!A.db || !A.db.students) { A.db = { version: 1, seed: 6, lockOff: true, students: [seedSample()] }; A.save(); }
+  if (A.db.seed !== 6) {      // refresh only the sample student when the rules change; real students are untouched
+    A.db.students = A.db.students.filter(s => !s.sample); A.db.students.unshift(seedSample()); A.db.seed = 6; A.save();
   }
   A.db.students.forEach(s => { if (s.sample && s.name === "Sam") s.name = "Elmira"; });   // the sample student was renamed
   if (!A.db.lockOff) { A.db.students.forEach(s => { s.profile.lock = false; }); A.db.lockOff = true; }   // the child lock is now off unless the teacher turns it on
