@@ -719,3 +719,5 @@ button.brand.brandbtn { background: none; border: 0; padding: 0; font: inherit; 
 
 .setmenu .sethead { flex-direction: column; align-items: flex-start; gap: 2px; } .setmenu .sethead b { font-size: 1.12em; }
 .pagelead { margin: 0 0 14px; color: var(--muted, #5b6478); max-width: 70ch; }
+
+.freshrow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 4px 0 10px; } .freshlabel { font-weight: 700; }

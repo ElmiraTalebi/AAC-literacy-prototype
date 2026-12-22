@@ -178,8 +178,11 @@
               h("span", { class: "meta" }, bad ? "Not available: the content check found problems in its questions." : !picked.length ? "" : picked.length === 1 && (picked[0] === "naming" || picked[0] === "sound") ? a + " letters: " + b.pages.filter(x => x.q && !x.practice).map(x => x.q.naming[0]).join(" ") : a + " questions"),
               picked.length && !bad ? h("span", { class: l ? "meta" : "skilldone all" }, l === a ? "0 of " + a + " answered" : l ? (a - l) + " of " + a + " answered" : "\u2713 Completed \u00b7 all " + a + " answered") : null); }))),
         h("section", { class: "stepbox startbox" + (picked.length && book ? "" : " later") }, h("h2", { class: "steph" }, h("span", { class: "stepn" }, "3"), "Start"),
-          h("p", { class: "meta" }, !picked.length ? "Choose a skill first." : !book ? "Now choose a story." : faults ? "This story cannot be used." : !left ? "Everything in this story is answered for this skill. Choose another story, or open the settings menu (press the student's name, top right) to start a new assessment." :
+          h("p", { class: "meta" }, !picked.length ? "Choose a skill first." : !book ? "Now choose a story." : faults ? "This story cannot be used." : !left ? "Everything in this story is answered for this skill. Choose another story, or choose Start a new assessment below." :
             names + " with \u201c" + book.title + "\u201d: " + left + (left === 1 ? " question" : " questions") + (warm ? ", after up to " + warm + " practice " + (warm === 1 ? "question" : "questions") : "") + ". " + (p.guided ? "You move the story on." : "The story plays by itself.") + (format === "paper" ? " Answers on paper." : "")),
+          /* the same choice as in the \u2630 panel, shown here too so it cannot be missed */
+          Object.keys(A.round(st).results).length ? h("div", { class: "freshrow" }, h("span", { class: "freshlabel" }, "Continue or start new"),
+            A.uiSeg([[false, "Continue " + A.round(st).label], [true, "Start a new assessment"]], fresh, v => { o.fresh = v; keepScroll(() => A.go(A.route.view)); })) : null,
           h("button", { class: "btn primary big", disabled: !ready, onclick: () => { sel = null; menuOpen = false; S.start(st, book.id, { skills: picked, format: format, fresh: fresh, practice: warm }); A.go("session"); } }, "Start the assessment"))));
     }
     draw();
