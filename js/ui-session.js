@@ -491,8 +491,8 @@
           const bag = '<g class="bag"><path d="M22 106q28-26 56 0z" fill="#c98843" stroke="#7a4a22" stroke-width="2"/><path d="M22 106h56l5 32a7 7 0 0 1-7 8H24a7 7 0 0 1-7-8z" fill="#a8672f" stroke="#7a4a22" stroke-width="2.2" stroke-linejoin="round"/><ellipse cx="50" cy="106" rx="28" ry="7.5" fill="#4a2c14" stroke="#7a4a22" stroke-width="2"/><circle cx="50" cy="128" r="3.4" fill="#f7c331"/></g>'
             + '<g fill="none" stroke-linecap="round"><path d="M27 96Q12 100 17 114" stroke="' + fur[0] + '" stroke-width="10"/><path d="M73 96Q88 100 83 114" stroke="' + fur[0] + '" stroke-width="10"/></g><circle cx="17" cy="116" r="8" fill="' + fur[1] + '"/><circle cx="83" cy="116" r="8" fill="' + fur[1] + '"/>';
           box = h("div", { class: "herohere", "aria-label": J.name + " holds the bag open. Drag a card into it." },
-            h("span", { class: "givebubble", "aria-hidden": "true" }, "Give me one!"),
-            h("span", { class: "herofig", html: '<svg viewBox="-24 -46 148 198" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g class="herobody">' + B + (A.PICS[J.hero] || "") + worn + "</g>" + bag + "</svg>" }));
+            
+            h("span", { class: "herofig", html: '<svg viewBox="-24 -46 148 198" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g class="herobody">' + B + (A.PICS[J.hero] || "") + worn + "</g>" + bag + "</svg>" }, h("span", { class: "givebubble" + (worn ? " tall" : ""), "aria-hidden": "true" }, "Give me one!")));
           row.after(box);
           const hero = sceneHero(), bk = root.querySelector(".book");
           if (hero) {

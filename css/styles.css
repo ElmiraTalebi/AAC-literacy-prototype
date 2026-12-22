@@ -693,15 +693,16 @@ div.givebox { opacity: 1; } div.givebox.beckon { animation: giveready .5s ease-i
 /* THE HERO COMES TO THE CARDS: he stands beside the choices with his bag open while a question waits */
 .book.herodown .scene .thehero { visibility: hidden; }
 .askpanel .herohere { flex: none; align-self: stretch; width: clamp(104px, 15vw, 176px); position: relative; display: flex; align-items: flex-end; justify-content: center; z-index: 5; touch-action: none; }
-.herohere .herofig { display: block; position: absolute; left: 0; right: 0; bottom: -4%; height: 132%; transform-origin: 50% 100%; filter: drop-shadow(0 6px 5px rgba(28,37,65,.22)); }
+.herohere .herofig { display: block; position: absolute; left: 0; right: 0; bottom: -4%; height: 132%; container-type: size; transform-origin: 50% 100%; filter: drop-shadow(0 6px 5px rgba(28,37,65,.22)); }
 .herohere .herofig svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .herohere .bag { transform-box: fill-box; transform-origin: 50% 100%; animation: bagask 1.5s ease-in-out infinite; } @keyframes bagask { 50% { transform: scale(1.07) translateY(-2px); } }
 .herohere .herobody { transform-box: fill-box; transform-origin: 50% 100%; }
 .herohere.over .herofig { filter: drop-shadow(0 0 7px #ffb000) drop-shadow(0 0 16px #ffb000); } .herohere.over .bag { animation: none; transform: scale(1.22); transition: transform .12s; }
 .herohere.beckon .bag { animation: bagshake .6s ease-in-out 1; } @keyframes bagshake { 20%, 60% { transform: rotate(-9deg) scale(1.15); } 40%, 80% { transform: rotate(9deg) scale(1.15); } }
 .herohere.got .bag { animation: none; } .herohere.thanks .herobody, .herohere.thanks .bag { animation: herothanks .6s cubic-bezier(.3,1.4,.6,1) 1; } @keyframes herothanks { 35% { transform: translateY(-16%) scale(1.05, .96); } 70% { transform: translateY(0) scale(.97, 1.04); } }
-.givebubble { position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -34%); white-space: nowrap; background: #fff; color: var(--ink, #1c2541); font-weight: 700; font-size: clamp(14px, 1.7vw, 19px); padding: 6px 14px; border-radius: 999px; box-shadow: 0 3px 0 rgba(28,37,65,.18); animation: bubblein .4s .65s cubic-bezier(.3,1.5,.6,1) both; }
+.givebubble { position: absolute; left: 50%; bottom: min(100cqw, 74.7cqh); transform: translate(-50%, 0); white-space: nowrap; background: #fff; color: var(--ink, #1c2541); font-weight: 700; font-size: clamp(14px, 1.7vw, 19px); padding: 6px 14px; border-radius: 999px; box-shadow: 0 3px 0 rgba(28,37,65,.18); animation: bubblein .4s .65s cubic-bezier(.3,1.5,.6,1) both; }
 .givebubble::after { content: ""; position: absolute; left: 50%; top: 100%; margin-left: -7px; border: 7px solid transparent; border-top-color: #fff; border-bottom: 0; }
+.givebubble.tall { bottom: min(120cqw, 90cqh); }
 @keyframes bubblein { from { opacity: 0; transform: translate(-50%, -10%) scale(.6); } }
 .app.noanim .herohere .bag, .app.noanim .givebubble { animation: none; }
 @media (max-width: 760px) { .askpanel .herohere { width: 84px; height: 120px; } }
