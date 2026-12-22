@@ -359,24 +359,25 @@
       if (p.sounds) { A.audio.tune(A.SETTINGS.cheer, "triangle", 0.11); A.audio.fx("twinkle", 0.3); }
       const said = praise(words);
       if (p.simple) return said;
-      const r = cell.getBoundingClientRect();
-      burst(r.left + r.width / 2, r.top + r.height / 2, 14);
-      if (p.animations) root.querySelectorAll(".scene .tp").forEach((g, k) => { g.classList.remove("boing", "enter", "spin", "wiggle"); void g.getBoundingClientRect(); g.style.animationDelay = (k * 0.07) + "s"; g.classList.add("boing"); });
+      const gave = ui.gave && ui.gave.isConnected ? ui.gave : null, T0 = gave && p.animations ? 550 : 0; ui.gave = null;        // the card was handed to the hero: everything starts from him, a little later
+      const r = (gave || cell).getBoundingClientRect();
+      if (gave) setTimeout(() => burst(r.left + r.width / 2, r.top + r.height / 3, 12), 600); else burst(r.left + r.width / 2, r.top + r.height / 2, 14);
+      if (p.animations) root.querySelectorAll(".scene .tp").forEach((g, k) => { if (gave && gave.contains(g)) return; g.classList.remove("boing", "enter", "spin", "wiggle"); void g.getBoundingClientRect(); g.style.animationDelay = (k * 0.07) + "s"; g.classList.add("boing"); });
       /* the reward moves the story on: a star flies to Pip, and he walks one stone closer to the party, picking up what waits there */
       const target = root.querySelector('.scene [data-pic="' + J.hero + '"]');
       if (withSticker === "balloon") {
         const barn = root.querySelector('.scene [data-pic="wagon"]'); if (!barn) return said;
         const fl = h("span", { class: "flysticker flyballoon", "aria-hidden": "true" });
-        fl.style.left = (r.left + r.width / 2 - 30) + "px"; fl.style.top = (r.top + r.height / 2 - 40) + "px"; document.body.append(fl);
+        fl.style.left = (r.left + r.width / 2 - 30) + "px"; fl.style.top = (r.top + r.height / 2 - 40) + "px"; if (gave) fl.style.opacity = "0"; document.body.append(fl); if (gave) setTimeout(() => { fl.style.opacity = ""; }, 380 + T0);
         const b2 = barn.getBoundingClientRect();
-        setTimeout(() => { fl.style.transform = "translate(" + (b2.left + b2.width / 2 - (r.left + r.width / 2)) + "px, " + (b2.top - (r.top + r.height / 2)) + "px) scale(.45)"; }, 400);
-        setTimeout(() => { fl.remove(); const old = root.querySelector(".scene"); if (old) old.replaceWith(stageSvg(false, true)); if (p.sounds) A.audio.tune([659, 784, 1047], "sine", 0.1); }, 1100);
+        setTimeout(() => { fl.style.transform = "translate(" + (b2.left + b2.width / 2 - (r.left + r.width / 2)) + "px, " + (b2.top - (r.top + r.height / 2)) + "px) scale(.45)"; }, 400 + T0);
+        setTimeout(() => { fl.remove(); const old = root.querySelector(".scene"); if (old) old.replaceWith(stageSvg(false, true)); if (p.sounds) A.audio.tune([659, 784, 1047], "sine", 0.1); }, 1100 + T0);
         return said;
       }
       if (!withSticker || !target) { if (target && p.animations) { target.classList.remove("boing"); void target.getBoundingClientRect(); target.classList.add("happy"); } return said; }
       const fly = h("span", { class: "flysticker", "aria-hidden": "true" }, A.pic("star"));
       fly.style.left = (r.left + r.width / 2 - 45) + "px"; fly.style.top = (r.top + r.height / 2 - 45) + "px";
-      document.body.append(fly);
+      if (gave) fly.style.display = "none"; document.body.append(fly);
       const s2 = target.getBoundingClientRect();
       setTimeout(() => { fly.style.transform = "translate(" + (s2.left + s2.width / 2 - (r.left + r.width / 2)) + "px, " + (s2.top + s2.height / 2 - (r.top + r.height / 2)) + "px) scale(.3) rotate(360deg)"; }, 400);
       setTimeout(() => {
@@ -386,7 +387,7 @@
         const bar = root.querySelector(".topbar"); if (bar) bar.replaceWith(topbar());
         if (p.sounds) A.audio.fx("patter");
         if (withSticker === true) { const sp = S.step(st); if (sp && sp.kind === "page") setTimeout(() => joinSound(book.pages[sp.page].key), 700); }
-      }, 1100);
+      }, 1100 + T0);
       return said;
     }
     function wire(step, item, row) {
@@ -399,15 +400,15 @@
           /* a practice question works like a real one, but nothing is scored. The teacher, sitting next to the child, explains and shows how to answer. */
           if (!c.warmup.some(w => w.id === item.id && w.step === c.i)) { S.answer(st, v, {}); c.warmup[c.warmup.length - 1].step = c.i; A.save(); }
           ui.locked = true;
-          cell.classList.remove("sel"); cell.classList.add(p.animations ? "picked" : "pickedstill");
+          if (!cell.classList.contains("given")) cell.classList.add(p.animations ? "picked" : "pickedstill");
           goOn(celebrate(cell, "Thank you!", false), afterPractice);
           return;
         }
         ui.locked = true;
-        cell.classList.remove("sel"); cell.classList.add(p.animations ? "picked" : "pickedstill");
+        if (!cell.classList.contains("given")) cell.classList.add(p.animations ? "picked" : "pickedstill");
         S.answer(st, v, { rt: Math.round(performance.now() - ui.t0), n: cells.length, mode: modeNow(), assist: ui.assist, order: cells.map(x => x.getAttribute("data-v")) });
         ui.t0 = 0;
-        goOn(celebrate(cell, A.SETTINGS.praise[c.scored % A.SETTINGS.praise.length] + " " + (item.page === step.page ? told(item.key) : told("balloon")), item.page === step.page ? true : "balloon"), after);
+        goOn(celebrate(cell, (ui.gave ? "Thank you!" : A.SETTINGS.praise[c.scored % A.SETTINGS.praise.length]) + " " + (item.page === step.page ? told(item.key) : told("balloon")), item.page === step.page ? true : "balloon"), after);
       }
       if (ui.reveal) return null;
       if (method === "scan") {
@@ -422,40 +423,68 @@
          the hero: a tap on the hero's box, or dragging the tile there. A stray touch on a tile is therefore never recorded as an answer.
          Dragging is never required: two taps do the same. Switch scanning, dwell and teacher-recorded answers are unchanged. */
       if (method === "touch" && p.confirm !== false) {
-        /* The answer goes into the wagon of the story: drag a choice there, or touch a choice and then the wagon.
-           Without a wagon in the picture (story off, or the wagon itself is what the question is about) a box beside the choices does the same. */
-        let chosen = null, dest = null, isWagon = false;
+        /* GIVE IT TO THE HERO. When the choices appear the hero holds out his paws and glows. The child drags a card to him: it lands in
+           his paws, he holds it up, hops, says thank you and tucks it in his satchel - the same for every answer, right or wrong.
+           A touch alone never answers. The wagon holds only the things of the story.
+           Without a story picture a box with the hero beside the choices takes the card. */
+        let box = null;
         row.classList.add("two");
-        const mark = on => { if (!dest) return; dest.classList.toggle("ready", on); if (!isWagon) dest.disabled = !on; };
-        const submit = () => { if (!chosen || ui.locked) return; const cl = chosen; mark(false); dest.classList.remove("over"); if (p.sounds) A.audio.fx("plop"); choose(cl); };
-        later(() => {
-          const w = p.story !== false ? root.querySelector('.scene [data-pic="wagon"]') : null;
-          if (w && !w.classList.contains("away")) {
-            isWagon = true; dest = w; w.classList.add("dropzone");
-            const hit = document.createElementNS("http://www.w3.org/2000/svg", "rect");               // a large, forgiving area around the wagon
-            [["x", -30], ["y", -70], ["width", 165], ["height", 185], ["rx", 18], ["class", "drophit"]].forEach(a => hit.setAttribute(a[0], a[1]));
-            w.insertBefore(hit, w.firstChild); w.addEventListener("click", submit);
-          } else {
-            dest = h("button", { class: "givebox", disabled: true, "aria-label": "Give it to " + J.name }, A.pic(J.hero), h("span", null, "Give it to " + J.name));
-            row.after(dest); dest.addEventListener("click", submit);
+        const heroEl = () => (p.story !== false ? root.querySelector('.scene [data-pic="' + J.hero + '"]:not(.away)') : null);
+        const ready = () => {
+          const hero = heroEl();
+          if (hero) {
+            if (!hero.classList.contains("asking")) {
+              hero.classList.add("asking");
+              if (!hero.querySelector(".drophit")) { const hit = document.createElementNS("http://www.w3.org/2000/svg", "rect");      // a large, forgiving area around the hero
+                [["x", -28], ["y", -18], ["width", 156], ["height", 170], ["rx", 20], ["class", "drophit"]].forEach(a => hit.setAttribute(a[0], a[1]));
+                hero.insertBefore(hit, hero.firstChild); }
+            }
+            return hero;
           }
-          if (chosen) mark(true);
-        }, 60);
-        const select = cell => { if (ui.locked) return; chosen = cell; cells.forEach(x => x.classList.toggle("sel", x === cell)); mark(true); if (p.sounds) A.audio.blip(); };
-        const inside = e => { if (!dest) return false; const g = dest.getBoundingClientRect(), m = 12; return e.clientX > g.left - m && e.clientX < g.right + m && e.clientY > g.top - m && e.clientY < g.bottom + m; };
+          if (!box || !box.isConnected) { box = h("div", { class: "givebox ready", "aria-label": "Drag it to " + J.name }, A.pic(J.hero), h("span", null, "Drag it to " + J.name)); row.after(box); }
+          return box;
+        };
+        later(ready, 60);
+        const inside = (e, d) => { const g = d.getBoundingClientRect(), m = 14; return e.clientX > g.left - m && e.clientX < g.right + m && e.clientY > g.top - m && e.clientY < g.bottom + m; };
+        const beckon = () => { const d = ready(); d.classList.remove("beckon"); void d.getBoundingClientRect(); d.classList.add("beckon"); };
+        /* the card goes into the paws, up over the head, and into the satchel */
+        const give = (cell, d) => {
+          const isHero = d !== box;
+          d.classList.remove("over", "asking", "ready", "beckon");
+          ui.gave = isHero ? d : null;
+          const from = cell.style.transform; cell.style.transform = "";
+          const c0 = cell.getBoundingClientRect(), body = (isHero && d.querySelector(".idle")) || d, g = body.getBoundingClientRect();
+          cell.style.transform = from;
+          const to = (x, y, k) => "translate(" + (x - c0.left - c0.width / 2).toFixed(1) + "px," + (y - c0.top - c0.height / 2).toFixed(1) + "px) scale(" + k + ")";
+          const cx = g.left + g.width / 2, small = Math.min(0.34, 54 / c0.width);
+          if (p.sounds) A.audio.fx("pop");
+          if (p.animations && cell.animate) {
+            cell.classList.add("given");
+            const frames = isHero
+              ? [{ transform: from, opacity: 1, offset: 0 }, { transform: to(cx, g.top + g.height * 0.8, small), opacity: 1, offset: 0.16 }, { transform: to(cx, g.top + g.height * 0.8, small), opacity: 1, offset: 0.26 },
+                 { transform: to(cx, g.top - 26, small * 1.15), opacity: 1, offset: 0.42 }, { transform: to(cx, g.top - 26, small * 1.15), opacity: 1, offset: 0.74 },
+                 { transform: to(g.left + g.width * 0.7, g.top + g.height * 0.86, 0.05), opacity: 0.2, offset: 0.97 }, { transform: to(g.left + g.width * 0.7, g.top + g.height * 0.86, 0.05), opacity: 0, offset: 1 }]
+              : [{ transform: from, opacity: 1 }, { transform: to(cx, g.top + g.height / 2, 0.2), opacity: 0 }];
+            cell.animate(frames, { duration: isHero ? 1500 : 400, easing: "ease-in-out", fill: "forwards" });
+            if (isHero) { setTimeout(() => { d.classList.remove("boing"); void d.getBoundingClientRect(); d.classList.add("happy"); if (p.sounds) A.audio.fx("hop"); }, 560);
+              setTimeout(() => { if (p.sounds) A.audio.fx("plop"); const bag = d.querySelector(".satchel"); if (bag) { bag.classList.remove("tuck"); void bag.getBoundingClientRect(); bag.classList.add("tuck"); } }, 1420); }
+          } else cell.style.opacity = "0";
+          cell.style.transform = "";
+          choose(cell);
+        };
         cells.forEach(cell => {
-          let sx = 0, sy = 0, down = false, moved = false;
-          cell.addEventListener("click", () => { if (moved) { moved = false; return; } select(cell); });
+          let sx = 0, sy = 0, down = false, moved = false, d = null;
+          cell.addEventListener("click", () => { if (moved) { moved = false; return; } if (!ui.locked) beckon(); });        // a touch alone does nothing: the hero only waves for the card
           cell.addEventListener("pointerdown", e => { if (ui.locked || e.button) return; sx = e.clientX; sy = e.clientY; down = true; moved = false; try { cell.setPointerCapture(e.pointerId); } catch (x) {} });
           cell.addEventListener("pointermove", e => { if (!down || ui.locked) return; const dx = e.clientX - sx, dy = e.clientY - sy;
             if (!moved && Math.hypot(dx, dy) < 14) return;
-            if (!moved) { moved = true; select(cell); cell.classList.add("dragging"); }
-            cell.style.transform = "translate(" + dx + "px," + dy + "px) scale(" + (isWagon ? 0.6 : 0.9) + ")";
-            if (dest) dest.classList.toggle("over", inside(e)); });
+            if (!moved) { moved = true; d = ready(); cell.classList.add("dragging"); }
+            cell.style.transform = "translate(" + dx + "px," + dy + "px) scale(0.62)";
+            d.classList.toggle("over", inside(e, d)); });
           const end = e => { if (!down) return; down = false; if (!moved) return;
-            const over = !!dest && dest.classList.contains("over"); cell.classList.remove("dragging"); cell.style.transform = "";      // let go anywhere else: it goes back, nothing is recorded
-            if (dest) dest.classList.remove("over");
-            if (over && e.type === "pointerup") { chosen = cell; submit(); } };
+            const over = !!d && d.classList.contains("over"); cell.classList.remove("dragging");
+            if (over && e.type === "pointerup" && !ui.locked) { give(cell, d); return; }
+            cell.style.transform = ""; if (d) d.classList.remove("over"); };                                                  // let go anywhere else: it goes back, nothing is recorded
           cell.addEventListener("pointerup", end); cell.addEventListener("pointercancel", end);
         });
         return null;
@@ -516,7 +545,7 @@
       if (ui.reveal && item) return [["You say", "Here it is: " + item.target + ".", "Saved as no response. The story goes on."]];
       if (ui.asking && item) {
         const m = /^"([^"]+)"\s*(.*)$/.exec(A.fill(A.TASKS[item.task].script, item));
-        return [["You say", (item.page !== step.page ? "Remember the " + item.key + "? " : "") + m[1], (step.phase === "practice" ? "Practice: this one does not count. Show " + st.name + " how to answer. " : "") + (p.method === "touch" && p.confirm !== false && c.format !== "paper" ? st.name + " drags a choice into the wagon, or touches a choice and then the wagon. " : "") + m[2] + " Give plenty of wait time: the story waits."]];
+        return [["You say", (item.page !== step.page ? "Remember the " + item.key + "? " : "") + m[1], (step.phase === "practice" ? "Practice: this one does not count. Show " + st.name + " how to answer. " : "") + (p.method === "touch" && p.confirm !== false && c.format !== "paper" ? st.name + " drags a choice to " + J.name + ". A touch alone does not answer. " : "") + m[2] + " Give plenty of wait time: the story waits."]];
       }
       if (ui.answeredAt === c.i && !item) return [["The story says", told(pg.key), guided() ? "Press Next when you are ready." : ""]];
       if (guided()) return [["Read together", plain(pg.t), waiting(step) ? "Read the sentence and talk about the picture for as long as you like. Press Ask the question when " + st.name + " is ready." : noQ(step) + "Press Next when you are ready."]];

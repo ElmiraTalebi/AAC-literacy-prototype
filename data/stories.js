@@ -137,6 +137,7 @@ AAC.scene = function (page, stage, before, apples) {
    pos = how many things the hero has reached; walk = the road is rolling to the next thing right now.
    opts: level/newLevel (the beginning of the story), newThing + enter (how the thing comes in), think (a thought bubble),
          hide (a picture that has come down next to the question), balloons/newBalloon, thing:false (no thing ahead). */
+AAC.FUR = { dog: ["#b9814f", "#6b4630"], cat: ["#f0a244", "#e08a2c"], pig: ["#f3b7bf", "#e88f9d"] };       // arm and paw colour of each hero
 AAC.WEAR = { hat: [5, -13, 24], wig: [-5.5, -13, 45] };          // where a thing sits on the hero's head: x, y, size
 AAC.journey = function (book, pos, walk, opts) {
   opts = opts || {};
@@ -211,7 +212,11 @@ AAC.journey = function (book, pos, walk, opts) {
   /* what the hero wears is drawn as part of the hero, so it hops and walks along */
   const worn = got.filter(g => kind(g) === "wear").map(g => { const W = AAC.WEAR[g] || AAC.WEAR.hat;
     return '<g transform="translate(' + (W[0] / 0.34).toFixed(1) + " " + (W[1] / 0.34).toFixed(1) + ") scale(" + (W[2] / 34).toFixed(3) + ')"><g class="tp ' + fresh(g) + (g === opts.hide ? " away" : "") + '" data-pic="' + g + '">' + P[g] + "</g></g>"; }).join("");
-  w += put(hero, 44, G - 46, 34, walk ? "hopping" : "", true, worn);
+  /* the hero carries a small satchel for the cards the child gives, and holds out two paws when a question is asked (see .asking in the styles) */
+  const fur = AAC.FUR[hero] || ["#b9814f", "#6b4630"];
+  const kit = '<g class="paws" stroke-linecap="round" fill="none"><path d="M30 102Q14 104 9 92" stroke="' + fur[0] + '" stroke-width="10"/><path d="M70 102Q86 104 91 92" stroke="' + fur[0] + '" stroke-width="10"/><circle cx="9" cy="90" r="7.5" fill="' + fur[1] + '"/><circle cx="91" cy="90" r="7.5" fill="' + fur[1] + '"/></g>'
+    + '<g class="satchel"><path d="M33 92L71 116" stroke="#7a4a22" stroke-width="3.2" stroke-linecap="round"/><rect x="60" y="110" width="23" height="19" rx="5" fill="#a8672f" stroke="#7a4a22" stroke-width="1.6"/><path d="M60 114q11.5 9 23 0v-1a4 4 0 0 0-4-3h-15a4 4 0 0 0-4 3z" fill="#c98843" stroke="#7a4a22" stroke-width="1.6"/><circle cx="71.5" cy="119" r="2.2" fill="#f7c331"/></g>';
+  w += put(hero, 44, G - 46, 34, walk ? "hopping" : "", true, worn + kit);
   if (walk && newest && !arrived && kind(newest) !== "pass") w += '<g class="collect">' + stand(newest, 134, "") + "</g>";      // the thing comes to the hero as the road rolls by
   if (opts.think && P[opts.think]) w += '<g class="think"><circle cx="76" cy="57" r="1.8" fill="#fff"/><circle cx="82" cy="52" r="2.8" fill="#fff"/><ellipse cx="101" cy="42" rx="17" ry="14" fill="#fff"/>' + put(opts.think, 91, 32, 20) + "</g>";
   s += w;
