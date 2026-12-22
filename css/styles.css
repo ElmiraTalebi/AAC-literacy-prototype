@@ -734,3 +734,17 @@ button.brand.brandbtn { background: none; border: 0; padding: 0; font: inherit; 
 .who .bars.x { font-size: 16px; font-weight: 700; }
 .app.noanim .setmenu.sidepanel, .app.noanim .setback { animation: none; }
 @media (prefers-reduced-motion: reduce) { .setmenu.sidepanel, .setback { animation: none !important; } }
+
+/* THE DRAWER, TIDY: two cards; in each, one row per setting with its name, one short grey line, and an even strip of choices */
+.setmenu.sidepanel { background: #f4f6fb; padding: 20px 18px 28px; }
+.setmenu.sidepanel .sethead { margin: 0 4px 14px; } .setmenu.sidepanel .sethead .hint { font-size: .92em; }
+.setcard { background: #fff; border: 1px solid #e1e6f0; border-radius: 16px; padding: 4px 16px 6px; margin-bottom: 14px; }
+.setcard h3 { margin: 12px 0 2px; font-size: .74em; letter-spacing: .08em; text-transform: uppercase; color: var(--muted, #5b6478); font-weight: 700; }
+.setrow { padding: 12px 0 14px; border-top: 1px solid #edf0f6; } .setcard h3 + .setrow { border-top: 0; }
+.settext { display: flex; flex-direction: column; gap: 1px; margin-bottom: 8px; }
+.setlabel { font-weight: 700; font-size: 1em; color: var(--ink, #1c2541); } .sethint { font-size: .86em; line-height: 1.3; color: var(--muted, #5b6478); min-height: 1.3em; }
+.setrow .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; gap: 3px; padding: 3px; border-radius: 12px; background: #e6ecf7; }
+.setrow .segb { padding: 0 6px; min-height: 38px; border-radius: 9px; font-size: .95em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+.setrow .segb.on { box-shadow: 0 1px 2px rgba(28,37,65,.18); }
+.setnote { display: block; padding: 9px 12px; background: #f4f6fb; border-radius: 10px; font-size: .92em; color: var(--ink2, #3c4663); }
+.setfoot { margin: 4px 6px 0; font-size: .88em; color: var(--muted, #5b6478); } .linkbtn { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--grape-dark, #4334c4); text-decoration: underline; cursor: pointer; }

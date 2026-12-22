@@ -28,23 +28,24 @@
   function settingsMenu(st) {
     const p = st.profile, o = SEL(st), again = () => { const d = document.querySelector(".setmenu"); menuScroll = d ? d.scrollTop : 0; A.go(A.route.view); };
     const set = (k, v) => { p[k] = v; A.save(); again(); };
-    const row = (label, seg, hint) => h("div", { class: "optrow" }, h("span", null, label), seg, hint ? h("span", { class: "hint" }, hint) : null);
+    /* one setting = one tidy row: its name and a short line of help on the left side, its choices in one even strip below */
+    const row = (label, seg, hint) => h("div", { class: "setrow" }, h("div", { class: "settext" }, h("span", { class: "setlabel" }, label), hint ? h("span", { class: "sethint" }, hint) : null), seg);
+    const card = (title, ...rows) => h("section", { class: "setcard" }, h("h3", null, title), rows);
     const r = A.round(st), has = Object.keys(r.results).length > 0, warm = p.practice || 0;
-    const group = t => h("h3", { class: "setgroup" }, t);
     const el = h("div", { class: "setmenu sidepanel" + (menuAnim ? " opening" : ""), role: "dialog", "aria-label": "This assessment" },
-      h("div", { class: "sethead" }, h("b", null, "This assessment"), h("span", { class: "hint" }, "How the next story runs for " + st.name + ". Change any time.")),
-      group("This time"),
-      /* first of all: go on with the assessment that is open, or begin a new one */
-      has ? row("Continue or start new", A.uiSeg([[false, "Continue " + r.label + " (started " + A.fmtDate(r.startedAt) + ")"], [true, "Start a new assessment"]], o.fresh, v => { o.fresh = v; again(); }), o.fresh ? "A new assessment is opened when you press Start. Every question is asked again. The old answers are kept in Results." : "Answers are added to " + r.label + ". Questions already answered are not asked again.")
-          : row("Continue or start new", h("span", { class: "hint" }, "No answers yet, so this is a new assessment (" + r.label + ")."), null),
-      row("Practice questions first", A.uiSeg([[0, "None"], [1, "1"], [2, "2"], [3, "3"]], warm, v => set("practice", v)), warm ? "They look like the real questions but do not count." : "The real questions start at once."),
-      row("Skills in one story", A.uiSeg([[false, "One skill"], [true, "Mix several skills"]], !!p.mix, v => set("mix", v)), p.mix ? "Tick several skills in step 1. They take turns from sentence to sentence." : "Every question is about the skill you chose."),
-      row("Where the child answers", A.uiSeg([["screen", "On this screen"], ["paper", "On paper: record a paper-based assessment"]], o.format, v => { o.format = v; again(); }), o.format === "paper" ? "The child points on the printed pages (see Print materials) and you record each answer here." : ""),
-      group("How the story runs"),
-      row("Who moves the story on", A.uiSeg([[true, "Teacher"], [false, "Automatic"]], !!p.guided, v => set("guided", v)), p.guided ? "You press Ask the question and Next." : "The story plays by itself. You can pause."),
-      row("Voice: pause after the question", A.uiSeg([[400, "0.4 s"], [800, "0.8 s"], [1300, "1.3 s"], [2000, "2 s"]], p.pauseQ || 800, v => set("pauseQ", v)), "Before the first choice is named."),
-      row("Voice: pause between choices", A.uiSeg([[400, "0.4 s"], [700, "0.7 s"], [1000, "1 s"], [1500, "1.5 s"]], p.pauseC || 700, v => set("pauseC", v)), "After each choice is named."),
-      h("p", { class: "hint" }, "How " + st.name + " sees, hears and answers (voice, sounds, response method, child lock) is on the Child\u2019s settings tab."));
+      h("div", { class: "sethead" }, h("b", null, "This assessment"), h("span", { class: "hint" }, "How the next story runs for " + st.name + ".")),
+      card("This time",
+        /* first of all: go on with the assessment that is open, or begin a new one */
+        has ? row("Continue or start new", A.uiSeg([[false, "Continue"], [true, "Start new"]], o.fresh, v => { o.fresh = v; again(); }), o.fresh ? "A new assessment. Every question is asked again; old answers stay in Results." : r.label + ", started " + A.fmtDate(r.startedAt) + ". Answered questions are skipped.")
+            : row("Continue or start new", h("span", { class: "setnote" }, r.label + " (new, no answers yet)"), null),
+        row("Practice questions", A.uiSeg([[0, "None"], [1, "1"], [2, "2"], [3, "3"]], warm, v => set("practice", v)), warm ? "Asked first. They do not count." : "The real questions start at once."),
+        row("Skills", A.uiSeg([[false, "One skill"], [true, "Mix skills"]], !!p.mix, v => set("mix", v)), p.mix ? "Tick several in step 1. They take turns." : "Every question is about one skill."),
+        row("Child answers", A.uiSeg([["screen", "On screen"], ["paper", "On paper"]], o.format, v => { o.format = v; again(); }), o.format === "paper" ? "The child points on the printed pages; you record here." : "On this screen.")),
+      card("How the story runs",
+        row("Story moves on", A.uiSeg([[true, "Teacher"], [false, "Automatic"]], !!p.guided, v => set("guided", v)), p.guided ? "You press Ask the question and Next." : "It plays by itself. You can pause."),
+        row("Pause after the question", A.uiSeg([[400, "0.4 s"], [800, "0.8 s"], [1300, "1.3 s"], [2000, "2 s"]], p.pauseQ || 800, v => set("pauseQ", v)), "Before the first choice is named."),
+        row("Pause between choices", A.uiSeg([[400, "0.4 s"], [700, "0.7 s"], [1000, "1 s"], [1500, "1.5 s"]], p.pauseC || 700, v => set("pauseC", v)), "After each choice is named.")),
+      h("p", { class: "setfoot" }, "Voice, sounds and how " + st.name + " answers are on the ", h("button", { class: "linkbtn", onclick: () => { menuOpen = false; A.go("profile"); } }, "Child\u2019s settings"), " tab."));
     /* the drawer hangs under the top bar, so the bar and its \u2715 stay in reach */
     const anim = menuAnim, top = () => { const bar = document.querySelector(".appbar"), y = bar ? Math.max(0, Math.round(bar.getBoundingClientRect().bottom)) : 0; el.style.top = y + "px"; const bk = document.querySelector(".setback"); if (bk) { bk.style.top = y + "px"; if (anim) bk.classList.add("opening"); } };
     menuAnim = false;
