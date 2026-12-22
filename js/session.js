@@ -103,8 +103,8 @@
     A.save();
   };
   /* Back to the sentence before (teacher-guided mode). Answers already given stay as they are: a question that is answered is not asked again. */
-  S.prevIndex = function (st) { const c = st.current; const ph = c.steps[c.i].phase; let k = c.i - 1; while (k > 0 && (c.steps[k].kind !== "page" || skip(st, c.steps[k]) || c.steps[k].phase !== ph)) k--;
-    return k > 0 ? k : -1; };      // Back never leaves the real questions for the practice or the beginning
+  S.prevIndex = function (st) { const c = st.current; const ph = c.steps[c.i].phase; let k = c.i - 1; while (k > 0 && (c.steps[k].kind !== "page" || skip(st, c.steps[k]))) k--;
+    return k > 0 || (k === 0 && c.i > 0 && !skip(st, c.steps[0])) ? k : -1; };      // Back goes all the way to the title page, through the practice and the beginning too
   S.prev = function (st) { const k = S.prevIndex(st); if (k < 0) return false; st.current.i = k; A.save(); return true; };
   S.skipInitial = function (st) { const c = st.current; while (skip(st, c.steps[c.i])) c.i++; };
   S.teachAgain = function (st) { const c = st.current; c.checkDone = false; c.i = c.steps.findIndex(s => s.phase === "practice"); A.save(); };

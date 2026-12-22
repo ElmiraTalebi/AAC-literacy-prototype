@@ -71,6 +71,8 @@
       calm(); S.next(st); fresh(); draw();
     }
     function back() { if (ui.locked || S.prevIndex(st) < 0) return; calm(); S.prev(st); fresh(); draw(); }
+    /* Next is always there: during a question it closes the question unanswered (it stays open for later) and the story goes on */
+    function goOn() { if (ui.locked || ui.reveal) return; if (ui.asking) { calm(); if (!storyOn()) { S.next(st); fresh(); draw(); return; } draw(); } advance(); }
     function ask() { const step = S.step(st); if (ui.asking || ui.locked || step.kind !== "page" || !itemOf(step)) return; ui.reveal = false; ui.assist = false; ui.t0 = 0; borrow(); ui.asking = true; draw(); }
     function readAgain() { if (ui.asking || ui.locked) return; fresh(); draw(); }
     /* is there a question waiting on this sentence? (a practice question that was just done counts as done) */
@@ -687,7 +689,7 @@
       const rec = its.map(it => !c.done[it.id] && A.round(st).results[it.id]).find(Boolean);
       return rec ? "No question here: " + st.name + " already answered it on " + A.fmtDate(rec.date) + " in this assessment, so it is not asked again. " : ""; };
     function lines(step) {                   // [[tag, words, tip], ...] for the dark bar
-      if (step.kind === "cover") return [["The story", book.title, guided() ? "Press Start the story. You move it on yourself: Ask the question, Next, Back." : "Press Start the story. It then plays by itself; you can pause at any moment."]];
+      if (step.kind === "cover") return [["The story", book.title, guided() ? "Press Start the story. You move it on yourself: Next, Skip, Back." : "Press Start the story. It then plays by itself; you can pause at any moment."]];
       const pg = book.pages[step.page], item = ui.reveal ? ui.revealItem : itemOf(step);
       if (ui.reveal && item) return [["You say", "Here it is: " + item.target + ".", "Saved as no response. The story goes on."]];
       if (ui.asking && item) {
@@ -695,7 +697,7 @@
         return [["You say", (item.page !== step.page ? "Remember the " + item.key + "? " : "") + m[1], (step.phase === "practice" ? "Practice: this one does not count. Show " + st.name + " how to answer. " : "") + (p.method === "touch" && p.confirm !== false && c.format !== "paper" ? J.name + " comes down beside the choices with the bag open. " + st.name + " drags a choice into the bag. A touch alone does not answer. " : "") + m[2] + " Give plenty of wait time: the story waits."]];
       }
       if (ui.answeredAt === c.i && !item) return [["The story says", told(pg.key), guided() ? "Press Next when you are ready." : ""]];
-      if (guided()) return [["Read together", plain(pg.t), waiting(step) ? "Read the sentence and talk about the picture for as long as you like. Press Ask the question when " + st.name + " is ready." : noQ(step) + "Press Next when you are ready."]];
+      if (guided()) return [["Read together", plain(pg.t), waiting(step) ? "Read the sentence and talk about the picture for as long as you like. Press Next when " + st.name + " is ready: the question comes then. Skip goes on without asking it." : noQ(step) + "Press Next when you are ready."]];
       return [["The story says", plain(pg.t), ui.paused ? "Paused. Talk about the picture, let " + st.name + " touch things, then press Continue." : item ? "A question comes next." : noQ(step)]];
     }
     function modeSelect() {
@@ -707,9 +709,10 @@
     function tbar(step) {
       const item = itemOf(step), asking = ui.asking && item && !ui.reveal, scored = step.phase === "test" && asking;
       const g = guided() && step.kind === "page", wait = g && waiting(step), busy = ui.reveal || asking;
+      const nav = step.kind === "page" && !ui.reveal, nextToo = nav && !(g && !busy);      // Back and Next on every sentence, also during a question and in automatic play
       const main = step.kind === "cover" ? tbtn("\u25b6", "Start the story", advance, "main")
         : busy ? null
-        : g ? (wait ? tbtn("?", "Ask the question", ask, "main") : tbtn("\u25b6", "Next", advance, "main"))
+        : g ? (tbtn("\u25b6", "Next", stepOn, "main"))
         : ui.paused ? tbtn("\u25b6", "Continue", () => { ui.paused = false; draw(); }, "main")
         : tbtn("\u275a\u275a", "Pause", () => { ui.paused = true; draw(); }, "main");
       return h("div", { class: "tbar" },
@@ -720,10 +723,11 @@
         h("div", { class: "tbtns" },
           (p.method === "partner" || c.format === "paper") && asking ? modeSelect() : null,
           step.phase === "practice" ? tbtn("\u21e5", "Skip practice", () => { calm(); c.checkDone = true; c.i = c.steps.findIndex(x => x.kind === "check"); S.next(st); fresh(); draw(); }) : null,
-          g && !busy ? (function () { const b = tbtn("\u25c0", "Back", back); if (S.prevIndex(st) < 0) b.disabled = true; return b; })() : null,
+          nav ? (function () { const b = tbtn("\u25c0", "Back", back); if (S.prevIndex(st) < 0) b.disabled = true; return b; })() : null,
           g && !busy ? tbtn("\u21bb", "Read again", readAgain) : null,
           main,
-          g && !busy && wait ? tbtn("\u25b6", "Next", advance) : null,
+          g && !busy && wait ? tbtn("\u21b7", "Skip", advance) : null,
+          nextToo ? tbtn("\u25b6", "Next", goOn) : null,
           g && !busy && !wait && step.phase === "practice" && itemOf(step) ? tbtn("?", "Ask again", () => { ui.doneAt = null; ask(); }) : null,
           asking && p.voice ? tbtn("\u266a", "Say it again", () => { const b = root.querySelector(".keycard, .speakbtn"); if (b) b.click(); else A.audio.speak((item.page !== step.page ? "Remember the " + item.key + "? " : "") + A.fill(A.TASKS[item.task].speak, item)); }) : null,
           scored ? press(h("button", { class: "tbtn" + (ui.assist ? " on" : ""), "aria-pressed": ui.assist ? "true" : "false" }, h("span", { class: "gl" }, "\u270b"), "With help"), () => { ui.assist = !ui.assist; draw(); }) : null,
@@ -742,10 +746,10 @@
     function mini(step) {
       const g = guided() && step.kind === "page", busy = ui.asking || ui.reveal;
       const open = press(h("button", { class: "minibtn handle" + (p.voice && A.audio.fail ? " alert" : ""), "aria-label": "Teacher panel. Hold to open" }, h("span", { class: "gl" }, "\u25b2"), "Teacher"), () => { p.panel = "open"; A.save(); draw(); }, 700);
-      const backB = g && !busy ? press(h("button", { class: "minibtn", "aria-label": "Back" }, "\u25c0"), back) : null;
+      const backB = step.kind === "page" && !ui.reveal ? press(h("button", { class: "minibtn", "aria-label": "Back" }, "\u25c0"), back) : null;
       if (backB && S.prevIndex(st) < 0) backB.disabled = true;
       const go = step.kind === "cover" ? press(h("button", { class: "minibtn go", "aria-label": "Start the story" }, "\u25b6"), advance)
-        : g && !busy ? press(h("button", { class: "minibtn go", "aria-label": waiting(step) ? "Ask the question" : "Next" }, waiting(step) ? "?" : "\u25b6"), stepOn) : null;
+        : step.kind === "page" && !ui.reveal ? press(h("button", { class: "minibtn go", "aria-label": "Next" }, "\u25b6"), g && !busy ? stepOn : goOn) : null;
       return h("div", { class: "tmini" }, backB, go, open);
     }
     /* Keys for a teacher with a keyboard: T opens and closes the teacher panel; in teacher-guided mode the right arrow goes on
@@ -776,7 +780,7 @@
             h("p", { class: "hint" }, "One skill, or several: with several, they take turns from sentence to sentence. A change applies to the sentences still to come.")),
           h("section", null, h("h4", null, "Who moves the story on"),
             seg([[true, "Teacher"], [false, "Automatic"]], !!p.guided, v => { p.guided = v; ui.paused = false; A.save(); draw(); }),
-            h("p", { class: "hint" }, p.guided ? "You press Ask the question and Next. Nothing moves on by itself, and Back shows the sentence before." : "The story plays by itself: after each sentence a question pops up. You can pause at any moment.")),
+            h("p", { class: "hint" }, p.guided ? "You press Next: it asks the question, and after the answer it goes on. Skip passes a sentence by without its question. Nothing moves on by itself, and Back shows the sentence before." : "The story plays by itself: after each sentence a question pops up. You can pause at any moment.")),
           h("section", null, h("h4", null, "How the student answers"),
             seg(Object.keys(A.METHODS).map(k => [k, A.METHODS[k].label]), p.method, v => { p.method = v; c.mode = null; A.save(); draw(); }),
             h("p", { class: "hint" }, A.METHODS[p.method].help),
