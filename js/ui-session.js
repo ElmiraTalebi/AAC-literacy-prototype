@@ -234,6 +234,8 @@
               g.setAttribute("transform", "translate(" + (+m[1] + 30).toFixed(1) + " " + (+m[2] + (tall ? 3 : 36 * sc + 3)).toFixed(1) + ") scale(" + sc.toFixed(3) + ")");
               g.innerHTML = '<g class="tp" data-pic="me"><g class="idle">' + A.buddy(Object.assign({ bare: true }, st.avatar)) + "</g></g>";
               holder.parentNode.insertBefore(g, holder.nextSibling); me = g.firstChild;
+              if (arg === "waltz") { const fb = friend.getBoundingClientRect(), mb = me.getBoundingClientRect();                 // in the line dance it lands on the friend's far side, so it never has to cross anyone
+                g.setAttribute("transform", "translate(" + (+m[1] + 30 + (fb.right + 11 * su - mb.left) / su).toFixed(1) + " " + (+m[2] + (tall ? 3 : 36 * sc + 3)).toFixed(1) + ") scale(" + sc.toFixed(3) + ")"); }
               if (p.sounds) { A.audio.fx("slidedown"); A.audio.fx("thud", 0.42); A.audio.thing(st.avatar.pic, 0.6); }
               await keep(me, [{ transform: "translateY(-420px)" }, { transform: "translateY(0) scale(1.08,.9)", offset: 0.7 }, { transform: "translateY(-26px)", offset: 0.85 }, { transform: "translateY(0)" }], 620, { easing: "ease-in" });
               const r0 = me.getBoundingClientRect(); burst(r0.left + r0.width / 2, r0.top + r0.height / 3, 12);
@@ -273,19 +275,29 @@
               return keep(d, fr, 5000, { easing: "linear" }); }));
             if (p.sounds) A.audio.fx("twinkle"); return;
           }
-          /* waltz: the hero goes to the friend, they sway together and twirl, and the riders spin where they are */
-          const a = hero.getBoundingClientRect(), b = friend.getBoundingClientRect(), u = unit(hero), X = (b.left - a.right + Math.min(a.width, b.width) * 0.1) / u;
+          /* waltz: a tidy line dance. The hero, the friend and the child's buddy stand side by side with a gap between them and do the
+             same steps at the same time, so nobody crosses anybody; the riders bob up and down in the wagon. */
+          const gap = 11 * su, a = hero.getBoundingClientRect(), b = friend.getBoundingClientRect(), u = unit(hero);
+          const X = (b.left - gap - a.right) / u;                                               // the hero stops just left of the friend
+          const line = [[hero, X], [friend, 0]]; let Xm = 0;
+          if (me) { const m = me.getBoundingClientRect(); Xm = (b.right + gap - m.left) / unit(me); line.push([me, Xm]); }      // the buddy goes to the friend's other side
           if (p.sounds) A.audio.fx("patter");
-          await keep(hero, [0, 1, 2, 3, 4].map(n => ({ transform: "translate(" + (X * n / 4) + "px," + (n % 2 ? -20 : 0) + "px)" })), 700, { easing: "linear" });
+          const hopTo = (el, to) => keep(el, [0, 1, 2, 3, 4, 5, 6].map(n => ({ transform: "translate(" + (to * n / 6) + "px," + (n % 2 ? -22 : 0) + "px)" })), 800, { easing: "linear" });
+          await Promise.all([hopTo(hero, X)].concat(me ? [hopTo(me, Xm)] : []));
           if (!live()) return;
-          riders.concat(me ? [me] : []).forEach((r, i) => { r.animate([{ transform: "translateY(0) rotate(0deg)" }, { transform: "translateY(-30px) rotate(180deg)" }, { transform: "translateY(0) rotate(360deg)" }], { duration: 900, iterations: 5, delay: i * 250, easing: "ease-in-out" }); });
-          const step = (dir, sx) => [0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => ({ transform: "translate(" + (sx + dir * Math.sin(n / 8 * 2 * Math.PI) * 26) + "px," + (n % 2 ? -12 : 0) + "px) rotate(" + (dir * Math.sin(n / 8 * 2 * Math.PI) * 9) + "deg)" }));
+          riders.forEach((r, i) => { r.animate([{ transform: "translateY(0)" }, { transform: "translateY(-16%)" }, { transform: "translateY(0)" }], { duration: 520, iterations: 9, delay: i * 260, easing: "ease-in-out" }); });
+          const loc = (el, units) => units * su / unit(el);                                     // the same distance on the screen for everyone
+          const sway = (el, x0) => { const A1 = loc(el, 5), H = loc(el, 4), fr = [];
+            for (let n = 0; n <= 16; n++) { const t = n / 16, sx = Math.sin(t * 2 * Math.PI * 2); fr.push({ transform: "translate(" + (x0 + sx * A1).toFixed(1) + "px," + (-Math.abs(Math.sin(t * Math.PI * 8)) * H).toFixed(1) + "px) rotate(" + (sx * 7).toFixed(1) + "deg)" }); }
+            return keep(el, fr, 2000, { easing: "linear" }); };
+          const twirl = (el, x0, k) => { const H = loc(el, 9); return keep(el, [{ transform: "translate(" + x0 + "px,0) scaleX(1)" }, { transform: "translate(" + x0 + "px," + (-H) + "px) scaleX(-1)", offset: 0.5 }, { transform: "translate(" + x0 + "px,0) scaleX(1)" }], 620, { delay: k * 140 }); };
           for (let turn = 0; turn < 2 && live(); turn++) {
-            await Promise.all([keep(hero, step(1, X), 1500, { easing: "linear" }), keep(friend, step(1, 0), 1500, { easing: "linear" })]);
+            await Promise.all(line.map(q => sway(q[0], q[1])));
             if (!live()) return; if (p.sounds) A.audio.fx("slideup");
-            await Promise.all([keep(hero, [{ transform: "translate(" + X + "px,0) scaleX(1)" }, { transform: "translate(" + X + "px,-34px) scaleX(-1)" }, { transform: "translate(" + X + "px,0) scaleX(1)" }], 700), keep(friend, [{ transform: "scaleX(1)" }, { transform: "translateY(-26px) scaleX(-1)" }, { transform: "scaleX(1)" }], 700)]);
+            await Promise.all(line.map((q, k) => twirl(q[0], q[1], k)));
           }
-          const r2 = friend.getBoundingClientRect(); burst(r2.left, r2.top + r2.height / 3, 14); if (p.sounds) A.audio.fx("twinkle");
+          if (!live()) return;
+          const r2 = friend.getBoundingClientRect(); burst(r2.left + r2.width / 2, r2.top + r2.height / 3, 14); if (p.sounds) A.audio.fx("twinkle");
         },
         /* REAL ACTIONS: what the sentence says is what happens in the picture */
         onto: (el, arg) => { const to = find(arg); if (!to) return Promise.resolve();                      // jumps up onto the thing and stands on it
