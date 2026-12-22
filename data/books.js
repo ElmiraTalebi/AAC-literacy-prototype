@@ -27,7 +27,8 @@
                who:  hero, friend, thing (the thing of this sentence), or any picture in the scene (cat, wagon, sun, ...)
                what: hop, jump (a hop with a sound), spin, wiggle, pulse, sit, sound, stars, say:words (the character says it), open (a present opens and a heart pops out), goto:thing (walk over to it), tap:thing (tap it), back (walk back),
                onto:thing (jump up onto it and stand there), over:thing (jump over it), lift:thing (pick it up and put it down), fill:thing (water pours in),
-               swim, float (up on the wind), zip (dash away and back)
+               swim, float (up on the wind), zip (dash away and back),
+               party:dive | party:circle | party:waltz (the party on the last page; keep it last in the list)
      q         one question per skill. Always: [correct answer, close wrong answer, other wrong answer, extra]
                  naming  letters. "Can you find the letter c, like in cat?"
                  sound   letters. "Which letter says /k/, like in cat?"
@@ -89,7 +90,7 @@ AAC.BOOKS = [
     { t: "Not far now! A star!", key: "star", enter: "drop", act: ["thing:spin", "thing:stars", "hero:hop", "cat:hop"], q: {
         naming: ["s", "z", "c"], sound: ["s", "z", "f"], rhyme: ["car", "cat", "sun", "star"], first: ["sock", "tent", "cat"],
         final: ["car", "cat", "sun"], blend: ["jam", "jet", "drum", "j a m"], word: ["jam", "jet", "drum"] } },
-    { t: "Happy birthday, Pig!", act: ["friend:hop", "hero:spin", "cat:hop", "friend:stars"] }
+    { t: "Happy birthday, Pig!", act: ["friend:hop", "friend:stars", "hero:party:circle"] }
   ]},
   { id: "beach", title: "Mo goes to the beach", about: "Mo the cat packs her wagon for Crab\u2019s beach party.",
     journey: { hero: "cat", name: "Mo", friend: "crab", home: "wave", goal: "Beach party time!",
@@ -136,7 +137,7 @@ AAC.BOOKS = [
     { t: "A box of snacks!", key: "box", enter: "roll", act: ["thing:hop", "hen:hop", "hero:hop"], q: {
         naming: ["x", "k", "z"], sound: ["x", "t", "z"], rhyme: ["fox", "ball", "sock", "box"], first: ["bag", "sock", "fox"],
         final: ["fox", "ball", "sun"], blend: ["bell", "bag", "ball", "b e l"], word: ["bell", "bag", "ball"] } },
-    { t: "Beach party time!", act: ["friend:hop", "hero:spin", "hen:hop", "friend:stars"] }
+    { t: "Beach party time!", act: ["friend:hop", "friend:stars", "hero:party:dive"] }
   ]},
   { id: "castle", title: "Dot and the queen", about: "Dot the pig brings gifts to the queen\u2019s castle.",
     journey: { hero: "pig", name: "Dot", friend: "queen", home: "castle", goal: "Hooray for the queen!",
@@ -183,7 +184,7 @@ AAC.BOOKS = [
     { t: "Look! It is the queen!", key: "queen", enter: "walk", act: ["thing:hop", "hero:hop", "yak:hop", "zebra:hop"], q: {
         naming: ["q", "p", "g"], sound: ["q", "b", "g"], final: ["can", "cat", "cup"], blend: ["ring", "rock", "dish", "r i ng"],
         word: ["ring", "rock", "dish"] } },
-    { t: "Hooray for the queen!", act: ["friend:hop", "hero:spin", "yak:hop", "zebra:hop", "friend:stars"] }
+    { t: "Hooray for the queen!", act: ["friend:hop", "friend:stars", "hero:party:waltz"] }
   ]}
 ];
 

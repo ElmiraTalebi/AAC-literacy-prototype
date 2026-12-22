@@ -205,8 +205,8 @@ AAC.journey = function (book, pos, walk, opts) {
     w += '<g class="' + isNew(3) + '">';
     for (let k = 0; k < Math.min(opts.balloons || 0, 9); k++) { const x = 9 + k * 4.2, y = 40 - (k % 3) * 5, col = ["#ffc233", "#2f9e6e", "#2b8fc4", "#c2579b", "#ff7a59"][k % 5];
       w += '<g class="balloon2 ' + (k % 2 ? "b2" : "") + (opts.newBalloon && k === opts.balloons - 1 ? " newballoon" : "") + '"><path d="M' + x + " " + (y + 6) + "L" + (16 + k * 2) + " " + (G - 16) + '" stroke="#5a3d25" stroke-width=".6"/><ellipse cx="' + x + '" cy="' + y + '" rx="4.4" ry="6" fill="' + col + '"/></g>'; }
-    got.filter(g => kind(g) === "ride").forEach((g, k) => { w += put(g, 6 + k * 14, G - 36 - k, 21 - k, fresh(g), true); });      // the body is hidden by the wagon until the friend hops out
-    got.filter(g => kind(g) === "carry").forEach((g, k) => { w += put(g, 14 + k * 3.4, G - 27 - (k % 2) * 3, 12, fresh(g)); });
+    got.filter(g => kind(g) === "ride").forEach((g, k) => { w += put(g, 6 + k * 14, G - 36 - k, 21 - k, fresh(g) || (walk && !arrived ? "wdance d" + (k % 2) : ""), true); });      // the body is hidden by the wagon until the friend hops out
+    got.filter(g => kind(g) === "carry").forEach((g, k) => { w += put(g, 14 + k * 3.4, G - 27 - (k % 2) * 3, 12, fresh(g) || (walk && !arrived ? "wjig d" + (k % 2) : "")); });
     w += put("wagon", 6, G - 27, 31) + "</g>";
   }
   /* what the hero wears is drawn as part of the hero, so it hops and walks along */

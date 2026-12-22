@@ -216,6 +216,63 @@
           const dx = right ? b.left - a.right + Math.min(a.width, b.width) * 0.18 : b.right - a.left - Math.min(a.width, b.width) * 0.18;
           return walk(el, (at.get(el) || 0) + dx / unit(el), 850); },
         back: el => walk(el, 0, 750),
+        /* THE PARTY AT THE END OF A STORY. party:dive (they run to the water and dive in one by one, then pop up and wave),
+           party:circle (everyone dances in a circle around the friend while the balloons float up), party:waltz (the hero and the friend
+           dance together while the riders spin). They stay at the party: nothing here is put back. */
+        party: async (el, arg) => {
+          const kindOf = g => (J.kinds || {})[g] || "carry", riders = J.gifts.filter(g => kindOf(g) === "ride" && g !== J.friend).map(find).filter(Boolean);
+          const hero = find("hero"), friend = find("friend"), svg = scene.getScreenCTM ? scene : scene.querySelector("svg"), M = (svg && svg.getScreenCTM()) || { a: 1, d: 1, e: 0, f: 0 }, su = M.a, S0 = { left: M.e, top: M.f };      // S0 = where the picture's own 0,0 is on the screen
+          const keep = (e, frames, ms, more) => new Promise(res => { const a = e.animate(frames, Object.assign({ duration: ms, easing: "ease-in-out", fill: "forwards" }, more || {})); a.onfinish = res; setTimeout(res, ms + 200); });
+          const song = [523, 659, 784, 659, 880, 784, 659, 784, 1047, 880, 784, 659, 587, 659, 784, 1047];
+          if (p.sounds) { A.audio.fx("tada"); A.audio.tune(song, "triangle", 0.2); setTimeout(() => { if (live() && p.sounds) A.audio.tune(song, "triangle", 0.2); }, 3300); }
+          if (!hero || !friend) return;
+          if (arg === "dive") {
+            const divers = [hero].concat(riders, [friend]), spots = [], wy = S0.top + 72 * su;
+            for (let i = 0; i < divers.length && live(); i++) {
+              const d = divers[i], a = d.getBoundingClientRect(), u = unit(d), k = 0.6, tx = S0.left + (92 + i * 24) * su;
+              const X = (tx - a.left - a.width / 2) / u, Yin = (wy - a.bottom) / u, Yup = (wy + 0.42 * a.height * k - a.bottom) / u;
+              if (p.sounds) A.audio.fx("patter");
+              await keep(d, [{ transform: "translate(0,0)" }, { transform: "translate(" + X * 0.25 + "px,-18px)" }, { transform: "translate(" + X * 0.5 + "px,0)" }], 420, { easing: "linear" });
+              if (!live()) return; if (p.sounds) A.audio.fx("slideup");
+              await keep(d, [{ transform: "translate(" + X * 0.5 + "px,0) scale(1)" }, { transform: "translate(" + X * 0.8 + "px," + (Yin - 70) + "px) scale(.8) rotate(" + (X > 0 ? 40 : -40) + "deg)", offset: 0.55 }, { transform: "translate(" + X + "px," + Yin + "px) scale(" + k + ") rotate(" + (X > 0 ? 150 : -150) + "deg)", opacity: 1, offset: 0.97 }, { transform: "translate(" + X + "px," + Yin + "px) scale(" + k + ")", opacity: 0 }], 720);
+              if (!live()) return; if (p.sounds) A.audio.fx("splash");
+              for (let j = 0; j < 9; j++) { const q = h("span", { class: "waterdrop", "aria-hidden": "true" }); q.style.left = tx + "px"; q.style.top = wy + "px"; document.body.append(q); const ang = Math.PI * (0.15 + 0.7 * j / 8);
+                const an = q.animate([{ transform: "translate(0,0)", opacity: 1 }, { transform: "translate(" + Math.cos(ang) * 46 + "px," + (-Math.sin(ang) * 60) + "px)", opacity: 1, offset: 0.55 }, { transform: "translate(" + Math.cos(ang) * 62 + "px,6px)", opacity: 0 }], { duration: 620, easing: "ease-out" }); an.onfinish = () => q.remove(); setTimeout(() => q.remove(), 800); }
+              spots.push([d, X, Yup, k]); await wait(180);
+            }
+            for (const [d, X, Yup, k] of spots) {                                   // they pop up, half out of the water, and wave
+              if (!live()) return; const body = d.querySelector(".idle") || d; body.style.clipPath = "inset(-60% -40% 42% -40%)";
+              if (p.sounds) A.audio.fx("pop");
+              await keep(d, [{ transform: "translate(" + X + "px," + (Yup + 40) + "px) scale(" + k + ")", opacity: 0 }, { transform: "translate(" + X + "px," + (Yup - 14) + "px) scale(" + k + ")", opacity: 1, offset: 0.6 }, { transform: "translate(" + X + "px," + Yup + "px) scale(" + k + ")", opacity: 1 }], 380);
+              d.animate([{ transform: "translate(" + X + "px," + Yup + "px) scale(" + k + ") rotate(-9deg)" }, { transform: "translate(" + X + "px," + (Yup - 7) + "px) scale(" + k + ") rotate(9deg)" }], { duration: 520, iterations: Infinity, direction: "alternate", easing: "ease-in-out" });
+            }
+            if (p.sounds) A.audio.fx("twinkle"); await wait(900); return;
+          }
+          if (arg === "circle") {
+            const dancers = [hero].concat(riders), fc = friend.getBoundingClientRect(), cx = fc.left + fc.width / 2, R = 30 * su, loops = 2, N = 28;
+            scene.querySelectorAll(".balloon2").forEach((b, i) => { b.animate([{ transform: "translateY(0)", opacity: 1 }, { transform: "translateY(-" + (70 + i * 6) + "px) translateX(" + ((i % 2 ? 1 : -1) * 8) + "px)", opacity: 1, offset: 0.8 }, { transform: "translateY(-" + (90 + i * 6) + "px)", opacity: 0 }], { duration: 3600 + i * 250, delay: 400 + i * 180, fill: "forwards", easing: "ease-in" }); });
+            friend.animate([0, -8, 0, 8, 0].map((r, i) => ({ transform: "translateY(" + (i % 2 ? -14 : 0) + "px) rotate(" + r + "deg)" })), { duration: 700, iterations: 7 });
+            await Promise.all(dancers.map((d, i) => { const a = d.getBoundingClientRect(), u = unit(d), start = Math.PI + (i * 2 * Math.PI) / dancers.length, fr = [{ transform: "translate(0,0)" }];
+              for (let n = 0; n <= N * loops; n++) { const th = start + (n / N) * 2 * Math.PI, x = (cx + R * Math.cos(th) - a.left - a.width / 2) / u, y = (R * 0.22 * Math.sin(th)) / u - (n % 2 ? 26 : 0);
+                fr.push({ transform: "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px) rotate(" + (n % 2 ? 7 : -7) + "deg)" }); }
+              if (p.sounds) for (let b = 0; b < 8; b++) A.audio.fx("hop", 0.5 + b * 0.55 + i * 0.1);
+              return keep(d, fr, 5000, { easing: "linear" }); }));
+            if (p.sounds) A.audio.fx("twinkle"); return;
+          }
+          /* waltz: the hero goes to the friend, they sway together and twirl, and the riders spin where they are */
+          const a = hero.getBoundingClientRect(), b = friend.getBoundingClientRect(), u = unit(hero), X = (b.left - a.right + Math.min(a.width, b.width) * 0.1) / u;
+          if (p.sounds) A.audio.fx("patter");
+          await keep(hero, [0, 1, 2, 3, 4].map(n => ({ transform: "translate(" + (X * n / 4) + "px," + (n % 2 ? -20 : 0) + "px)" })), 700, { easing: "linear" });
+          if (!live()) return;
+          riders.forEach((r, i) => { r.animate([{ transform: "translateY(0) rotate(0deg)" }, { transform: "translateY(-30px) rotate(180deg)" }, { transform: "translateY(0) rotate(360deg)" }], { duration: 900, iterations: 5, delay: i * 250, easing: "ease-in-out" }); });
+          const step = (dir, sx) => [0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => ({ transform: "translate(" + (sx + dir * Math.sin(n / 8 * 2 * Math.PI) * 26) + "px," + (n % 2 ? -12 : 0) + "px) rotate(" + (dir * Math.sin(n / 8 * 2 * Math.PI) * 9) + "deg)" }));
+          for (let turn = 0; turn < 2 && live(); turn++) {
+            await Promise.all([keep(hero, step(1, X), 1500, { easing: "linear" }), keep(friend, step(1, 0), 1500, { easing: "linear" })]);
+            if (!live()) return; if (p.sounds) A.audio.fx("slideup");
+            await Promise.all([keep(hero, [{ transform: "translate(" + X + "px,0) scaleX(1)" }, { transform: "translate(" + X + "px,-34px) scaleX(-1)" }, { transform: "translate(" + X + "px,0) scaleX(1)" }], 700), keep(friend, [{ transform: "scaleX(1)" }, { transform: "translateY(-26px) scaleX(-1)" }, { transform: "scaleX(1)" }], 700)]);
+          }
+          const r2 = friend.getBoundingClientRect(); burst(r2.left, r2.top + r2.height / 3, 14); if (p.sounds) A.audio.fx("twinkle");
+        },
         /* REAL ACTIONS: what the sentence says is what happens in the picture */
         onto: (el, arg) => { const to = find(arg); if (!to) return Promise.resolve();                      // jumps up onto the thing and stands on it
           const a = el.getBoundingClientRect(), b = to.getBoundingClientRect(), u = unit(el), x = at.get(el) || 0;

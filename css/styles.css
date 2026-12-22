@@ -708,3 +708,9 @@ div.givebox { opacity: 1; } div.givebox.beckon { animation: giveready .5s ease-i
 @media (max-width: 760px) { .askpanel .herohere { width: 84px; height: 120px; } }
 
 .waterdrop { position: fixed; z-index: 70; width: 11px; height: 15px; margin-left: -5px; background: #3aa0e8; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; pointer-events: none; }
+
+/* AFTER EVERY ANSWER, as the road rolls on: the friends in the wagon dance for two seconds and the things jiggle. The same for a right or a wrong answer. */
+.scene .tp.wdance { animation: wdance .5s ease-in-out 4; } .scene .tp.wdance.d1 { animation-delay: .12s; }
+@keyframes wdance { 0%, 100% { transform: translateY(0) rotate(0deg); } 25% { transform: translateY(-22%) rotate(-12deg); } 75% { transform: translateY(-22%) rotate(12deg); } }
+.scene .tp.wjig { animation: wjig .4s ease-in-out 5; } .scene .tp.wjig.d1 { animation-delay: .1s; } @keyframes wjig { 50% { transform: translateY(-14%) rotate(8deg); } }
+.app.noanim .scene .tp.wdance, .app.noanim .scene .tp.wjig { animation: none; }
