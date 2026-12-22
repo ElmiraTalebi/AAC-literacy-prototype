@@ -190,7 +190,7 @@
               dn >= tot ? h("span", { class: "skilldone all" }, "\u2713 Completed") : h("span", { class: "skilldone" }, h("span", { class: "pbar" }, h("span", { style: { width: Math.round(dn / tot * 100) + "%" } })), dn + " of " + tot + " answered")); }))])),
         h("section", { class: "stepbox" + (picked.length ? "" : " later") + (book ? " done" : "") }, h("h2", { class: "steph" }, h("span", { class: "stepn" }, "2"), "Choose a story", book ? h("span", { class: "pill ok" }, book.title) : null),
           h("div", { class: "storycards" }, A.BOOKS.map(b => { const a = count(b, allOf), l = count(b, leftOf), on = bookId === b.id, bad = A.check(b).length;
-            return h("button", { class: "storycard" + (on ? " on" : ""), role: "radio", "aria-checked": on ? "true" : "false", disabled: !picked.length || !!bad, onclick: () => { o.bookId = bookId = b.id; draw(); } },
+            return h("button", { class: "storycard" + (on ? " on" : ""), role: "radio", "aria-checked": on ? "true" : "false", disabled: !picked.length || !!bad, onclick: () => { o.bookId = bookId = b.id; draw(); const s3 = root.querySelector(".startbox"); if (s3 && s3.scrollIntoView) s3.scrollIntoView({ behavior: "smooth", block: "nearest" }); } },
               h("div", { class: "scene", "aria-hidden": "true", html: A.journey(b, 0, false, { level: 3 }) }),
               h("h3", null, h("span", { class: "tick", "aria-hidden": "true" }, on ? "\u2713" : ""), b.title),
               h("span", { class: "meta" }, b.about),
@@ -200,8 +200,8 @@
           h("p", { class: "meta" }, !picked.length ? "Choose a skill first." : !book ? "Now choose a story." : faults ? "This story cannot be used." : !left ? "Everything in this story is answered for this skill. Choose another story, or choose Start a new assessment below." :
             names + " with \u201c" + book.title + "\u201d: " + left + (left === 1 ? " question" : " questions") + (warm ? ", after up to " + warm + " practice " + (warm === 1 ? "question" : "questions") : "") + ". " + (p.guided ? "You move the story on." : "The story plays by itself.") + (format === "paper" ? " Answers on paper." : "")),
           /* the same choice as in the \u2630 panel, shown here too so it cannot be missed */
-          Object.keys(A.round(st).results).length ? h("div", { class: "freshrow" }, h("span", { class: "freshlabel" }, "Continue or start new"),
-            A.uiSeg([[false, "Continue " + A.round(st).label], [true, "Start a new assessment"]], fresh, v => { o.fresh = v; keepScroll(() => A.go(A.route.view)); })) : null,
+          Object.keys(A.round(st).results).length ? h("div", { class: "freshrow", title: "Continue " + A.round(st).label + ", or start a new assessment" },
+            A.uiSeg([[false, "Continue " + A.round(st).label], [true, "Start new"]], fresh, v => { o.fresh = v; keepScroll(() => A.go(A.route.view)); })) : null,
           h("button", { class: "btn primary big", disabled: !ready, onclick: () => { sel = null; menuOpen = false; S.start(st, book.id, { skills: picked, format: format, fresh: fresh, practice: warm }); A.go("session"); } }, "Start the assessment"))));
     }
     draw();

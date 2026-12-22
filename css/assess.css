@@ -68,3 +68,12 @@ button.storycard { padding-bottom: 12px; gap: 4px; }
   .storycard .scene { grid-row: 1 / span 4; border-radius: 12px; margin: 0; }
   .storycard > :not(.scene) { grid-column: 2; margin-left: 0; margin-right: 0; }
 }
+
+/* Step 3 only sticks to the bottom of the screen once a skill and a story are chosen. Before that it sits in its place under step 2,
+   so it never covers the story choices. When it sticks it is one compact bar. */
+.startbox.later { position: static; box-shadow: none; }
+.startbox .freshrow { margin: 0; flex: none; gap: 6px 10px; } .startbox .freshlabel { font-size: .9em; }
+.startbox .freshrow .segb { min-height: 36px; padding: 0 .8em; }
+.view-menu .startbox:not(.later) { padding: 8px 14px; gap: 8px 14px; }
+/* Step 3 is an ordinary third box under step 2: it never floats over the story choices. */
+.startbox, .startbox.later { position: static; box-shadow: none; }
