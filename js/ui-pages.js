@@ -18,16 +18,20 @@
     const set = (k, v) => { p[k] = v; A.save(); again(); };
     const row = (label, seg, hint) => h("div", { class: "optrow" }, h("span", null, label), seg, hint ? h("span", { class: "hint" }, hint) : null);
     const r = A.round(st), has = Object.keys(r.results).length > 0, warm = p.practice || 0;
-    return h("div", { class: "setmenu", role: "dialog", "aria-label": "Assessment settings" },
-      h("div", { class: "sethead" }, h("b", null, "Assessment settings for " + st.name), h("button", { class: "btn", onclick: () => { menuOpen = false; again(); } }, "Close")),
+    const el = h("div", { class: "setmenu", role: "dialog", "aria-label": "Assessment settings" },
+      h("div", { class: "sethead" }, h("b", null, "Assessment settings for " + st.name), h("span", { class: "setacts" }, h("button", { class: "btn", onclick: () => { menuOpen = false; A.go("home"); } }, "Change student"), h("button", { class: "btn", onclick: () => { menuOpen = false; A.go("profile"); } }, "Profile"), h("button", { class: "btn", onclick: () => { menuOpen = false; again(); } }, "Close"))),
       row("Practice questions first", A.uiSeg([[0, "None"], [1, "1"], [2, "2"], [3, "3"]], warm, v => set("practice", v)), warm ? "They look like the real questions but do not count." : "The real questions start at once."),
       row("Who moves the story on", A.uiSeg([[true, "Teacher"], [false, "Automatic"]], !!p.guided, v => set("guided", v)), p.guided ? "You press Ask the question and Next." : "The story plays by itself. You can pause."),
+      row("Teacher buttons during a story", A.uiSeg([[false, "Quick tap"], [true, "Long press"]], !!p.lock, v => set("lock", v)), p.lock ? "Buttons must be held for half a second, so a stray touch does nothing. This also holds for the small arrows when the teacher bar is hidden." : "One quick tap presses a button."),
       row("Skills in one story", A.uiSeg([[false, "One skill"], [true, "Mix several skills"]], !!p.mix, v => set("mix", v)), p.mix ? "Tick several skills in step 1. They take turns from sentence to sentence." : "Every question is about the skill you chose."),
       row("Where the child answers", A.uiSeg([["screen", "On this screen"], ["paper", "On paper: record a paper-based assessment"]], o.format, v => { o.format = v; again(); }), o.format === "paper" ? "The child points on the printed pages (see Print materials) and you record each answer here." : ""),
       has ? row("Save answers in", A.uiSeg([[false, r.label + " (started " + A.fmtDate(r.startedAt) + ")"], [true, "A new assessment"]], o.fresh, v => { o.fresh = v; again(); }), o.fresh ? "Every question is asked again." : "Questions already answered are not asked again.") : null,
       row("Voice: pause after the question", A.uiSeg([[400, "0.4 s"], [800, "0.8 s"], [1300, "1.3 s"], [2000, "2 s"]], p.pauseQ || 800, v => set("pauseQ", v)), "Before the first choice is named."),
       row("Voice: pause between choices", A.uiSeg([[400, "0.4 s"], [700, "0.7 s"], [1000, "1 s"], [1500, "1.5 s"]], p.pauseC || 700, v => set("pauseC", v)), "After each choice is named."),
-      h("p", { class: "hint" }, "More settings for this student (voice, sounds, response method, child lock) are on the Profile tab."));
+      h("p", { class: "hint" }, "More settings for this student (voice, sounds, response method) are on the Profile tab."));
+    /* the menu opens just under the name button, wherever the top bar has put it */
+    requestAnimationFrame(() => { const b = document.querySelector(".appbar .who"), s = el.parentNode; if (b && s) el.style.top = Math.round(b.getBoundingClientRect().bottom - s.getBoundingClientRect().top + 8) + "px"; });
+    return el;
   }
   /* Every teacher page: a top bar with the tabs, then the page. opts = { tab, actions } */
   function page(title, opts, ...content) {
@@ -35,10 +39,12 @@
     const st = A.cur(), inside = !!st && A.route.view !== "home";
     return h("div", { class: "shell" },
       h("header", { class: "appbar" },
-        h("button", { class: "brand", onclick: () => A.go("home"), title: "All students" }, h("span", { class: "logo" }, "Aa"), h("span", { class: "brandname" }, "Literacy check")),
+        A.hist.length ? h("button", { class: "tab backbtn", "aria-label": "Back", title: "Back to the page before", onclick: () => { menuOpen = false; A.back(); } }, "\u2190") : null,
+        h("span", { class: "brand" }, h("span", { class: "logo" }, "Aa"), h("span", { class: "brandname" }, "Literacy check")),
         inside ? h("nav", { class: "tabs", "aria-label": "Sections" }, TABS.map(t => h("button", { class: "tab" + (opts.tab === t[0] ? " on" : ""), "aria-current": opts.tab === t[0] ? "page" : null, onclick: () => A.go(t[0]) }, t[1]))) : h("span", { class: "grow" }),
-        inside ? h("button", { class: "who", onclick: () => A.go("home"), title: "Change student" }, avatar(st), h("span", null, st.name)) : h("button", { class: "tab" + (opts.tab === "help" ? " on" : ""), onclick: () => A.go("help") }, "Help"),
-        inside ? h("button", { class: "menubtn" + (menuOpen ? " on" : ""), "aria-label": "Assessment settings", "aria-expanded": menuOpen ? "true" : "false", title: "Assessment settings", onclick: () => { menuOpen = !menuOpen; A.go(A.route.view); } }, "\u2630") : null),
+        inside ? h("button", { class: "who" + (menuOpen ? " on" : ""), "aria-expanded": menuOpen ? "true" : "false", title: "Student and assessment settings", onclick: () => { menuOpen = !menuOpen; A.go(A.route.view); } }, avatar(st), h("span", null, st.name), h("span", { class: "bars", "aria-hidden": "true" }, "\u2630")) : h("button", { class: "tab" + (opts.tab === "help" ? " on" : ""), onclick: () => A.go("help") }, "Help"),
+        inside && false ? h("button", { class: "menubtn" + (menuOpen ? " on" : ""), "aria-label": "Assessment settings", "aria-expanded": menuOpen ? "true" : "false", title: "Assessment settings", onclick: () => { menuOpen = !menuOpen; A.go(A.route.view); } }, "\u2630") : null),
+      inside && menuOpen ? h("div", { class: "setback", "aria-hidden": "true", onclick: () => { menuOpen = false; A.go(A.route.view); } }) : null,
       inside && menuOpen ? settingsMenu(st) : null,
       h("main", { class: "page" },
         h("div", { class: "ptitle" }, h("h1", null, title), h("div", { class: "pactions" }, opts.actions || [])),
@@ -147,18 +153,20 @@
     function draw() {
       const mix = !!p.mix;
       if (!mix && picked.length > 1) o.picked = picked = picked.slice(0, 1);
-      const pick = t => { o.picked = picked = mix ? (picked.indexOf(t) >= 0 ? picked.filter(x => x !== t) : A.SKILLS.filter(x => x === t || picked.indexOf(x) >= 0)) : [t]; draw(); };
+      const pick = t => { o.picked = picked = mix ? (picked.indexOf(t) >= 0 ? picked.filter(x => x !== t) : A.SKILLS.filter(x => x === t || picked.indexOf(x) >= 0)) : [t]; draw();
+        if (!mix) { const s = root.querySelectorAll(".stepbox")[1]; if (s && s.scrollIntoView) s.scrollIntoView({ behavior: "smooth", block: "nearest" }); } };
       const count = (b, f) => picked.reduce((n, t) => n + f(t, b), 0);
       const allOf = (t, b) => A.itemsOf(t).filter(i => i.book === b.id).length, leftOf = (t, b) => S.left(st, t, fresh, b.id).length;
       const book = bookId && S.book(bookId), all = book ? count(book, allOf) : 0, left = book ? count(book, leftOf) : 0, faults = book ? A.check(book).length : 0;
       const names = picked.map(t => A.TASKS[t].name).join(" + "), warm = p.practice || 0;
       const ready = picked.length && book && left && !faults;
       root.replaceChildren(page("Start an assessment", { tab: "menu" },
-        h("section", { class: "stepbox" }, h("h2", { class: "steph" }, h("span", { class: "stepn" }, "1"), mix ? "Choose the skills" : "Choose a skill"),
-          h("div", { class: "skillgrid" }, A.SKILLS.map(t => { const T = A.TASKS[t], on = picked.indexOf(t) >= 0;
+        h("p", { class: "lede" }, "Three short steps: choose a skill, choose a story, then start. You can change your choice at any time before you start."),
+        h("section", { class: "stepbox" + (picked.length ? " done" : "") }, h("h2", { class: "steph" }, h("span", { class: "stepn" }, "1"), mix ? "Choose the skills" : "Choose a skill", picked.length ? h("span", { class: "pill ok" }, names) : null),
+          A.SECTIONS.map(sec => [h("h3", { class: "skillgroup" }, sec.title), h("div", { class: "skillgrid" }, sec.tasks.map(t => { const T = A.TASKS[t], on = picked.indexOf(t) >= 0;
             return h("button", { class: "skillbtn" + (on ? " on" : ""), role: mix ? "checkbox" : "radio", "aria-checked": on ? "true" : "false", onclick: () => pick(t) },
-              h("span", { class: "tick", "aria-hidden": "true" }, on ? "\u2713" : ""), h("b", null, T.name), h("span", { class: "meta" }, T.ex)); }))),
-        h("section", { class: "stepbox" + (picked.length ? "" : " later") }, h("h2", { class: "steph" }, h("span", { class: "stepn" }, "2"), "Choose a story"),
+              h("span", { class: "tick", "aria-hidden": "true" }, on ? "\u2713" : ""), h("b", null, T.name), h("span", { class: "meta" }, T.ex)); }))])),
+        h("section", { class: "stepbox" + (picked.length ? "" : " later") + (book ? " done" : "") }, h("h2", { class: "steph" }, h("span", { class: "stepn" }, "2"), "Choose a story", book ? h("span", { class: "pill ok" }, book.title) : null),
           h("div", { class: "storycards" }, A.BOOKS.map(b => { const a = count(b, allOf), l = count(b, leftOf), on = bookId === b.id, bad = A.check(b).length;
             return h("button", { class: "storycard" + (on ? " on" : ""), role: "radio", "aria-checked": on ? "true" : "false", disabled: !picked.length || !!bad, onclick: () => { o.bookId = bookId = b.id; draw(); } },
               h("div", { class: "scene", "aria-hidden": "true", html: A.journey(b, 0, false, { level: 3 }) }),
@@ -167,7 +175,7 @@
               h("span", { class: "meta" }, bad ? "Not available: the content check found problems in its questions." : !picked.length ? "" : picked.length === 1 && (picked[0] === "naming" || picked[0] === "sound") ? a + " letters: " + b.pages.filter(x => x.q && !x.practice).map(x => x.q.naming[0]).join(" ") : a + " questions"),
               picked.length && !bad ? h("span", { class: "meta" }, l === a ? "Not asked yet" : l ? (a - l) + " of " + a + " answered" : "All " + a + " answered") : null); }))),
         h("section", { class: "stepbox startbox" + (picked.length && book ? "" : " later") }, h("h2", { class: "steph" }, h("span", { class: "stepn" }, "3"), "Start"),
-          h("p", { class: "meta" }, !picked.length ? "Choose a skill first." : !book ? "Now choose a story." : faults ? "This story cannot be used." : !left ? "Everything in this story is answered for this skill. Choose another story, or open the settings menu (the three lines, top right) to start a new assessment." :
+          h("p", { class: "meta" }, !picked.length ? "Choose a skill first." : !book ? "Now choose a story." : faults ? "This story cannot be used." : !left ? "Everything in this story is answered for this skill. Choose another story, or open the settings menu (press the student's name, top right) to start a new assessment." :
             names + " with \u201c" + book.title + "\u201d: " + left + (left === 1 ? " question" : " questions") + (warm ? ", after up to " + warm + " practice " + (warm === 1 ? "question" : "questions") : "") + ". " + (p.guided ? "You move the story on." : "The story plays by itself.") + (format === "paper" ? " Answers on paper." : "")),
           h("button", { class: "btn primary big", disabled: !ready, onclick: () => { sel = null; menuOpen = false; S.start(st, book.id, { skills: picked, format: format, fresh: fresh, practice: warm }); A.go("session"); } }, "Start the assessment"))));
     }

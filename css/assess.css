@@ -1,0 +1,65 @@
+/* ASSESS PAGE: three calm cards (skill, story, start). Loaded after styles.css and only refines it. */
+@media (max-width: 1020px) { .tabs { order: 3; flex-basis: 100%; justify-content: flex-start; } }
+.appbar .who { margin-left: auto; }
+.stepbox { background: var(--card); border: 2px solid var(--line); border-radius: 22px; padding: 18px 20px 20px; margin: 0; transition: opacity .2s; }
+.steph { font-size: 1.3rem; gap: 12px; margin: 0 0 14px; flex-wrap: wrap; }
+.steph .pill { margin-left: auto; font-family: var(--ui); font-size: .9rem; padding: .3em .9em; white-space: normal; }
+.stepn { width: 36px; height: 36px; font: 600 1.1rem var(--display); background: var(--grape); box-shadow: 0 3px 0 var(--grape-dark); }
+.stepbox.done .stepn { background: var(--ok); box-shadow: 0 3px 0 #1b6646; }
+.skillgroup { font: 700 .95rem var(--ui); color: var(--ink2); margin: 16px 0 8px; }
+.steph + .skillgroup { margin-top: 0; }
+.skillgrid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.skillbtn { display: grid; grid-template-columns: 26px 1fr; column-gap: 12px; row-gap: 2px; align-items: start; padding: 14px 16px; border-radius: 16px; min-height: 64px; box-shadow: 0 4px 0 var(--edge); transition: transform .1s, box-shadow .1s, border-color .1s; }
+.skillbtn .tick { position: static; grid-row: 1 / span 2; width: 26px; height: 26px; margin-top: 1px; }
+.skillbtn b { grid-column: 2; padding: 0; font: 600 1.1rem var(--display); }
+.skillbtn .meta, .skillbtn.on .meta { display: block; grid-column: 2; font-size: .88rem; line-height: 1.35; }
+.skillbtn:hover, button.storycard:hover:not(:disabled) { transform: translateY(-2px); }
+.skillbtn:active, button.storycard:active:not(:disabled) { transform: translateY(3px); box-shadow: none; }
+.skillbtn.on { background: var(--grape-soft); border-color: var(--grape); box-shadow: 0 4px 0 var(--grape); }
+.storycards { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+button.storycard { padding: 0 0 16px; border-radius: 20px; overflow: hidden; gap: 6px; box-shadow: 0 6px 0 var(--edge); transition: transform .1s, box-shadow .1s, border-color .1s; }
+button.storycard.on { background: var(--grape-soft); border-color: var(--grape); box-shadow: 0 6px 0 var(--grape); }
+.storycard .scene { border-radius: 0; margin-bottom: 6px; }
+.storycard > :not(.scene) { margin-left: 16px; margin-right: 16px; }
+.storycard h3 { font-size: 1.2rem; }
+.storycard h3 .tick { width: 26px; height: 26px; }
+.startbox { border-radius: 22px; padding: 14px 20px; bottom: 10px; box-shadow: 0 10px 30px rgba(28,37,65,.16); }
+.startbox .meta { font-size: 1rem; }
+@media (max-width: 560px) { .stepbox { padding: 14px; } .startbox .btn { width: 100%; } }
+/* FITS ONE SCREEN: on a tablet or laptop the three steps show together with little or no scrolling. Start stays in view at the bottom. */
+.view-menu .page { gap: 10px; padding-top: 12px; }
+.view-menu .ptitle { margin-bottom: 0; }
+.view-menu .ptitle h1 { font-size: 1.5rem; margin: 0; }
+.view-menu .lede { margin: 0; font-size: .95rem; }
+.view-menu .stepbox:not(.startbox) { padding: 12px 16px 14px; }
+.view-menu .steph { font-size: 1.15rem; margin-bottom: 8px; }
+.view-menu .stepn { width: 30px; height: 30px; font-size: 1rem; }
+.view-menu .skillgroup { margin: 10px 0 6px; }
+.view-menu .steph + .skillgroup { margin-top: 0; }
+.view-menu .startbox { padding: 10px 16px; }
+@media (min-width: 721px) {
+  .view-menu .skillgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .view-menu .skillbtn { padding: 9px 12px; column-gap: 10px; }
+  .view-menu .skillbtn b { font-size: 1.02rem; }
+  .view-menu .skillbtn .meta { font-size: .82rem; line-height: 1.3; }
+  .view-menu .storycard .scene { aspect-ratio: auto; height: 80px; margin-bottom: 4px; }
+  .view-menu .storycard h3 { font-size: 1.02rem; margin-top: 0; }
+  .view-menu .storycard .meta { font-size: .85rem; line-height: 1.3; }
+  .view-menu button.storycard { padding-bottom: 10px; gap: 3px; }
+}
+/* LESS SCROLLING: the three stories stand side by side, the cards are tighter, and choosing a skill brings the stories into view. */
+.stepbox:not(.startbox) { display: block; padding: 14px 18px 16px; scroll-margin: 130px 0 120px; }
+.steph { margin-bottom: 10px; }
+.skillgroup { margin: 12px 0 6px; }
+.skillbtn { padding: 10px 14px; min-height: 0; }
+.storycards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+button.storycard { padding-bottom: 12px; gap: 4px; }
+.storycard > :not(.scene) { margin-left: 12px; margin-right: 12px; }
+.storycard h3 { font-size: 1.08rem; }
+@media (min-width: 1100px) { .skillgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 720px) {
+  .storycards { grid-template-columns: 1fr; }
+  button.storycard { display: grid; grid-template-columns: 116px 1fr; column-gap: 12px; row-gap: 2px; align-items: start; padding: 10px; }
+  .storycard .scene { grid-row: 1 / span 4; border-radius: 12px; margin: 0; }
+  .storycard > :not(.scene) { grid-column: 2; margin-left: 0; margin-right: 0; }
+}

@@ -486,6 +486,12 @@
     }
 
     /* ----- teacher bar ----- */
+    /* a story sentence that asks nothing: say why, so the thing does not seem to go into the wagon by mistake */
+    const noQ = step => { if (!hasQ(step) || itemOf(step) || ui.answeredAt === c.i) return "";
+      const its = c.skills.map(sk => A.itemFor(sk, step.page, c.book)).filter(Boolean);
+      if (!its.length) return "No question here: this sentence has none for " + c.skills.map(sk => A.TASKS[sk].name.toLowerCase()).join(" or ") + ". ";
+      const rec = its.map(it => !c.done[it.id] && A.round(st).results[it.id]).find(Boolean);
+      return rec ? "No question here: " + st.name + " already answered it on " + A.fmtDate(rec.date) + " in this assessment, so it is not asked again. " : ""; };
     function lines(step) {                   // [[tag, words, tip], ...] for the dark bar
       if (step.kind === "cover") return [["The story", book.title, guided() ? "Press Start the story. You move it on yourself: Ask the question, Next, Back." : "Press Start the story. It then plays by itself; you can pause at any moment."]];
       const pg = book.pages[step.page], item = ui.reveal ? ui.revealItem : itemOf(step);
@@ -495,8 +501,8 @@
         return [["You say", (item.page !== step.page ? "Remember the " + item.key + "? " : "") + m[1], (step.phase === "practice" ? "Practice: this one does not count. Show " + st.name + " how to answer. " : "") + (p.method === "touch" && p.confirm !== false && c.format !== "paper" ? st.name + " drags a choice into the wagon, or touches a choice and then the wagon. " : "") + m[2] + " Give plenty of wait time: the story waits."]];
       }
       if (ui.answeredAt === c.i && !item) return [["The story says", told(pg.key), guided() ? "Press Next when you are ready." : ""]];
-      if (guided()) return [["Read together", plain(pg.t), waiting(step) ? "Read the sentence and talk about the picture for as long as you like. Press Ask the question when " + st.name + " is ready." : "Press Next when you are ready."]];
-      return [["The story says", plain(pg.t), ui.paused ? "Paused. Talk about the picture, let " + st.name + " touch things, then press Continue." : item ? "A question comes next." : ""]];
+      if (guided()) return [["Read together", plain(pg.t), waiting(step) ? "Read the sentence and talk about the picture for as long as you like. Press Ask the question when " + st.name + " is ready." : noQ(step) + "Press Next when you are ready."]];
+      return [["The story says", plain(pg.t), ui.paused ? "Paused. Talk about the picture, let " + st.name + " touch things, then press Continue." : item ? "A question comes next." : noQ(step)]];
     }
     function modeSelect() {
       const sel = h("select", { id: "answered-by", class: "sel", "aria-label": "How the student answered" }, A.MODES.map(m => h("option", { value: m }, m)));
