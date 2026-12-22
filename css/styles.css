@@ -649,3 +649,13 @@ details.options { border-top: 1px solid var(--line, #d9dfec); padding-top: 10px;
 .askpanel .choice { overflow: hidden; }
 .surprise { position: fixed; z-index: 50; width: 56px; height: 56px; font-size: 56px; pointer-events: none; } .surprise .pic { width: 56px; height: 56px; }
 .scene .objlabel text { font-family: var(--letters, inherit); }
+
+/* ----- the wagon takes the answer ----- */
+.scene .drophit { fill: transparent; stroke: transparent; stroke-width: 4; stroke-dasharray: 12 9; pointer-events: all; } .scene .dropzone { cursor: pointer; }
+.scene .dropzone.ready .drophit { fill: rgba(255,247,214,.6); stroke: #5b4bdb; } .scene .dropzone.ready { filter: drop-shadow(0 0 5px rgba(91,75,219,.9)); }
+.scene .dropzone.over .drophit { fill: rgba(255,222,110,.95); stroke-width: 6; }
+/* ----- settings menu, top right ----- */
+.menubtn { margin-left: 8px; width: 42px; height: 42px; border-radius: 12px; border: 2px solid var(--line, #d9dfec); background: #fff; font-size: 20px; line-height: 1; color: var(--ink, #1c2541); cursor: pointer; } .menubtn.on, .menubtn:hover { border-color: var(--violet, #5b4bdb); background: #f1efff; }
+.shell { position: relative; } .setmenu { position: absolute; right: 14px; top: 62px; z-index: 30; width: min(560px, calc(100vw - 28px)); background: #fff; border: 2px solid var(--line, #d9dfec); border-radius: 16px; box-shadow: 0 18px 44px rgba(28,37,65,.22); padding: 14px 16px; }
+.setmenu .sethead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; } .setmenu .optrow { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; } .setmenu .optrow > span:first-child { font-weight: 700; flex: 0 0 100%; } .setmenu .hint { flex: 0 0 100%; margin: 0; }
+.friend { position: relative; } .friend .cap { display: block; text-align: center; font-family: var(--letters, inherit); font-weight: 700; font-size: 1.05rem; color: var(--ink, #1c2541); }

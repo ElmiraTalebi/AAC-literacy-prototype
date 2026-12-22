@@ -279,8 +279,8 @@
          Saying it again repeats all of it, the choices included. */
       const nameAll = async () => { const flow = ui.flow, turn = ui.sayTurn = (ui.sayTurn || 0) + 1, live = () => flow === ui.flow && turn === ui.sayTurn && !ui.locked && ui.asking;
         if (!(T.named && p.voice)) return;
-        await wait(700);
-        for (const cell of Array.from(row.children)) { if (!live()) break; cell.classList.add("naming"); await A.audio.speak(cell.getAttribute("data-v")); cell.classList.remove("naming"); await wait(650); } };
+        await wait(p.pauseQ || 800);
+        for (const cell of Array.from(row.children)) { if (!live()) break; cell.classList.add("naming"); await A.audio.speak(cell.getAttribute("data-v")); cell.classList.remove("naming"); await wait(p.pauseC || 700); } };
       const say = () => { ui.sayTurn = (ui.sayTurn || 0) + 1; Array.from(row.children).forEach(x => x.classList.remove("naming")); A.audio.speak(lead + A.fill(T.speak, item)).then(nameAll); };
       const firstAsk = !ui.said["q" + c.i + item.id];
       const asked = T.speak && !ui.reveal ? speakOnce("q" + c.i + item.id, lead + A.fill(T.speak, item)) : null;
@@ -404,11 +404,27 @@
          the hero: a tap on the hero's box, or dragging the tile there. A stray touch on a tile is therefore never recorded as an answer.
          Dragging is never required: two taps do the same. Switch scanning, dwell and teacher-recorded answers are unchanged. */
       if (method === "touch" && p.confirm !== false) {
-        let chosen = null;
-        const give = h("button", { class: "givebox", disabled: true, "aria-label": "Give it to " + J.name }, A.pic(J.hero), h("span", null, "Give it to " + J.name));
-        row.classList.add("two"); row.after(give);
-        const select = cell => { if (ui.locked) return; chosen = cell; cells.forEach(x => x.classList.toggle("sel", x === cell)); give.disabled = false; give.classList.add("ready"); if (p.sounds) A.audio.blip(); };
-        give.addEventListener("click", () => { if (chosen && !ui.locked) { give.classList.remove("ready"); choose(chosen); } });
+        /* The answer goes into the wagon of the story: drag a choice there, or touch a choice and then the wagon.
+           Without a wagon in the picture (story off, or the wagon itself is what the question is about) a box beside the choices does the same. */
+        let chosen = null, dest = null, isWagon = false;
+        row.classList.add("two");
+        const mark = on => { if (!dest) return; dest.classList.toggle("ready", on); if (!isWagon) dest.disabled = !on; };
+        const submit = () => { if (!chosen || ui.locked) return; const cl = chosen; mark(false); dest.classList.remove("over"); if (p.sounds) A.audio.tune([523, 784], "sine", 0.07); choose(cl); };
+        later(() => {
+          const w = p.story !== false ? root.querySelector('.scene [data-pic="wagon"]') : null;
+          if (w && !w.classList.contains("away")) {
+            isWagon = true; dest = w; w.classList.add("dropzone");
+            const hit = document.createElementNS("http://www.w3.org/2000/svg", "rect");               // a large, forgiving area around the wagon
+            [["x", -30], ["y", -70], ["width", 165], ["height", 185], ["rx", 18], ["class", "drophit"]].forEach(a => hit.setAttribute(a[0], a[1]));
+            w.insertBefore(hit, w.firstChild); w.addEventListener("click", submit);
+          } else {
+            dest = h("button", { class: "givebox", disabled: true, "aria-label": "Give it to " + J.name }, A.pic(J.hero), h("span", null, "Give it to " + J.name));
+            row.after(dest); dest.addEventListener("click", submit);
+          }
+          if (chosen) mark(true);
+        }, 60);
+        const select = cell => { if (ui.locked) return; chosen = cell; cells.forEach(x => x.classList.toggle("sel", x === cell)); mark(true); if (p.sounds) A.audio.blip(); };
+        const inside = e => { if (!dest) return false; const g = dest.getBoundingClientRect(), m = 12; return e.clientX > g.left - m && e.clientX < g.right + m && e.clientY > g.top - m && e.clientY < g.bottom + m; };
         cells.forEach(cell => {
           let sx = 0, sy = 0, down = false, moved = false;
           cell.addEventListener("click", () => { if (moved) { moved = false; return; } select(cell); });
@@ -416,11 +432,12 @@
           cell.addEventListener("pointermove", e => { if (!down || ui.locked) return; const dx = e.clientX - sx, dy = e.clientY - sy;
             if (!moved && Math.hypot(dx, dy) < 14) return;
             if (!moved) { moved = true; select(cell); cell.classList.add("dragging"); }
-            cell.style.transform = "translate(" + dx + "px," + dy + "px) scale(.9)";
-            const g = give.getBoundingClientRect(); give.classList.toggle("over", e.clientX > g.left - 10 && e.clientX < g.right + 10 && e.clientY > g.top - 10 && e.clientY < g.bottom + 10); });
+            cell.style.transform = "translate(" + dx + "px," + dy + "px) scale(" + (isWagon ? 0.6 : 0.9) + ")";
+            if (dest) dest.classList.toggle("over", inside(e)); });
           const end = e => { if (!down) return; down = false; if (!moved) return;
-            const over = give.classList.contains("over"); cell.classList.remove("dragging"); give.classList.remove("over"); cell.style.transform = "";
-            if (over && e.type === "pointerup") { give.classList.remove("ready"); choose(cell); } };
+            const over = !!dest && dest.classList.contains("over"); cell.classList.remove("dragging"); cell.style.transform = "";      // let go anywhere else: it goes back, nothing is recorded
+            if (dest) dest.classList.remove("over");
+            if (over && e.type === "pointerup") { chosen = cell; submit(); } };
           cell.addEventListener("pointerup", end); cell.addEventListener("pointercancel", end);
         });
         return null;
@@ -475,7 +492,7 @@
       if (ui.reveal && item) return [["You say", "Here it is: " + item.target + ".", "Saved as no response. The story goes on."]];
       if (ui.asking && item) {
         const m = /^"([^"]+)"\s*(.*)$/.exec(A.fill(A.TASKS[item.task].script, item));
-        return [["You say", (item.page !== step.page ? "Remember the " + item.key + "? " : "") + m[1], (step.phase === "practice" ? "Practice: this one does not count. Show " + st.name + " how to answer. " : "") + (p.method === "touch" && p.confirm !== false && c.format !== "paper" ? st.name + " touches a choice, then gives it to " + J.name + " (a tap on " + J.name + ", or drag it there). " : "") + m[2] + " Give plenty of wait time: the story waits."]];
+        return [["You say", (item.page !== step.page ? "Remember the " + item.key + "? " : "") + m[1], (step.phase === "practice" ? "Practice: this one does not count. Show " + st.name + " how to answer. " : "") + (p.method === "touch" && p.confirm !== false && c.format !== "paper" ? st.name + " drags a choice into the wagon, or touches a choice and then the wagon. " : "") + m[2] + " Give plenty of wait time: the story waits."]];
       }
       if (ui.answeredAt === c.i && !item) return [["The story says", told(pg.key), guided() ? "Press Next when you are ready." : ""]];
       if (guided()) return [["Read together", plain(pg.t), waiting(step) ? "Read the sentence and talk about the picture for as long as you like. Press Ask the question when " + st.name + " is ready." : "Press Next when you are ready."]];
@@ -643,7 +660,7 @@
       const balloons = party ? h("div", { class: "balloons", "aria-hidden": "true" }, [8, 22, 78, 92].map((x, i) => h("i", { style: { left: x + "%", background: COLORS[(i + 1) % COLORS.length], animationDelay: i * 0.5 + "s" } }))) : null;
       /* the end of the story: everyone is at the party, with the things from the wagon */
       const kindOf = g => (J.kinds || {})[g] || "carry", crew = J.gifts.filter(g => kindOf(g) === "ride" && g !== J.friend).concat([J.hero, J.friend]);
-      const friends = party ? h("div", { class: "friends", "aria-hidden": "true" }, crew.map((n, i) => h("span", { class: "friend", style: { animationDelay: i * 0.15 + "s" } }, A.pic(n)))) : null;
+      const friends = party ? h("div", { class: "friends", "aria-hidden": "true" }, crew.map((n, i) => h("span", { class: "friend", style: { animationDelay: i * 0.15 + "s" } }, A.pic(n), h("span", { class: "cap" }, n)))) : null;
       return h("div", { class: "endcard" + (party ? " party" : "") }, confetti, balloons,
         h("h2", { class: "alldone" }, party ? J.goal : "The end"),
         friends,

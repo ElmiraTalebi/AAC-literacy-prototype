@@ -166,7 +166,7 @@ AAC.BOOKS = [
     { t: "Look, a wig for Dot!", key: "wig", enter: "drop", act: ["thing:spin", "hero:hop"], q: {
         naming: ["w", "v", "m"], sound: ["w", "y", "r"], rhyme: ["pig", "wall", "bag", "wig"], first: ["wall", "pan", "dog"],
         final: ["dog", "wall", "sun"], word: ["zebra", "bag", "leaf"] } },
-    { t: "A pot of soup is hot.", key: "pot", act: ["thing:wiggle", "hero:goto:thing", "hero:say:Ouch! It is hot!", "hero:back"], q: {
+    { t: "A pot of soup is hot.", key: "pot", act: ["thing:wiggle", "hero:goto:thing", "hero:say:Ouch! It is hot!", "hero:jump", "hero:back"], q: {
         naming: ["p", "q", "b"], sound: ["p", "b", "t"], first: ["pen", "cat", "sun"], final: ["jet", "jam", "pen"],
         blend: ["wig", "wall", "bag", "w i g"], word: ["wig", "wall", "bag"] } },
     { t: "They hop over a log.", key: "log", enter: "roll", act: ["hero:goto:thing", "hero:jump", "hero:jump", "hero:back"], q: {

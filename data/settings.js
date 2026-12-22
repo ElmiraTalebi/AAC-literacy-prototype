@@ -35,6 +35,8 @@ AAC.DEFAULT_PROFILE = {
   story: true,                // story pages on/off. Off = only the questions are shown
   progress: true,             // sticker row along the top: one sticker for every answer
   reward: "confetti",         // confetti | dance | none
+  pauseQ: 800,                // narration: pause in milliseconds between the question and the first choice
+  pauseC: 700,                // narration: pause in milliseconds between two choices
   practice: 0,                // unscored warm-up questions before the real ones: 0 (none), 1, 2 or 3
   confirm: true,              // touch: the child picks a tile, then gives it to the hero (a second tap, or a drag). false = one touch answers
   mix: false,                 // true = several skills can be ticked for one story (advanced)
