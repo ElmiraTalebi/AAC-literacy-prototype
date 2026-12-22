@@ -784,3 +784,6 @@ button.brand.brandbtn { background: none; border: 0; padding: 0; font: inherit; 
 .avatar.haspic { overflow: visible; place-items: end center; } .avatar.haspic .buddyfig { height: 122%; margin-bottom: 4%; }
 .avatar.big.haspic { width: 112px; height: 112px; margin-top: 18px; } .who .avatar.haspic { width: 40px; height: 40px; margin: 4px 0 0; }
 .avatar.party.haspic .buddyfig { height: 122%; }
+
+/* the crab and the fish are wide, not tall: they are drawn a little smaller so they stay inside the circle */
+.avatar.haspic.low .buddyfig, .avatar.party.haspic.low .buddyfig { height: 96%; margin-bottom: 5%; }
