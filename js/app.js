@@ -36,11 +36,18 @@
     if (!/^https?:$/.test(location.protocol) || !/github\.io$/.test(location.hostname)) return;
     const mine = (Array.from(document.scripts).map(function (s) { return (/[?&]v=([0-9a-z]+)/.exec(s.src) || [])[1]; }).filter(Boolean)[0]) || "";
     window.AAC.version = mine;
-    fetch(location.pathname + "?check=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (t) {
-      const newest = (/[?&]v=([0-9a-z]+)/.exec(t) || [])[1];
-      if (!newest || newest === mine) return;
-      let tried = ""; try { tried = sessionStorage.getItem("aac-reloaded-for") || ""; sessionStorage.setItem("aac-reloaded-for", newest); } catch (e) {}
-      if (tried !== newest) location.replace(location.pathname + "?v=" + newest + location.hash);
-    }).catch(function () {});
+    /* asked when the page opens, when you come back to its window, and once a minute; never in the middle of a story */
+    const look = function () {
+      if (window.AAC.route && window.AAC.route.view === "session") return;
+      fetch(location.pathname + "?check=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (t) {
+        const newest = (/[?&]v=([0-9a-z]+)/.exec(t) || [])[1];
+        if (!newest || newest === mine) return;
+        if (window.AAC.route && window.AAC.route.view === "session") return;
+        let tried = ""; try { tried = sessionStorage.getItem("aac-reloaded-for") || ""; sessionStorage.setItem("aac-reloaded-for", newest); } catch (e) {}
+        if (tried !== newest) location.replace(location.pathname + "?v=" + newest + location.hash);
+      }).catch(function () {});
+    };
+    look(); setInterval(look, 60000);
+    window.addEventListener("focus", look); document.addEventListener("visibilitychange", function () { if (!document.hidden) look(); });
   } catch (e) {}
 })();
