@@ -11,7 +11,7 @@
   function avatar(st, cls) {
     let n = 0; for (const ch of st.name) n += ch.charCodeAt(0);
     const av = st.avatar || {}, tint = av.tint || TINT[n % TINT.length];
-    return h("span", { class: "avatar " + (cls || "") + (av.pic ? " haspic" : ""), style: { background: tint }, "aria-hidden": "true" }, av.pic && A.PICS[av.pic] ? A.pic(av.pic) : st.name.charAt(0).toUpperCase());
+    return h("span", { class: "avatar " + (cls || "") + (av.pic ? " haspic" : ""), style: { background: tint }, "aria-hidden": "true" }, av.pic && A.PICS[av.pic] ? h("span", { class: "buddyfig", html: A.buddy(av) }) : st.name.charAt(0).toUpperCase());
   }
   A.avatar = avatar;
   /* What the teacher has chosen on the Assess page, kept while the settings menu is opened and closed. Cleared when an

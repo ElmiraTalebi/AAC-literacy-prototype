@@ -779,3 +779,8 @@ button.brand.brandbtn { background: none; border: 0; padding: 0; font: inherit; 
 
 /* at the party everyone is a whole figure, the child's buddy among them */
 .friends .buddyfig.party { height: 1.25em; } .friend.me .buddyfig.party { height: 1.25em; margin-top: 0; } .friends { align-items: flex-end; gap: 3vw; }
+
+/* the whole buddy, with what it wears, in the list of students and beside the name: it stands in its colour circle and may reach above it */
+.avatar.haspic { overflow: visible; place-items: end center; } .avatar.haspic .buddyfig { height: 122%; margin-bottom: 4%; }
+.avatar.big.haspic { width: 112px; height: 112px; margin-top: 18px; } .who .avatar.haspic { width: 40px; height: 40px; margin: 4px 0 0; }
+.avatar.party.haspic .buddyfig { height: 122%; }
