@@ -292,6 +292,20 @@
         const b = h("button", { class: "choice", "data-v": ch, "aria-label": (item.choiceType === "pic" ? "picture: " : "letter ") + ch }, face(item, ch),
           c.format === "paper" ? h("span", { class: "pos" }, pos[idx]) : null);
         if (ui.reveal && ch === item.target) b.classList.add("shown");
+        /* Picture choices of the listening skills carry their name in small print and a speaker that says the name again.
+           Letters and word reading do not: the name, written or spoken, would give the answer away. */
+        if (T.named && item.choiceType === "pic") {
+          b.classList.add("named");
+          b.firstChild.after(h("span", { class: "chname" }, ch));
+          if (p.voice) {
+            const spk = h("span", { class: "chspk", role: "button", "aria-label": "Hear " + ch + " again", html: ICON.speaker });
+            spk.addEventListener("pointerdown", e => e.stopPropagation());
+            spk.addEventListener("click", e => { e.stopPropagation(); ui.sayTurn = (ui.sayTurn || 0) + 1;
+              Array.from(row.children).forEach(x => x.classList.remove("naming")); b.classList.add("naming");
+              const turn = ui.sayTurn; A.audio.speak(ch).then(() => { if (turn === ui.sayTurn) b.classList.remove("naming"); }); });
+            b.append(spk);
+          }
+        }
         row.append(b);
       });
       const letters = item.task === "naming" || item.task === "sound";
@@ -301,6 +315,8 @@
         : T.prompt === "text" ? h("div", { class: "signpost" }, h("div", { class: "readword" }, item.text), h("span", { class: "post" }))
         : T.speak && p.voice ? h("button", { class: "speakbtn", "aria-label": "Hear the question again", html: ICON.speaker, onclick: say })
         : h("div", { class: "listen", html: ICON.ear, role: "img", "aria-label": "Listen to your teacher" });
+      /* resting the mouse on the question card or the speaker says the question again, like a click */
+      if (prompt.tagName === "BUTTON" && p.voice) prompt.addEventListener("pointerenter", e => { if (e.pointerType !== "mouse" || ui.locked || ui.reveal || Date.now() - (ui.hoverAt || 0) < 1500) return; ui.hoverAt = Date.now(); say(); });
       if (ui.borrowed === (item.tpic || item.key) && !ui.hideKey) { const kp = prompt.querySelector && prompt.querySelector(".pic"); if (kp) kp.style.visibility = "hidden"; }   // it has gone back to its place in the picture
       const panel = h("div", { class: "askpanel" }, h("div", { class: "prompt" }, prompt), row);
       if (step.phase === "practice") panel.append(h("span", { class: "turn" }, h("b", null, "Practice"), h("span", null, "does not count")));
