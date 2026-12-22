@@ -709,7 +709,7 @@
     function tbar(step) {
       const item = itemOf(step), asking = ui.asking && item && !ui.reveal, scored = step.phase === "test" && asking;
       const g = guided() && step.kind === "page", wait = g && waiting(step), busy = ui.reveal || asking;
-      const nav = step.kind === "page" && !ui.reveal, nextToo = nav && !(g && !busy);      // Back and Next on every sentence, also during a question and in automatic play
+      const nav = step.kind === "page" && !ui.reveal, nextToo = nav && !g && !busy;      // Back and Next on every sentence, also during a question and in automatic play
       const main = step.kind === "cover" ? tbtn("\u25b6", "Start the story", advance, "main")
         : busy ? null
         : g ? (tbtn("\u25b6", "Next", stepOn, "main"))
@@ -778,7 +778,7 @@
             h("p", { class: "hint" }, "One skill, or several: with several, they take turns from sentence to sentence. A change applies to the sentences still to come.")),
           h("section", null, h("h4", null, "Who moves the story on"),
             seg([[true, "Teacher"], [false, "Automatic"]], !!p.guided, v => { p.guided = v; ui.paused = false; A.save(); draw(); }),
-            h("p", { class: "hint" }, p.guided ? "You press Next: it asks the question, and after the answer it goes on. Pressing Next during a question leaves it unanswered, to be asked another time. Nothing moves on by itself, and Back shows the sentence before." : "The story plays by itself: after each sentence a question pops up. You can pause at any moment.")),
+            h("p", { class: "hint" }, p.guided ? "You press Next: it asks the question, and after the answer it goes on. Nothing moves on by itself, and Back shows the sentence before." : "The story plays by itself: after each sentence a question pops up. You can pause at any moment.")),
           h("section", null, h("h4", null, "How the student answers"),
             seg(Object.keys(A.METHODS).map(k => [k, A.METHODS[k].label]), p.method, v => { p.method = v; c.mode = null; A.save(); draw(); }),
             h("p", { class: "hint" }, A.METHODS[p.method].help),
