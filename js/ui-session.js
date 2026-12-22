@@ -372,9 +372,9 @@
       if (p.sounds) { A.audio.tune(A.SETTINGS.cheer, "triangle", 0.11); A.audio.fx("twinkle", 0.3); }
       const said = praise(words);
       if (p.simple) return said;
-      const gave = ui.gave && ui.gave.isConnected ? ui.gave : null, T0 = gave && p.animations ? 550 : 0; ui.gave = null;        // the card was handed to the hero: everything starts from him, a little later
+      const gave = ui.gave && ui.gave.isConnected ? ui.gave : null, T0 = gave && p.animations ? 700 : 0; ui.gave = null;        // the card was handed to the hero: everything starts from him, a little later
       const r = (gave || cell).getBoundingClientRect();
-      if (gave) setTimeout(() => burst(r.left + r.width / 2, r.top + r.height / 3, 12), 600); else burst(r.left + r.width / 2, r.top + r.height / 2, 14);
+      if (gave) setTimeout(() => burst(r.left + r.width / 2, r.top + r.height / 3, 12), 1750); else burst(r.left + r.width / 2, r.top + r.height / 2, 14);
       if (p.animations) root.querySelectorAll(".scene .tp").forEach((g, k) => { if (gave && gave.contains(g)) return; g.classList.remove("boing", "enter", "spin", "wiggle"); void g.getBoundingClientRect(); g.style.animationDelay = (k * 0.07) + "s"; g.classList.add("boing"); });
       /* the reward moves the story on: a star flies to Pip, and he walks one stone closer to the party, picking up what waits there */
       const target = root.querySelector('.scene [data-pic="' + J.hero + '"]');
@@ -436,58 +436,67 @@
          the hero: a tap on the hero's box, or dragging the tile there. A stray touch on a tile is therefore never recorded as an answer.
          Dragging is never required: two taps do the same. Switch scanning, dwell and teacher-recorded answers are unchanged. */
       if (method === "touch" && p.confirm !== false) {
-        /* GIVE IT TO THE HERO. When the choices appear the hero holds out his paws and glows. The child drags a card to him: it lands in
-           his paws, he holds it up, hops, says thank you and tucks it in his satchel - the same for every answer, right or wrong.
-           A touch alone never answers. The wagon holds only the things of the story.
-           Without a story picture a box with the hero beside the choices takes the card. */
+        /* THE HERO COMES TO THE CARDS. When a question is asked the hero walks down out of the picture and stands right beside the choices,
+           holding his bag open: "Give me one!". The child pushes a card into the bag - a short drag. He says thank you (the same for every
+           answer, right or wrong), walks back up into the picture, and the story goes on. A touch alone never answers.
+           The wagon holds only the things of the story. With the story picture off he simply stands beside the choices. */
         let box = null;
         row.classList.add("two");
-        const heroEl = () => (p.story !== false ? root.querySelector('.scene [data-pic="' + J.hero + '"]:not(.away)') : null);
+        const sceneHero = () => (p.story !== false ? root.querySelector('.scene [data-pic="' + J.hero + '"]') : null);
+        const fly = (el, from, to, ms) => { if (!p.animations || !el.animate || !from || !from.width) return null;                    // el sits at "to"; it moves there from "from", or back
+          const k = from.height / to.height;
+          return el.animate([{ transform: "translate(" + (from.left + from.width / 2 - to.left - to.width / 2) + "px," + (from.bottom - to.bottom) + "px) scale(" + k + ")" }, { transform: "none" }], { duration: ms, easing: "ease-in-out" }); };
         const ready = () => {
-          const hero = heroEl();
+          if (box && box.isConnected) return box;
+          const fur = A.FUR[J.hero] || ["#b9814f", "#6b4630"], B = A.BODY[J.hero] || "", kindOf = g => (J.kinds || {})[g] || "carry";
+          const worn = J.gifts.slice(0, posNow()).filter(g => kindOf(g) === "wear" && A.PICS[g]).map(g => { const W = A.WEAR[g] || A.WEAR.hat;
+            return '<g transform="translate(' + (W[0] / 0.34).toFixed(1) + " " + (W[1] / 0.34).toFixed(1) + ") scale(" + (W[2] / 34).toFixed(3) + ')">' + A.PICS[g] + "</g>"; }).join("");
+          const bag = '<g class="bag"><path d="M22 106q28-26 56 0z" fill="#c98843" stroke="#7a4a22" stroke-width="2"/><path d="M22 106h56l5 32a7 7 0 0 1-7 8H24a7 7 0 0 1-7-8z" fill="#a8672f" stroke="#7a4a22" stroke-width="2.2" stroke-linejoin="round"/><ellipse cx="50" cy="106" rx="28" ry="7.5" fill="#4a2c14" stroke="#7a4a22" stroke-width="2"/><circle cx="50" cy="128" r="3.4" fill="#f7c331"/></g>'
+            + '<g fill="none" stroke-linecap="round"><path d="M27 96Q12 100 17 114" stroke="' + fur[0] + '" stroke-width="10"/><path d="M73 96Q88 100 83 114" stroke="' + fur[0] + '" stroke-width="10"/></g><circle cx="17" cy="116" r="8" fill="' + fur[1] + '"/><circle cx="83" cy="116" r="8" fill="' + fur[1] + '"/>';
+          box = h("div", { class: "herohere", "aria-label": J.name + " holds the bag open. Drag a card into it." },
+            h("span", { class: "givebubble", "aria-hidden": "true" }, "Give me one!"),
+            h("span", { class: "herofig", html: '<svg viewBox="-24 -46 148 198" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g class="herobody">' + B + (A.PICS[J.hero] || "") + worn + "</g>" + bag + "</svg>" }));
+          row.after(box);
+          const hero = sceneHero(), bk = root.querySelector(".book");
           if (hero) {
-            if (!hero.classList.contains("asking")) {
-              hero.classList.add("asking");
-              if (!hero.querySelector(".drophit")) { const hit = document.createElementNS("http://www.w3.org/2000/svg", "rect");      // a large, forgiving area around the hero
-                [["x", -28], ["y", -18], ["width", 156], ["height", 170], ["rx", 20], ["class", "drophit"]].forEach(a => hit.setAttribute(a[0], a[1]));
-                hero.insertBefore(hit, hero.firstChild); }
-            }
-            return hero;
+            const from = (hero.querySelector(".idle") || hero).getBoundingClientRect();
+            if (bk) bk.classList.add("herodown");                                    // he has left the picture
+            if (ui.cameDown !== c.i) { ui.cameDown = c.i; const fig = box.querySelector(".herofig");
+              if (fly(fig, from, fig.getBoundingClientRect(), 650)) { box.classList.add("coming"); if (p.sounds) A.audio.fx("patter"); setTimeout(() => box.classList.remove("coming"), 700); } }
           }
-          if (!box || !box.isConnected) { box = h("div", { class: "givebox ready", "aria-label": "Drag it to " + J.name }, A.pic(J.hero), h("span", null, "Drag it to " + J.name)); row.after(box); }
           return box;
         };
         later(ready, 60);
-        const inside = (e, d) => { const g = d.getBoundingClientRect(), m = 14; return e.clientX > g.left - m && e.clientX < g.right + m && e.clientY > g.top - m && e.clientY < g.bottom + m; };
+        const inside = (e, d) => { const g = d.getBoundingClientRect(), m = 16; return e.clientX > g.left - m && e.clientX < g.right + m && e.clientY > g.top - m && e.clientY < g.bottom + m; };
         const beckon = () => { const d = ready(); d.classList.remove("beckon"); void d.getBoundingClientRect(); d.classList.add("beckon"); };
-        /* the card goes into the paws, up over the head, and into the satchel */
+        /* the card goes into the open bag; he hops, and walks back up into the picture */
         const give = (cell, d) => {
-          const isHero = d !== box;
-          d.classList.remove("over", "asking", "ready", "beckon");
-          ui.gave = isHero ? d : null;
+          d.classList.remove("over", "beckon"); d.classList.add("got");
+          const hero = sceneHero(); ui.gave = hero;
           const from = cell.style.transform; cell.style.transform = "";
-          const c0 = cell.getBoundingClientRect(), body = (isHero && d.querySelector(".idle")) || d, g = body.getBoundingClientRect();
+          const c0 = cell.getBoundingClientRect(), fig = d.querySelector(".herofig"), g = fig.getBoundingClientRect();
           cell.style.transform = from;
           const to = (x, y, k) => "translate(" + (x - c0.left - c0.width / 2).toFixed(1) + "px," + (y - c0.top - c0.height / 2).toFixed(1) + "px) scale(" + k + ")";
-          const cx = g.left + g.width / 2, small = Math.min(0.34, 54 / c0.width);
-          if (p.sounds) A.audio.fx("pop");
+          const cx = g.left + g.width / 2, mouth = g.top + g.height * 0.74, small = Math.min(0.3, g.width * 0.36 / c0.width);
           if (p.animations && cell.animate) {
             cell.classList.add("given");
-            const frames = isHero
-              ? [{ transform: from, opacity: 1, offset: 0 }, { transform: to(cx, g.top + g.height * 0.8, small), opacity: 1, offset: 0.16 }, { transform: to(cx, g.top + g.height * 0.8, small), opacity: 1, offset: 0.26 },
-                 { transform: to(cx, g.top - 26, small * 1.15), opacity: 1, offset: 0.42 }, { transform: to(cx, g.top - 26, small * 1.15), opacity: 1, offset: 0.74 },
-                 { transform: to(g.left + g.width * 0.7, g.top + g.height * 0.86, 0.05), opacity: 0.2, offset: 0.97 }, { transform: to(g.left + g.width * 0.7, g.top + g.height * 0.86, 0.05), opacity: 0, offset: 1 }]
-              : [{ transform: from, opacity: 1 }, { transform: to(cx, g.top + g.height / 2, 0.2), opacity: 0 }];
-            cell.animate(frames, { duration: isHero ? 1500 : 400, easing: "ease-in-out", fill: "forwards" });
-            if (isHero) { setTimeout(() => { d.classList.remove("boing"); void d.getBoundingClientRect(); d.classList.add("happy"); if (p.sounds) A.audio.fx("hop"); }, 560);
-              setTimeout(() => { if (p.sounds) A.audio.fx("plop"); const bag = d.querySelector(".satchel"); if (bag) { bag.classList.remove("tuck"); void bag.getBoundingClientRect(); bag.classList.add("tuck"); } }, 1420); }
-          } else cell.style.opacity = "0";
+            cell.animate([{ transform: from, opacity: 1, offset: 0 }, { transform: to(cx, mouth - c0.height * small * 0.7, small), opacity: 1, offset: 0.5 }, { transform: to(cx, mouth + 6, small * 0.5), opacity: 0.9, offset: 0.85 }, { transform: to(cx, mouth + 14, small * 0.3), opacity: 0, offset: 1 }],
+              { duration: 520, easing: "ease-in", fill: "forwards" });
+            setTimeout(() => { if (p.sounds) A.audio.fx("plop"); d.classList.add("thanks"); }, 430);
+            setTimeout(() => { if (p.sounds) A.audio.fx("hop"); }, 620);
+            setTimeout(() => {                                                                           // back up into the picture
+              const bubble = d.querySelector(".givebubble"); if (bubble) bubble.remove();
+              const back = hero && hero.isConnected ? (hero.querySelector(".idle") || hero).getBoundingClientRect() : null, an = back && fly(fig, back, fig.getBoundingClientRect(), 480);
+              const done = () => { const bk = root.querySelector(".book"); if (bk) bk.classList.remove("herodown"); if (d.isConnected) d.style.visibility = "hidden"; };
+              if (an) { an.reverse(); if (p.sounds) A.audio.fx("patter"); an.onfinish = done; setTimeout(done, 560); } else done();
+            }, 1150);
+          } else { cell.style.opacity = "0"; if (p.sounds) A.audio.fx("plop"); const bk = root.querySelector(".book"); if (bk) bk.classList.remove("herodown"); d.style.visibility = "hidden"; }
           cell.style.transform = "";
           choose(cell);
         };
         cells.forEach(cell => {
           let sx = 0, sy = 0, down = false, moved = false, d = null;
-          cell.addEventListener("click", () => { if (moved) { moved = false; return; } if (!ui.locked) beckon(); });        // a touch alone does nothing: the hero only waves for the card
+          cell.addEventListener("click", () => { if (moved) { moved = false; return; } if (!ui.locked) beckon(); });        // a touch alone does nothing: the hero only shakes his bag for the card
           cell.addEventListener("pointerdown", e => { if (ui.locked || e.button) return; sx = e.clientX; sy = e.clientY; down = true; moved = false; try { cell.setPointerCapture(e.pointerId); } catch (x) {} });
           cell.addEventListener("pointermove", e => { if (!down || ui.locked) return; const dx = e.clientX - sx, dy = e.clientY - sy;
             if (!moved && Math.hypot(dx, dy) < 14) return;
@@ -558,7 +567,7 @@
       if (ui.reveal && item) return [["You say", "Here it is: " + item.target + ".", "Saved as no response. The story goes on."]];
       if (ui.asking && item) {
         const m = /^"([^"]+)"\s*(.*)$/.exec(A.fill(A.TASKS[item.task].script, item));
-        return [["You say", (item.page !== step.page ? "Remember the " + item.key + "? " : "") + m[1], (step.phase === "practice" ? "Practice: this one does not count. Show " + st.name + " how to answer. " : "") + (p.method === "touch" && p.confirm !== false && c.format !== "paper" ? st.name + " drags a choice to " + J.name + ". A touch alone does not answer. " : "") + m[2] + " Give plenty of wait time: the story waits."]];
+        return [["You say", (item.page !== step.page ? "Remember the " + item.key + "? " : "") + m[1], (step.phase === "practice" ? "Practice: this one does not count. Show " + st.name + " how to answer. " : "") + (p.method === "touch" && p.confirm !== false && c.format !== "paper" ? J.name + " comes down beside the choices with the bag open. " + st.name + " drags a choice into the bag. A touch alone does not answer. " : "") + m[2] + " Give plenty of wait time: the story waits."]];
       }
       if (ui.answeredAt === c.i && !item) return [["The story says", told(pg.key), guided() ? "Press Next when you are ready." : ""]];
       if (guided()) return [["Read together", plain(pg.t), waiting(step) ? "Read the sentence and talk about the picture for as long as you like. Press Ask the question when " + st.name + " is ready." : noQ(step) + "Press Next when you are ready."]];

@@ -216,7 +216,7 @@ AAC.journey = function (book, pos, walk, opts) {
   const fur = AAC.FUR[hero] || ["#b9814f", "#6b4630"];
   const kit = '<g class="paws" stroke-linecap="round" fill="none"><path d="M30 102Q14 104 9 92" stroke="' + fur[0] + '" stroke-width="10"/><path d="M70 102Q86 104 91 92" stroke="' + fur[0] + '" stroke-width="10"/><circle cx="9" cy="90" r="7.5" fill="' + fur[1] + '"/><circle cx="91" cy="90" r="7.5" fill="' + fur[1] + '"/></g>'
     + '<g class="satchel"><path d="M33 92L71 116" stroke="#7a4a22" stroke-width="3.2" stroke-linecap="round"/><rect x="60" y="110" width="23" height="19" rx="5" fill="#a8672f" stroke="#7a4a22" stroke-width="1.6"/><path d="M60 114q11.5 9 23 0v-1a4 4 0 0 0-4-3h-15a4 4 0 0 0-4 3z" fill="#c98843" stroke="#7a4a22" stroke-width="1.6"/><circle cx="71.5" cy="119" r="2.2" fill="#f7c331"/></g>';
-  w += put(hero, 44, G - 46, 34, walk ? "hopping" : "", true, worn + kit);
+  w += put(hero, 44, G - 46, 34, (walk ? "hopping " : "") + "thehero", true, worn + kit);
   if (walk && newest && !arrived && kind(newest) !== "pass") w += '<g class="collect">' + stand(newest, 134, "") + "</g>";      // the thing comes to the hero as the road rolls by
   if (opts.think && P[opts.think]) w += '<g class="think"><circle cx="76" cy="57" r="1.8" fill="#fff"/><circle cx="82" cy="52" r="2.8" fill="#fff"/><ellipse cx="101" cy="42" rx="17" ry="14" fill="#fff"/>' + put(opts.think, 91, 32, 20) + "</g>";
   s += w;
