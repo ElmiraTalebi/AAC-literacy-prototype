@@ -123,13 +123,13 @@ AAC.BOOKS = [
         naming: ["r", "n", "v"], sound: ["r", "l", "w"], rhyme: ["sock", "ring", "sun", "rock"], first: ["ring", "sun", "cat"],
         final: ["sock", "sun", "ring"], blend: ["bag", "ball", "dog", "b a g"], word: ["bag", "ball", "dog"] } },
     { t: "A kite for the wind!", key: "kite", enter: "drop", act: ["thing:spin", "hen:hop", "hero:hop"], q: {
-        naming: ["k", "x", "h"], sound: ["k", "g", "t"], first: ["car", "hat", "dog"], final: ["hat", "hen", "cup"],
+        naming: ["k", "x", "h"], sound: ["k", "g", "t"], rhyme: ["light", "leaf", "can", "kite"], first: ["car", "hat", "dog"], final: ["hat", "hen", "cup"],
         blend: ["rock", "ring", "sock", "r o k"], word: ["rock", "ring", "sock"] } },
     { t: "Mo taps a drum.", key: "drum", act: ["hero:goto:thing", "hero:tap:thing", "hero:tap:thing", "hero:back"], q: {
-        naming: ["d", "b", "q"], sound: ["d", "t", "g"], first: ["dog", "map", "sun"], final: ["jam", "dog", "sun"],
+        naming: ["d", "b", "q"], sound: ["d", "t", "g"], rhyme: ["plum", "pan", "dish", "drum"], first: ["dog", "map", "sun"], final: ["jam", "dog", "sun"],
         blend: ["kite", "can", "cat", "k eye t"], word: ["kite", "can", "cat"] } },
     { t: "Mo rings a bell.", key: "bell", enter: "drop", act: ["hero:goto:thing", "thing:wiggle", "thing:wiggle", "hero:back"], q: {
-        naming: ["l", "i", "t"], sound: ["l", "r", "w"], first: ["barn", "leaf", "dog"], final: ["wall", "cat", "sun"],
+        naming: ["l", "i", "t"], sound: ["l", "r", "w"], rhyme: ["shell", "sock", "bag", "bell"], first: ["barn", "leaf", "dog"], final: ["wall", "cat", "sun"],
         blend: ["drum", "dish", "jam", "d r u m"], word: ["drum", "dish", "jam"] } },
     { t: "A box of snacks!", key: "box", enter: "roll", act: ["thing:hop", "hen:hop", "hero:hop"], q: {
         naming: ["x", "k", "z"], sound: ["x", "t", "z"], rhyme: ["fox", "ball", "sock", "box"], first: ["bag", "sock", "fox"],
