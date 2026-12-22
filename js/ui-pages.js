@@ -163,9 +163,10 @@
       root.replaceChildren(page("Start an assessment", { tab: "menu" },
         h("p", { class: "lede" }, "Three short steps: choose a skill, choose a story, then start. You can change your choice at any time before you start."),
         h("section", { class: "stepbox" + (picked.length ? " done" : "") }, h("h2", { class: "steph" }, h("span", { class: "stepn" }, "1"), mix ? "Choose the skills" : "Choose a skill", picked.length ? h("span", { class: "pill ok" }, names) : null),
-          A.SECTIONS.map(sec => [h("h3", { class: "skillgroup" }, sec.title), h("div", { class: "skillgrid" }, sec.tasks.map(t => { const T = A.TASKS[t], on = picked.indexOf(t) >= 0;
+          A.SECTIONS.map(sec => [h("h3", { class: "skillgroup" }, sec.title), h("div", { class: "skillgrid" }, sec.tasks.map(t => { const T = A.TASKS[t], on = picked.indexOf(t) >= 0, tot = A.itemsOf(t).length, dn = tot - S.left(st, t, fresh).length;
             return h("button", { class: "skillbtn" + (on ? " on" : ""), role: mix ? "checkbox" : "radio", "aria-checked": on ? "true" : "false", onclick: () => pick(t) },
-              h("span", { class: "tick", "aria-hidden": "true" }, on ? "\u2713" : ""), h("b", null, T.name), h("span", { class: "meta" }, T.ex)); }))])),
+              h("span", { class: "tick", "aria-hidden": "true" }, on ? "\u2713" : ""), h("b", null, T.name), h("span", { class: "meta" }, T.ex),
+              dn >= tot ? h("span", { class: "skilldone all" }, "\u2713 Completed") : h("span", { class: "skilldone" }, h("span", { class: "pbar" }, h("span", { style: { width: Math.round(dn / tot * 100) + "%" } })), dn + " of " + tot + " answered")); }))])),
         h("section", { class: "stepbox" + (picked.length ? "" : " later") + (book ? " done" : "") }, h("h2", { class: "steph" }, h("span", { class: "stepn" }, "2"), "Choose a story", book ? h("span", { class: "pill ok" }, book.title) : null),
           h("div", { class: "storycards" }, A.BOOKS.map(b => { const a = count(b, allOf), l = count(b, leftOf), on = bookId === b.id, bad = A.check(b).length;
             return h("button", { class: "storycard" + (on ? " on" : ""), role: "radio", "aria-checked": on ? "true" : "false", disabled: !picked.length || !!bad, onclick: () => { o.bookId = bookId = b.id; draw(); } },
@@ -173,7 +174,7 @@
               h("h3", null, h("span", { class: "tick", "aria-hidden": "true" }, on ? "\u2713" : ""), b.title),
               h("span", { class: "meta" }, b.about),
               h("span", { class: "meta" }, bad ? "Not available: the content check found problems in its questions." : !picked.length ? "" : picked.length === 1 && (picked[0] === "naming" || picked[0] === "sound") ? a + " letters: " + b.pages.filter(x => x.q && !x.practice).map(x => x.q.naming[0]).join(" ") : a + " questions"),
-              picked.length && !bad ? h("span", { class: "meta" }, l === a ? "Not asked yet" : l ? (a - l) + " of " + a + " answered" : "All " + a + " answered") : null); }))),
+              picked.length && !bad ? h("span", { class: l ? "meta" : "skilldone all" }, l === a ? "0 of " + a + " answered" : l ? (a - l) + " of " + a + " answered" : "\u2713 Completed \u00b7 all " + a + " answered") : null); }))),
         h("section", { class: "stepbox startbox" + (picked.length && book ? "" : " later") }, h("h2", { class: "steph" }, h("span", { class: "stepn" }, "3"), "Start"),
           h("p", { class: "meta" }, !picked.length ? "Choose a skill first." : !book ? "Now choose a story." : faults ? "This story cannot be used." : !left ? "Everything in this story is answered for this skill. Choose another story, or open the settings menu (press the student's name, top right) to start a new assessment." :
             names + " with \u201c" + book.title + "\u201d: " + left + (left === 1 ? " question" : " questions") + (warm ? ", after up to " + warm + " practice " + (warm === 1 ? "question" : "questions") : "") + ". " + (p.guided ? "You move the story on." : "The story plays by itself.") + (format === "paper" ? " Answers on paper." : "")),

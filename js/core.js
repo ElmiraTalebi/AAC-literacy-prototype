@@ -291,7 +291,7 @@
     speak(text) {
       if (!text) return Promise.resolve();
       const st = A.cur && A.route ? A.cur() : null, pr = st ? st.profile : {}, self = this;
-      const web = function () {
+      const webNow = function () {
         return new Promise(function (done) {
           let fin = false; const end = function () { if (!fin) { fin = true; done(); } };
           try {
@@ -305,6 +305,14 @@
             synth.speak(u);
           } catch (e) { self.note("browser"); end(); }
         });
+      };
+      /* the device's list of voices can arrive late: wait for it (up to a second), so the first line is not read in the device's default accent */
+      const web = function () {
+        const have = function () { try { return (window.speechSynthesis.getVoices() || []).length > 0; } catch (e) { return true; } };
+        return new Promise(function (ok) {
+          if (have()) return ok();
+          let n = 0; const iv = setInterval(function () { if (have() || ++n > 10) { clearInterval(iv); ok(); } }, 100);
+        }).then(webNow);
       };
       if (this.tts) {
         return new Promise(function (done) {
