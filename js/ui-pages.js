@@ -45,7 +45,8 @@
         row("Story moves on", A.uiSeg([[true, "Teacher"], [false, "Automatic"]], !!p.guided, v => set("guided", v)), p.guided ? "You press Ask the question and Next." : "It plays by itself. You can pause."),
         row("Pause after the question", A.uiSeg([[400, "0.4 s"], [800, "0.8 s"], [1300, "1.3 s"], [2000, "2 s"]], p.pauseQ || 800, v => set("pauseQ", v)), "Before the first choice is named."),
         row("Pause between choices", A.uiSeg([[400, "0.4 s"], [700, "0.7 s"], [1000, "1 s"], [1500, "1.5 s"]], p.pauseC || 700, v => set("pauseC", v)), "After each choice is named.")),
-      h("p", { class: "setfoot" }, "Voice, sounds and how " + st.name + " answers are on the ", h("button", { class: "linkbtn", onclick: () => { menuOpen = false; A.go("profile"); } }, "Child\u2019s settings"), " tab."));
+      h("p", { class: "setfoot" }, "Voice, sounds and how " + st.name + " answers are on the ", h("button", { class: "linkbtn", onclick: () => { menuOpen = false; A.go("profile"); } }, "Child\u2019s settings"), " tab."),
+      h("p", { class: "setfoot" }, h("button", { class: "linkbtn", onclick: () => { menuOpen = false; A.go("home"); } }, "Change student")));
     /* the drawer hangs under the top bar, so the bar and its \u2715 stay in reach */
     const anim = menuAnim, top = () => { const bar = document.querySelector(".appbar"), y = bar ? Math.max(0, Math.round(bar.getBoundingClientRect().bottom)) : 0; el.style.top = y + "px"; const bk = document.querySelector(".setback"); if (bk) { bk.style.top = y + "px"; if (anim) bk.classList.add("opening"); } };
     menuAnim = false;
@@ -59,7 +60,7 @@
     return h("div", { class: "shell" },
       h("header", { class: "appbar" },
         A.hist.length ? h("button", { class: "tab backbtn", "aria-label": "Back", title: "Back to the page before", onclick: () => { menuOpen = false; A.back(); } }, "\u2190") : null,
-        h(inside ? "button" : "span", inside ? { class: "brand brandbtn", title: "All students", "aria-label": "Literacy check: go to the list of students", onclick: () => { menuOpen = false; A.go("home"); } } : { class: "brand" }, h("span", { class: "logo" }, "Aa"), h("span", { class: "brandname" }, "Literacy check")),
+        h("span", { class: "brand" }, h("span", { class: "logo" }, "Aa"), h("span", { class: "brandname" }, "Literacy check")),
         inside ? h("nav", { class: "tabs", "aria-label": "Sections" }, TABS.map(t => h("button", { class: "tab" + (opts.tab === t[0] ? " on" : ""), "aria-current": opts.tab === t[0] ? "page" : null, onclick: () => { menuOpen = false; A.go(t[0]); } }, t[1]))) : h("span", { class: "grow" }),
         inside ? h("button", { class: "who" + (menuOpen ? " on" : ""), "aria-expanded": menuOpen ? "true" : "false", title: "Student and assessment settings", onclick: () => { if (menuOpen) closeMenu(); else openMenu(); } }, avatar(st), h("span", null, st.name), h("span", { class: "bars" + (menuOpen ? " x" : ""), "aria-hidden": "true" }, menuOpen ? "\u2715" : "\u2630")) : h("button", { class: "tab" + (opts.tab === "help" ? " on" : ""), onclick: () => A.go("help") }, "Help"),
         inside && false ? h("button", { class: "menubtn" + (menuOpen ? " on" : ""), "aria-label": "Assessment settings", "aria-expanded": menuOpen ? "true" : "false", title: "Assessment settings", onclick: () => { menuOpen = !menuOpen; A.go(A.route.view); } }, "\u2630") : null),
